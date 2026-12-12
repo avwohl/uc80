@@ -9,13 +9,13 @@ This enables whole-program optimizations that are not possible when
 compiling files separately:
 
 ```bash
-# Single-file (best optimization - all optimizations enabled by default)
+# Compile both source files as one program.
 uc80 main.c utils.c -o program.mac
 um80 program.mac -o program.rel
 ul80 program.rel $LIB/libc.lib $LIB/runtime.lib -o program.com
 ```
 
-Default optimizations (all enabled unless disabled):
+The default build enables these optimizations.
 - **Whole-program mode**: Dead function elimination across all files
 - **Shared storage**: Non-recursive functions use static allocation instead of stack frames
 - **Function inlining**: Small functions expanded at call sites
@@ -28,6 +28,16 @@ Default optimizations (all enabled unless disabled):
   result is unused (whole-program mode only; see the Printf Control section)
 - **Embedded runtime**: Runtime functions included as source, DCE removes unused ones
 
+## Optimization presets
+
+uc80 0.9.0 adds two mutually exclusive presets. Omit both switches for
+the default optimization settings.
+
+```bash
+uc80 --opt-code-size main.c utils.c -o program-small.mac
+uc80 --opt-code-speed main.c utils.c -o program-fast.mac
+```
+
 ### Optimize for speed
 
 The default build lowers recognized MSB-first software CRC loops to
@@ -38,8 +48,8 @@ literals when the result rounds to a normal binary32 value.
 with byte-at-a-time lookup tables for CP/M. It supports unsigned
 8-, 16-, and 32-bit MSB-first CRCs. Each distinct CRC width and
 polynomial uses 256 bytes per output byte plus alignment padding.
-The tables require an assembler and linker that support `.ALIGN`
-and the corresponding REL extension.
+The tables require um80 and ul80 0.4.4 or later for `.ALIGN` and the
+corresponding REL extension. Installing uc80 0.9.0 supplies these tools.
 The option also uses Z80 `LDIR` for forward byte-copy loops and
 counted byte-array fills. Overlapping copies retain their forward-copy
 behavior. Strided byte stores keep the index and step in registers.
@@ -47,10 +57,11 @@ Multiplication by a literal `2.0` uses a shorter path for normal
 floating-point values. The speed preset also recognizes terminal
 reflected CRC-16 loops and permits more unrolling of short loops,
 including loops bounded by constant arguments in internal functions.
-Whole-program builds with the default embedded runtime use faster
-binary32 arithmetic and widening word products. Binary32 addition and
-subtraction keep normal operands in the Z80 register banks. Multiplication
-and squaring use 2 KB of page-aligned quarter-square lookup tables.
+Whole-program CP/M builds with the default embedded runtime and MACRO-80
+assembly output use faster binary32 arithmetic and widening word products.
+Binary32 addition and subtraction keep normal operands in the Z80 register
+banks. Multiplication and squaring use 2 KB of page-aligned quarter-square
+lookup tables.
 The arithmetic keeps the runtime's round-to-nearest, ties-to-even behavior.
 
 ### Optimize for size
@@ -59,10 +70,11 @@ The arithmetic keeps the runtime's round-to-nearest, ties-to-even behavior.
 whole-program build with the default embedded runtime. It shares repeated
 instruction sequences and return tails, and disables inlining and loop
 rotation. It can reduce execution speed and adds a return address on the
-stack each time an outlined sequence is called. Use either
-`--opt-code-size` or `--opt-code-speed` for a given build.
+stack each time an outlined sequence is called. The size preset applies
+when uc80 embeds its standard runtime. Separate compilation and builds
+using `--no-embed-runtime` or a custom `--runtime-lib` skip the size preset.
 
-### Register calling convention
+## Register calling convention
 
 In whole-program mode, a function that only direct calls reach takes its first two scalar parameters in registers (A or HL, then E or DE). The caller pushes no word for these parameters, and a small function needs no IX frame. `--no-register-cc` passes every argument on the stack. [calling_convention.md](calling_convention.md) lists the rules.
 

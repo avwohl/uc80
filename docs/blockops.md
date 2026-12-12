@@ -35,7 +35,7 @@ A copy of 3 or 4 bytes is 6 or 8 bytes of `LDI`. A `LD BC,N` and `LDIR` copy is 
 
 A struct assignment of 3 or 4 bytes can make a program bigger (embench-slre: +6 bytes).
 
-uc80 has one code selection. The options `--opt-code-size` and `--opt-code-speed` do not exist in uc80. The unroll limit of 4 is a compromise: an unrolled copy is at most 3 bytes longer than `LDIR`. `UC80_BLOCKOP_UNROLL=n` changes the limit, for a test. The smallest value is 1.
+Constant-size block operations use the same unroll limit of 4 with either optimization preset. An unrolled copy is at most 3 bytes longer than `LDIR`. For tests, set `UC80_BLOCKOP_UNROLL=n` to change the limit. The smallest value is 1. The speed preset can also use `LDIR` for recognized byte-copy and fill loops written in C. [Optimization presets](compiler_options.md#optimization-presets)
 
 ## Other places that use the code
 

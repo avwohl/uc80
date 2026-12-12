@@ -4,13 +4,21 @@ Back to the [README](../README.md). The tables are in [benchmarks_speed.md](benc
 
 ## Z80 Bench
 
-The local `--opt-code-size` build is smaller on all 17 Z80 workloads
-than the smallest successful entry in the published December 11, 2026
-run, including the earlier uc80 entries. Both local presets pass all
-17 workloads and all 85 automated language probes. The local runs use the
-same workload sources, emulator revision and size accounting as the
-published run. [Z80 Bench](https://zlfn.github.io/z80-bench/)
-and [published measurements](https://zlfn.github.io/z80-bench/data/runs/2026-12-11.json)
+These measurements use uc80 0.9.0 and um80 0.4.4 from PyPI with the same
+workload sources, emulator revision, and size accounting as the
+December 11, 2026 run. uc80 passed all 17 Z80 workloads with the default
+settings and with either preset. The default and speed runs each passed
+all 85 automated C probes. [Z80 Bench](https://zlfn.github.io/z80-bench/) ·
+[Published measurements](https://zlfn.github.io/z80-bench/data/runs/2026-12-11.json)
+
+| Local configuration | Smallest binary | Fastest runtime |
+|---|---:|---:|
+| uc80 default | 6 of 17 | 7 of 17 |
+| Size and speed presets | 17 of 17 | 17 of 17 |
+
+The counts compare against the best successful result from any other
+compiler or preset in the published run. The per-workload tables also
+include the published uc80 results.
 
 | Workload | uc80 size preset, bytes | Smallest published, bytes | Published compiler and preset |
 |---|---:|---:|---|
@@ -56,23 +64,40 @@ where the build finishes 1,689 cycles ahead of zsdcc.
 | stdcbench | 42,144,464 | 42,979,379 | LLVM-Z80 aggressive |
 | zx0 | 1,643,830 | 1,660,073 | LLVM-Z80 aggressive |
 
-Across the 13 scored core workloads, the size preset uses 21.0% fewer
-bytes than the preceding local default build and the speed preset uses
-8.9% fewer cycles than the preceding local speed build, by geometric mean.
-Relative to the published SDCC 4.6.0 speed preset, the geometric mean of
-the per-workload byte ratios is 0.7174× for uc80's size preset and 1.6244×
-for its speed preset. The corresponding cycle ratios are 0.8414× and
-0.3482×. The size preset runs pi64 in 164.24 million cycles and the speed
-preset runs it in 14.11 million.
+Across the 13 scored core workloads, the size preset uses 19.3% fewer
+bytes and the speed preset uses 40.0% fewer cycles than uc80 0.9.0 with its
+default settings, by geometric mean. The speed preset leads every
+published competitor on `sieve-bit`, where uc80's default is about 3%
+faster still.
 
-Set `z80.minsize = ["--opt-code-size"]` and
-`z80.speed = ["--opt-code-speed"]` in the `[uc80]` section of the
-benchmark's `compilers.toml`. With the compiler and assembler/linker on
-PATH, run `python3 bench.py -c uc80 -t z80 -p minsize` for size or
-`python3 bench.py -c uc80 -t z80 -p speed` for speed. The harness runs
-the automated language probes with `-p speed`. Set
-`z80.speed = ["--opt-code-size"]` to exercise those probes with the size
-preset.
+### Reproduce the measurements
+
+Z80 Bench's daily workflow installs the latest uc80 from PyPI. The
+December 11 configuration used empty flag lists for all four levels.
+Use the following entries in the `[uc80]` section of `compilers.toml`.
+[Upstream configuration PR](https://github.com/zlfn/z80-bench/pull/1)
+
+```toml
+z80.minsize = ["--opt-code-size"]
+z80.size = ["--opt-code-size"]
+z80.speed = ["--opt-code-speed"]
+z80.aggressive = ["--opt-code-speed"]
+```
+
+Use Z80 Bench revision `ca6f364` with its submodules initialized. After
+setting the flags, run the following commands in the checkout.
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install "uc80==0.9.0" "um80==0.4.4" \
+    "uc_core==0.5.0" "upeepz80==0.2.8"
+.venv/bin/python bench.py --bin "uc80=$PWD/.venv/bin" -c uc80 -t z80 \
+    -p minsize -p speed -o uc80-results.json
+```
+
+The harness uses the `speed` flags for the C probes. To check the probes
+with the size preset, set `z80.speed = ["--opt-code-size"]` and run with
+`-p speed -b cstd`.
 
 ## Speed and Size Summary
 

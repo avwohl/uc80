@@ -463,7 +463,7 @@ Status: fixed in 8ffbdbf. uc80 drops every `EXTRN` that nothing uses.
 - uc80 emits an `EXTRN` for every prototype in every included header (`src/uc80/codegen.py:3797-3800`, `:5028-5030`).
 - `asm_dce.py:575-582` keeps an `EXTRN` that nothing references.
 - Since um80 0.3.50 (2026-09-25), um80 writes an unused `EXTRN` as an empty chain, the way MACRO-80 does. ul80 then searches the libraries for the symbol (`um80_and_friends/CHANGELOG.md:821-827`).
-- `um80>=0.3.46` in `pyproject.toml:5` is only a build-system requirement (used to build the libraries into the wheel). um80 is not a runtime dependency, and the README says `pip install um80` with no version, so every fresh install gets a current um80 and the bad behavior. Pinning um80 is not the fix.
+- At the time of the investigation, uc80 required `um80>=0.3.46` to build wheels and the README told users to install um80 separately. The fix was to drop unused `EXTRN` lines. Since uc80 0.9.0, installation also brings in um80 0.4.4 or later for relocatable alignment.
 - Effect: `puts("hello")` is 9,088 B, not 256 B (reproduced with um80/ul80 0.3.52).
 - A script that removes the unused EXTRNs restores the sizes: hello 256 B, sieve with `printf %d` 5,248 B, sieve with `puts` 640 B.
 - Fix: drop unreferenced `EXTRN` lines in `codegen.py`. Also define or remove `quick_exit`/`at_quick_exit`, which the header declares but libc does not define.

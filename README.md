@@ -14,10 +14,7 @@ Or from source:
 pip install -e .
 ```
 
-Requires the [um80](https://pypi.org/project/um80/) assembler/linker toolchain:
-```
-pip install um80
-```
+uc80 0.9.0 installs the assembler and linker from um80 0.4.4 or later.
 
 ## Quick Start
 
@@ -54,16 +51,16 @@ and `crt0.rel`; see [docs/compiler_options.md](https://github.com/avwohl/uc80/bl
 
 ## Binary Size and Tests
 
-uc80 passes all 220 c-testsuite programs. It also passes all 17 Z80 Bench
-workloads and all 85 automated language probes. Use `--opt-code-size`
-to minimize the executable or `--opt-code-speed` for faster CRC and
-byte-array loops and floating-point doubling. The benchmark comparisons
-are in [docs/benchmarks.md](docs/benchmarks.md).
+Use `--opt-code-size` to favor smaller binaries or `--opt-code-speed`
+to favor faster code. In local Z80 Bench runs with uc80 0.9.0, each preset
+led all 17 comparisons for its metric against the published December 11
+results. Both passed all 17 workloads, and the speed run passed all 85
+automated C probes. uc80 also passes all 220 c-testsuite programs. [Benchmark results](https://github.com/avwohl/uc80/blob/main/docs/benchmarks.md#z80-bench)
 
 ## Documentation
 
 - [Finding the libraries](https://github.com/avwohl/uc80/blob/main/docs/libraries.md) - `--print-lib-dir`, `--build-libs`, `UC80_LIB_DIR`
-- [Compiler options](https://github.com/avwohl/uc80/blob/main/docs/compiler_options.md) - whole-program optimization, `--printf`, CR LF line endings, `--int`/`--long`, separate compilation
+- [Compiler options](https://github.com/avwohl/uc80/blob/main/docs/compiler_options.md) - size and speed presets, whole-program optimization, `--printf`, CR LF line endings, `--int`/`--long`, separate compilation
 - [Calling convention](https://github.com/avwohl/uc80/blob/main/docs/calling_convention.md) - register and stack convention, which functions qualify, `--no-register-cc`
 - [Register locals](https://github.com/avwohl/uc80/blob/main/docs/register_locals.md) - up to four byte locals (or two words) of a function live in B, C, D and E, and one pointer lives in IY, `--no-register-locals`
 - [Address CSE](https://github.com/avwohl/uc80/blob/main/docs/addr_cse.md) - the compiler computes a repeated array element address once, `a = b = K` stores K to each target, `--no-addr-cse`, `--no-chain-store`

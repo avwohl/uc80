@@ -4,6 +4,12 @@ All notable changes to uc80 are recorded here. Versions follow
 `major.minor.patch`: the minor number is raised when a release changes the
 observable behaviour of a program uc80 compiles.
 
+## 0.9.1 — 2026-12-12
+
+- Clarify which assembler and linker tools are installed with uc80.
+- Document the size and speed presets, including when their optimizations
+  apply and how to reproduce the Z80 Bench measurements.
+
 ## 0.9.0 — 2026-12-12
 
 - Add C language support including variable-length arrays, bit-precise
