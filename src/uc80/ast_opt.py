@@ -29,6 +29,7 @@ from uc_core import ast
 from uc_core.ast_optimizer import (ASTOptimizer, _binop, _idname, _iv, _op,
                                    make_identifier)
 from uc_core._const import int_flags, int_value, make_int_lit
+from uc_core.volatility import children
 
 from .addrcse import _fields, _is_node
 
@@ -222,6 +223,7 @@ class Uc80ASTOptimizer(ASTOptimizer):
     dead_test = True
     # uc80 --no-loop-unroll turns the unrolling of a short counted loop off
     loop_unroll = True
+    speed_unroll = False
     # uc80 --no-empty-loop-fold turns the fold of an empty counted loop off
     empty_loop_fold = True
 
@@ -251,18 +253,39 @@ class Uc80ASTOptimizer(ASTOptimizer):
         loop fold must know the type of a global counter)."""
         from uc_core.ast_optimizer import _decl_type_key
         gt = {}
+        aliases = {}
+        local_typedefs = set()
         for item in tu.items or []:
             if isinstance(item, ast.Declaration):
+                typedef = any(isinstance(spec, ast.StorageClass) and spec.kw.text == "typedef"
+                              for spec in item.decl_specs)
                 for d in item.declarators or []:
                     dd = getattr(d, "declarator", None)
                     nm = getattr(getattr(dd, "name", None), "text", None)
                     key = _decl_type_key(item.decl_specs, dd)
                     if nm is None:
                         continue
+                    if typedef:
+                        aliases[f"td:{nm}"] = key
+                        continue
                     # a name declared twice with different types: unknown
                     if nm in gt and gt[nm] != key:
                         key = None
                     gt[nm] = key
+            elif self.speed_unroll and isinstance(item, ast.FunctionDef):
+                pending = [item.body]
+                while pending:
+                    node = pending.pop()
+                    if isinstance(node, ast.Declaration) and any(
+                            isinstance(spec, ast.StorageClass) and spec.kw.text == "typedef"
+                            for spec in node.decl_specs):
+                        for d in node.declarators:
+                            name = getattr(d.declarator, "name", None)
+                            if name is not None:
+                                local_typedefs.add(f"td:{name.text}")
+                    pending.extend(children(node))
+        self._unroll_aliases = {name: key for name, key in aliases.items()
+                                if name not in local_typedefs}
         self._global_types = gt
         return super().optimize(tu)
 
@@ -409,13 +432,15 @@ class Uc80ASTOptimizer(ASTOptimizer):
             n = max(0, (end - start) // step)
         else:
             return None
-        if not 1 <= n <= 4:
+        if not 1 <= n <= (16 if self.speed_unroll else 4):
             return None
         body = stmt.body
         stmts = self._get_flat_stmts(body)
         if (stmts is None or len(stmts) > 40
                 or self._contains_flow_control(body)
                 or _has_declaration(body)):
+            return None
+        if n > 4 and any(not isinstance(st, ast.ExpressionStmt) for st in stmts):
             return None
         # an inner short loop is unrolled first: the size of the outer
         # decision then counts the folded inner copies
@@ -424,9 +449,20 @@ class Uc80ASTOptimizer(ASTOptimizer):
         nodes, calls = _size_of_tree(stmts)
         if n > 1 and calls:
             return None
+        type_key = self._var_types.get(name)
+        if self.speed_unroll:
+            seen = set()
+            while type_key in self._unroll_aliases and type_key not in seen:
+                seen.add(type_key)
+                type_key = self._unroll_aliases[type_key]
         kind = {"int": "s", "short": "s", "int short": "s",
                 "unsigned": "u", "int unsigned": "u",
-                "char unsigned": "c"}.get(self._var_types.get(name), None)
+                "char unsigned": "c"}.get(type_key)
+        final = start + n * step
+        if kind == "c" and final > 255 or kind == "s" and final > 32767:
+            return None
+        if self.speed_unroll and kind is None:
+            return None
         if kind is not None and _has_type_use(stmts):
             kind = None         # sizeof(v), _Generic(v): the type matters
         if (kind is None and name not in self._var_types
@@ -444,19 +480,22 @@ class Uc80ASTOptimizer(ASTOptimizer):
                     st = _subst_name(st, name, val, kind == "u")
                 items.append(st)
         items.append(ast.ExpressionStmt(expr=_binop(
-            "=", make_identifier(name), make_int_lit(start + n * step))))
+            "=", make_identifier(name), make_int_lit(final))))
         result = ast.CompoundStmt(items=items)
         # The unrolled copies must not be bigger than the loop: fold them
         # (a counter that is a constant gives a constant index) and count
         # the nodes.
         snap = self._snapshot()
         self._optimize_stmt(result)
+        slack = UNROLL_SLACK
+        if self.speed_unroll and kind is not None:
+            slack = 440 if n <= 4 else 260
         if _DEBUG:
             import sys
             print(f"unroll {name} kind={kind}: cost {_cost(result)} against "
-                  f"{_cost(stmt)} (slack {UNROLL_SLACK})",
+                  f"{_cost(stmt)} (slack {slack})",
                   file=sys.stderr)
-        if _cost(result) > _cost(stmt) + UNROLL_SLACK:
+        if _cost(result) > _cost(stmt) + slack:
             self._restore(snap)
             return None
         self._stat("loop_unroll")
@@ -577,7 +616,8 @@ class Uc80ASTOptimizer(ASTOptimizer):
         two (1 ? ui : ul is unsigned long), which uc_core, knowing no
         variable types, cannot tell.  A constant condition costs one
         test in the generated code and the peephole removes that."""
-        t, f = expr.true_expr, expr.false_expr
+        t = expr.condition if expr.true_expr is None else expr.true_expr
+        f = expr.false_expr
         if (isinstance(expr.condition, ast.IntLiteral)
                 and isinstance(t, ast.IntLiteral)
                 and isinstance(f, ast.IntLiteral)

@@ -1,0 +1,42 @@
+; Square one binary32 operand in DEHL. Use the same rounding and
+; exponent checks as the binary multiply's mantissa square.
+__fsquare:
+	PUSH	BC
+	PUSH	IX
+	LD	A,E
+	ADD	A,A
+	LD	A,D
+	RLA
+	OR	A
+	JR	Z,@fsquare_zero
+	CP	255
+	JR	Z,@fsquare_special
+	CP	64
+	JR	C,@fsquare_zero
+	CP	191
+	JP	NC,__fmul_inf_pos
+	; 2*e - 127 is now in 1..253, including when 2*e wraps a byte.
+	ADD	A,A
+	SUB	127
+	LD	C,A
+	XOR	A
+	LD	(__fsgn1),A
+	SET	7,E
+	LD	(__fman1),HL
+	LD	A,E
+	LD	(__fman1+2),A
+	LD	L,C
+	LD	H,0
+	LD	(__fexp1),HL
+	JP	@fmul_square
+@fsquare_special:
+	LD	A,E
+	AND	7FH
+	OR	H
+	OR	L
+	JP	NZ,__fmul_nan
+	JP	__fmul_inf_pos
+@fsquare_zero:
+	LD	DE,0
+	LD	HL,0
+	JP	__fmul_done

@@ -1,0 +1,65 @@
+; Binary32 comparisons against positive powers of two or signed zero.
+; Z = equal, C = less, both set when DEHL is NaN.
+
+	.Z80
+	.CSEG
+	PUBLIC	__fcmp_zero
+__fcmp_zero:
+	EXTRN	__fcmp_is_nan
+	CALL	__fcmp_is_nan
+	JR	C,@fcmp_zero_unordered
+	LD	A,D
+	AND	7FH
+	OR	E
+	OR	H
+	OR	L
+	RET	Z
+	LD	A,D
+	RLCA
+	RET
+@fcmp_zero_unordered:
+	XOR	A
+	SCF
+	RET
+
+	PUBLIC	__fcmp_positive_pow2
+__fcmp_positive_pow2:
+	EXTRN	__fcmp_is_nan
+	; BC is the packed high word of the positive power of two.
+	CALL	__fcmp_is_nan
+	JR	C,@fcmp_pow2_unordered
+	LD	A,D
+	OR	A
+	JP	M,@fcmp_pow2_negative
+	CP	B
+	RET	NZ
+	LD	A,E
+	CP	C
+	RET	NZ
+	LD	A,H
+	OR	L
+	RET
+@fcmp_pow2_negative:
+	SCF
+	RET
+@fcmp_pow2_unordered:
+	XOR	A
+	SCF
+	RET
+
+	PUBLIC	__fcmp_is_nan
+__fcmp_is_nan:
+	LD	A,D
+	AND	7FH
+	INC	A
+	RET	P
+	BIT	7,E
+	RET	Z
+	LD	A,E
+	AND	7FH
+	OR	H
+	OR	L
+	RET	Z
+	SCF
+	RET
+	END

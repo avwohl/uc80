@@ -14,13 +14,35 @@ import sys
 
 import pytest
 
-from uc80 import peep_flow, peep_local
+from uc80 import outline, peep_flow, peep_local
 
 from .test_struct_return_abi import CPMEMU, LIB_DIR, REPO, _toolchain_available
 
 needs_tools = pytest.mark.skipif(
     not _toolchain_available() or not shutil.which("cc"),
     reason="um80/ul80/cpmemu, the built libraries or cc are not available")
+
+
+def test_outlining_shares_straight_line_code_and_returns():
+    repeated = "\tld\tHL,1234\n\tld\tDE,4321\n\tadd\tHL,DE\n\tld\t(_out),HL\n"
+    code = (f"; Function first\n_first:\n{repeated}\tjr\t@next\n@next:\n\tret\n"
+            f"; Function second\n_second:\n{repeated}\tjr\t@other\n@other:\n\tret\n"
+            "; Function tail1\n_tail1:\n\tld\tSP,IX\n\tpop\tIX\n\tret\n"
+            "; Function tail2\n_tail2:\n\tld\tSP,IX\n\tpop\tIX\n\tret\n\tend")
+    result = outline.shrink(code, lambda lines: len(lines) - 1)
+    assert result.count("\tcall\t@uc80_outline_") == 2
+    assert result.count("\tjp\t@uc80_outline_") == 1
+    assert result.count("\tld\tSP,IX") == 1
+    assert result.count(repeated) == 1
+
+
+def test_outlining_keeps_code_targeted_by_numeric_offsets():
+    block = ("\tld\tHL,100\n\tld\tDE,234\n\tld\tBC,567\n\tadd\tHL,DE\n"
+             "\tadd\tHL,BC\n\tld\t(_out),HL\n\tret\n")
+    code = (f"; Function first\n_first:\n\tjr\t$+15\n{block}"
+            f"; Function second\n_second:\n{block}\tend")
+    result = outline.shrink(code, lambda lines: len(lines) - 1)
+    assert result.split("; Function second", 1)[0] == code.split("; Function second", 1)[0]
 
 
 def run_both(tmp_path, source, *flags):
@@ -51,6 +73,28 @@ def run_both(tmp_path, source, *flags):
                     if not ln.startswith(("CPU mode", "Loaded ",
                                           "Program exit", "Note:")))
     return want.strip(), got.strip(), mac.read_text()
+
+
+@needs_tools
+def test_size_word_operations_preserve_the_high_byte_and_postfix_value(tmp_path):
+    source = r"""
+#include <stdio.h>
+#include <stdint.h>
+static volatile uint8_t input = 0x93;
+static uint8_t read_byte(void) { return input; }
+static uint16_t compute(uint16_t value, uint8_t bias, uint16_t count) {
+    while (count--)
+        value = (value << 1) ^ (read_byte() ^ bias);
+    return value ^ count;
+}
+int main(void) {
+    printf("%x %x\n", (unsigned)compute(0xa612, 0xe2, 0),
+                       (unsigned)compute(0xa612, 0xe2, 2));
+    return 0;
+}
+"""
+    host, target, _ = run_both(tmp_path, source, "--opt-code-size")
+    assert target == host
 
 
 # ---------------------------------------------------------------------------
@@ -479,6 +523,30 @@ def test_branch_merge_moves_the_common_start_and_end():
     assert out.count("ld\t(_a),HL") == 1
     assert out.index("srl\tD") < out.index("ld\tA,(_x)")
     assert "@ELSES:" in out
+
+
+def test_byte_doubling_uses_carry_for_the_high_bit_test():
+    text = """_f:
+	ld A,(_x)
+	and 128
+	jr z,@ELSE
+	ld A,(_x)
+	add A,A
+	xor 29
+	ld (_x),A
+	jr @END
+@ELSE:
+	ld A,(_x)
+	add A,A
+	ld (_x),A
+@END:
+	ret
+"""
+    out = merge(text)
+    assert "and 128" not in out
+    assert out.count("ld A,(_x)") == out.count("add A,A") == 1
+    assert out.count("ld (_x),A") == 1
+    assert "jr\tnc,@ELSES" in out
 
 
 def test_branch_merge_keeps_a_test_that_the_start_changes():

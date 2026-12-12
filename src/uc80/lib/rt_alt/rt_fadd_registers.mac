@@ -1,0 +1,188 @@
+__fadd:
+	; Keep normal operands in the two register banks. Subnormals
+	; are signed zero. Use the general entry for nonfinite pairs.
+	PUSH	BC
+	LD	A,E
+	ADD	A,A
+	LD	A,D
+	RLA
+	LD	C,A
+	LD	A,(__tmp32+2)
+	ADD	A,A
+	LD	A,(__tmp32+3)
+	RLA
+	LD	B,A
+	LD	A,C
+	OR	A
+	JP	Z,@fa_register_zero_left
+	LD	A,B
+	OR	A
+	JP	Z,@fa_register_ret
+	CP	255
+	JP	Z,@fa_register_slow
+	LD	A,C
+	CP	255
+	JP	Z,@fa_register_slow
+	SUB	B
+	JR	C,@fa_register_right
+	; A gap of at least 26 implies that even the spacing below an
+	; exact power of two is too large for the smaller operand to round.
+	CP	26
+	JP	NC,@fa_register_ret
+	PUSH	IX
+	PUSH	AF
+	LD	A,(__tmp32+3)
+	XOR	D
+	LD	A,D
+	EX	AF,AF'
+	LD	A,C
+	EXX
+	LD	C,A
+	LD	HL,(__tmp32)
+	LD	DE,(__tmp32+2)
+	JR	@fa_register_align
+
+@fa_register_right:
+	NEG
+	CP	26
+	JR	C,@fa_register_right_near
+	LD	HL,(__tmp32)
+	LD	DE,(__tmp32+2)
+	JP	@fa_register_ret
+@fa_register_right_near:
+	PUSH	IX
+	PUSH	AF
+	LD	A,(__tmp32+3)
+	XOR	D
+	LD	A,(__tmp32+3)
+	EX	AF,AF'
+	LD	C,B
+	EXX
+	LD	HL,(__tmp32)
+	LD	DE,(__tmp32+2)
+	EXX
+
+@fa_register_align:
+	; Main bank = smaller packed operand, alternate bank = larger.
+	; C is the larger exponent; AF' remembers its sign and sign parity.
+	POP	AF
+	LD	B,0
+	PUSH	BC
+	LD	B,A
+	CALL	@fa_register_mantissa
+	LD	A,B
+	OR	A
+	JR	Z,@fa_register_combine
+	LD	C,0
+	CP	8
+	JR	C,@fa_register_bits
+@fa_register_bytes:
+	LD	A,L
+	OR	C
+	LD	C,A
+	LD	L,H
+	LD	H,E
+	LD	E,D
+	LD	D,0
+	LD	A,B
+	SUB	8
+	LD	B,A
+	JR	Z,@fa_register_sticky
+	CP	8
+	JR	NC,@fa_register_bytes
+@fa_register_bits:
+	LD	A,L
+@fa_register_shift:
+	SRL	D
+	RR	E
+	RR	H
+	RRA
+	JR	NC,@fa_register_next
+	SET	0,C
+@fa_register_next:
+	DJNZ	@fa_register_shift
+	LD	L,A
+@fa_register_sticky:
+	LD	A,C
+	OR	A
+	JR	Z,@fa_register_combine
+	SET	0,L
+
+@fa_register_combine:
+	PUSH	DE
+	PUSH	HL
+	EXX
+	CALL	@fa_register_mantissa
+	EX	AF,AF'
+	JP	M,@fa_register_sub
+	EX	AF,AF'
+	POP	BC
+	ADD	HL,BC
+	EX	DE,HL
+	POP	BC
+	ADC	HL,BC
+	EX	DE,HL
+	JR	@fa_register_sign
+
+@fa_register_sub:
+	EX	AF,AF'
+	POP	BC
+	OR	A
+	SBC	HL,BC
+	EX	DE,HL
+	POP	BC
+	SBC	HL,BC
+	EX	DE,HL
+	JR	NC,@fa_register_sign
+	; A negative magnitude is possible only when the exponents tie.
+	CALL	__neg32
+	EX	AF,AF'
+	XOR	80H
+	JR	@fa_register_normalize
+@fa_register_sign:
+	EX	AF,AF'
+@fa_register_normalize:
+	POP	BC
+	AND	80H
+	LD	(__fa_s),A
+	LD	A,D
+	OR	E
+	OR	H
+	OR	L
+	JP	NZ,@fa_exponent_ready
+	LD	DE,0
+	LD	HL,0
+	JP	_fa_done
+
+@fa_register_mantissa:
+	SET	7,E
+	LD	D,E
+	LD	E,H
+	LD	H,L
+	XOR	A
+	SRL	D
+	RR	E
+	RR	H
+	RRA
+	LD	L,A
+	RET
+@fa_register_ret:
+	POP	BC
+	RET
+@fa_register_zero_left:
+	LD	A,B
+	OR	A
+	JR	NZ,@fa_register_ret_rhs
+	LD	A,(__tmp32+3)
+	AND	D
+	AND	80H
+	LD	D,A
+	LD	E,0
+	LD	HL,0
+	JR	@fa_register_ret
+@fa_register_ret_rhs:
+	LD	HL,(__tmp32)
+	LD	DE,(__tmp32+2)
+	JR	@fa_register_ret
+@fa_register_slow:
+	POP	BC

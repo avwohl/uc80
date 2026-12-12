@@ -1575,6 +1575,63 @@ __div64:
 	PUSH	BC
 	PUSH	DE
 
+	; Divide in place a byte at a time when the divisor fits a word.
+	LD	HL,(__tmp64+2)
+	LD	A,H
+	OR	L
+	LD	HL,(__tmp64+4)
+	OR	H
+	OR	L
+	LD	HL,(__tmp64+6)
+	OR	H
+	OR	L
+	JR	NZ,__div64_full
+	LD	DE,(__tmp64)
+	LD	A,D
+	OR	A
+	JR	NZ,__div64_word
+	OR	E
+	JR	Z,__div64_full
+
+	LD	C,E
+	LD	HL,__acc64+7
+	LD	D,8
+	XOR	A
+__div64_byte_loop:
+	LD	E,(HL)
+	CALL	__dv8n
+	LD	(HL),E
+	DEC	HL
+	DEC	D
+	JR	NZ,__div64_byte_loop
+	LD	L,A
+	LD	H,0
+	JR	__div64_small_rem
+
+__div64_word:
+	PUSH	IX
+	LD	IX,__acc64+7
+	LD	HL,0
+	LD	C,8
+__div64_word_loop:
+	LD	A,(IX+0)
+	CALL	__dv8w
+	LD	(IX+0),A
+	DEC	IX
+	DEC	C
+	JR	NZ,__div64_word_loop
+	POP	IX
+__div64_small_rem:
+	LD	(__rem64),HL
+	LD	HL,0
+	LD	(__rem64+2),HL
+	LD	(__rem64+4),HL
+	LD	(__rem64+6),HL
+	POP	DE
+	POP	BC
+	RET
+
+__div64_full:
 	; Save dividend (__acc64) to __div64_dvd
 	LD	HL,(__acc64)
 	LD	(__div64_dvd),HL
@@ -1690,9 +1747,6 @@ __div64_chk:
 
 __div64_nosub:
 	DJNZ	__div64_loop
-	; B wrapped from 0 to 255 for first 255, then need to handle remaining
-	; Actually DJNZ with B=64 will loop 64 times correctly
-	; (B goes 64->63->...->1->0, DJNZ stops when B reaches 0)
 
 	POP	DE
 	POP	BC
@@ -2034,26 +2088,29 @@ _fa_nocarry:
 	JR	NZ,_fa_round
 _fa_left:
 	ADD	HL,HL
-	EX	DE,HL
-	ADC	HL,HL
-	EX	DE,HL
+	RL	E
+	RL	D
 	DEC	BC
 	BIT	4,D
 	JR	Z,_fa_left
 _fa_round:
 	LD	A,L
 	AND	1FH
-	LD	(__fa_e),A	; the five low bits
-	LD	A,B
-	LD	B,5
-_fa_shr5:
-	SRL	D
-	RR	E
-	RR	H
-	RR	L
-	DJNZ	_fa_shr5
-	LD	B,A		; B = high byte of the exponent again
-	LD	A,(__fa_e)
+	; Bit 28 is the highest bit. Shift left three and discard a byte
+	; to shift right five overall. A holds the rounding bits, BC the exponent.
+	ADD	HL,HL
+	RL	E
+	RL	D
+	ADD	HL,HL
+	RL	E
+	RL	D
+	ADD	HL,HL
+	RL	E
+	RL	D
+	LD	L,H
+	LD	H,E
+	LD	E,D
+	LD	D,0
 	CP	17
 	JR	NC,_fa_up
 	CP	16
@@ -2164,13 +2221,25 @@ _fa_unp:
 	CALL	__funpack
 	LD	(IX+0),A
 	LD	(IX+1),C
-	LD	B,5
-_fa_u5:
-	ADD	HL,HL
-	EX	DE,HL
-	ADC	HL,HL
-	EX	DE,HL
-	DJNZ	_fa_u5
+	; The unpacked mantissa fits in 24 bits. Move it up one byte,
+	; then shift down three with the low byte in A.
+	LD	D,E
+	LD	E,H
+	LD	H,L
+	XOR	A
+	SRL	D
+	RR	E
+	RR	H
+	RRA
+	SRL	D
+	RR	E
+	RR	H
+	RRA
+	SRL	D
+	RR	E
+	RR	H
+	RRA
+	LD	L,A
 	LD	(IX+2),L
 	LD	(IX+3),H
 	LD	(IX+4),E
@@ -3122,6 +3191,7 @@ __fmul_nc2:
 
 	POP	HL			; HL = word1 (bits 31-16)
 
+__fmul_man_norm:
 	; DEHL now contains bits [47:16] of the 48-bit product
 	; Current: D=bits[47:40], E=bits[39:32], H=bits[31:24], L=bits[23:16]
 	;
@@ -4637,70 +4707,108 @@ __mul32_2:
 ; ============================================================
 ; rt_mul64.mac
 ; ============================================================
-; rt_mul64.mac - __mul64
-; Split from rt_arith64.mac
+; Unsigned low 64 bits of __acc64 * __tmp64 (also valid for signed operands).
 
 
 
 	COMMON	/rt_mul64/
-__mul64_mcd:	DS	8	; Multiplicand
-__mul64_mpr:	DS	8	; Multiplier
+__mul64_mcd:	DS	8
+__mul64_narrow:	DS	2
 	CSEG
 	PUBLIC	__mul64
 __mul64:
 	PUSH	BC
 	PUSH	DE
-	; Save multiplicand (__acc64) to __mul64_mcd
-	LD	HL,(__acc64)
-	LD	(__mul64_mcd),HL
-	LD	HL,(__acc64+2)
-	LD	(__mul64_mcd+2),HL
-	LD	HL,(__acc64+4)
-	LD	(__mul64_mcd+4),HL
-	LD	HL,(__acc64+6)
-	LD	(__mul64_mcd+6),HL
-	; Copy multiplier (__tmp64) to __mul64_mpr
-	LD	HL,(__tmp64)
-	LD	(__mul64_mpr),HL
+	PUSH	IX
+
+	; Prefer a word-sized multiplier when only one operand fits a word.
 	LD	HL,(__tmp64+2)
-	LD	(__mul64_mpr+2),HL
+	LD	A,H
+	OR	L
 	LD	HL,(__tmp64+4)
-	LD	(__mul64_mpr+4),HL
+	OR	H
+	OR	L
 	LD	HL,(__tmp64+6)
-	LD	(__mul64_mpr+6),HL
-	; Initialize result (__acc64) to 0
+	OR	H
+	OR	L
+	JR	Z,__mul64_word
+	LD	HL,(__acc64+2)
+	LD	A,H
+	OR	L
+	LD	HL,(__acc64+4)
+	OR	H
+	OR	L
+	LD	HL,(__acc64+6)
+	OR	H
+	OR	L
+	JR	NZ,__mul64_full
+	LD	HL,__tmp64
+	; Keep the multiplier intact while writing the result to __acc64.
+	LD	BC,(__acc64)
+	LD	(__mul64_narrow),BC
+	LD	IX,__mul64_narrow+1
+	LD	A,2
+	JR	__mul64_save
+
+__mul64_word:
+	LD	IX,__tmp64+1
+	LD	HL,__acc64
+	LD	A,2
+	JR	__mul64_save
+__mul64_full:
+	LD	IX,__tmp64+7
+	LD	HL,__acc64
+	LD	A,8
+__mul64_save:
+	LD	DE,__mul64_mcd
+	LD	BC,8
+	LDIR
+	LD	B,A
 	LD	HL,0
 	LD	(__acc64),HL
 	LD	(__acc64+2),HL
 	LD	(__acc64+4),HL
 	LD	(__acc64+6),HL
-	; Loop through 64 bits
-	LD	B,64
-__mul64_loop:
-	; Shift multiplier right, get LSB
-	LD	HL,(__mul64_mpr+6)
-	SRL	H
-	RR	L
-	LD	(__mul64_mpr+6),HL
-	LD	HL,(__mul64_mpr+4)
-	RR	H
-	RR	L
-	LD	(__mul64_mpr+4),HL
-	LD	HL,(__mul64_mpr+2)
-	RR	H
-	RR	L
-	LD	(__mul64_mpr+2),HL
-	LD	HL,(__mul64_mpr)
-	RR	H
-	RR	L
-	LD	(__mul64_mpr),HL
-	JR	NC,__mul64_noadd
-	; Add multiplicand to result. NB: load through DE rather than BC —
-	; ``LD BC,(nn)`` would clobber B, which is our DJNZ loop counter.
-	; That was the long-standing miscompile in this routine: any
-	; iteration where the add path ran (multiplier bit set) overwrote
-	; B with a byte of the multiplicand, terminating the loop early
-	; once mcd's high byte happened to be 1.
+
+	; Skip leading zero bytes and bits before the first addition.
+__mul64_scan:
+	LD	C,(IX+0)
+	LD	A,C
+	OR	A
+	JR	NZ,__mul64_first
+	DEC	IX
+	DJNZ	__mul64_scan
+	JR	__mul64_done
+
+__mul64_first:
+	LD	A,8
+__mul64_first_bit:
+	DEC	A
+	SLA	C
+	JR	NC,__mul64_first_bit
+	JR	__mul64_add
+
+__mul64_byte:
+	LD	C,(IX+0)
+	LD	A,8
+__mul64_bit:
+	DEC	A
+	LD	HL,(__acc64)
+	ADD	HL,HL
+	LD	(__acc64),HL
+	LD	HL,(__acc64+2)
+	ADC	HL,HL
+	LD	(__acc64+2),HL
+	LD	HL,(__acc64+4)
+	ADC	HL,HL
+	LD	(__acc64+4),HL
+	LD	HL,(__acc64+6)
+	ADC	HL,HL
+	LD	(__acc64+6),HL
+	SLA	C
+	JR	NC,__mul64_next
+
+__mul64_add:
 	LD	HL,(__acc64)
 	LD	DE,(__mul64_mcd)
 	ADD	HL,DE
@@ -4717,21 +4825,14 @@ __mul64_loop:
 	LD	DE,(__mul64_mcd+6)
 	ADC	HL,DE
 	LD	(__acc64+6),HL
-__mul64_noadd:
-	; Shift multiplicand left
-	LD	HL,(__mul64_mcd)
-	ADD	HL,HL
-	LD	(__mul64_mcd),HL
-	LD	HL,(__mul64_mcd+2)
-	ADC	HL,HL
-	LD	(__mul64_mcd+2),HL
-	LD	HL,(__mul64_mcd+4)
-	ADC	HL,HL
-	LD	(__mul64_mcd+4),HL
-	LD	HL,(__mul64_mcd+6)
-	ADC	HL,HL
-	LD	(__mul64_mcd+6),HL
-	DJNZ	__mul64_loop
+__mul64_next:
+	OR	A
+	JR	NZ,__mul64_bit
+	DEC	IX
+	DJNZ	__mul64_byte
+
+__mul64_done:
+	POP	IX
 	POP	DE
 	POP	BC
 	RET

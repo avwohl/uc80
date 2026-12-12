@@ -14,7 +14,7 @@ The checks walk each translation unit with its own scope stack:
     6.5.2.4, 6.5.3.1): an object with a const-qualified type, a member of
     a const structure, an object reached through a pointer to const, and
     a structure with a const member (6.3.2.1) are errors;
-  - a variable length array is an error (__STDC_NO_VLA__ is 1);
+  - variable length array declarations and jumps respect array lifetimes;
   - ``sizeof`` of an incomplete type is an error (6.5.4.5): a structure
     or union with no definition in scope, an array of unknown size, or
     ``void``.  This holds in an enumerator and in any other constant
@@ -29,15 +29,22 @@ that it finds, so one run shows all of them.
 from __future__ import annotations
 
 import dataclasses
+from copy import deepcopy
 import re
 
 from uc_core import ast
 from uc_core import _dcfast
+from uc_core._const import make_int_lit
 from uc_core import ast_legacy as lt
 from uc_core import codegen_helpers as ch
 from uc_core.codegen_helpers import ResolvedType
 
 from . import srcmap
+from . import bitint
+from .z80_intrinsics import Z80_BUILTINS
+
+_COUNTOF_NODES = tuple(getattr(ast, name) for name in ("CountofExpr", "CountofType")
+                       if hasattr(ast, name))
 
 _ASSIGN_OPS = frozenset(("=", "+=", "-=", "*=", "/=", "%=", "&=", "|=",
                          "^=", "<<=", ">>="))
@@ -62,6 +69,32 @@ def _children(node):
             yield v
 
 
+def lower_boolean_constants(unit):
+    """Lower C23 true and false to typed constants in the parser's AST."""
+    def lower(node):
+        if isinstance(node, ast.Identifier) and node.name.text in ("true", "false"):
+            keyword = dataclasses.replace(node.name, name="KW_BOOL", text="_Bool")
+            spec = ast.BasicTypeSpec(kw=keyword, pos=node.pos)
+            return ast.Cast(target_type=ast.TypeName(decl_specs=[spec], pos=node.pos),
+                            expr=make_int_lit(int(node.name.text == "true")),
+                            pos=node.pos)
+        if _is_node(node) and not isinstance(node, ast.Token):
+            for field in _dcfast.fields(node):
+                if field.name == "pos":
+                    continue
+                value = getattr(node, field.name)
+                if isinstance(value, list):
+                    for i, child in enumerate(value):
+                        value[i] = lower(child)
+                elif _is_node(value):
+                    replacement = lower(value)
+                    if replacement is not value:
+                        setattr(node, field.name, replacement)
+        return node
+
+    lower(unit)
+
+
 def _from_legacy(t):
     """A ResolvedType for the legacy type that a cast carries, or None."""
     if t is None:
@@ -70,7 +103,8 @@ def _from_legacy(t):
         return t
     if isinstance(t, lt.BasicType):
         return ResolvedType(kind="basic", name=t.name, is_const=t.is_const,
-                            is_volatile=t.is_volatile)
+                            is_volatile=t.is_volatile, is_signed=t.is_signed,
+                            bit_width=t.bit_width)
     if isinstance(t, lt.PointerType):
         return ResolvedType(kind="pointer", pointee=_from_legacy(t.base_type),
                             is_const=t.is_const, is_volatile=t.is_volatile)
@@ -92,17 +126,20 @@ def _tag_base(name):
 
 
 class Scope:
-    __slots__ = ("names", "tags")
+    __slots__ = ("names", "tags", "named_constants", "constant_values", "linkages")
 
     def __init__(self):
         self.names = {}     # name -> ("var" | "typedef" | "enum", type)
         self.tags = {}      # struct or union tag -> member tuple, or
                             # None for a tag that is only declared
+        self.named_constants = {}
+        self.constant_values = {}
+        self.linkages = {}
 
 
 class Checker:
     def __init__(self, path: str, allow_implicit_functions: bool = False,
-                 allow_vla: bool = False):
+                 allow_vla: bool = False, type_config=None, static_asserts=False):
         self.path = path
         self.allow_implicit_functions = allow_implicit_functions
         self.allow_vla = allow_vla
@@ -111,8 +148,21 @@ class Checker:
         self.scopes = [Scope()]
         self.reported = set()   # (function, name) already reported
         self.function = None
+        self.function_node = None
+        self.variadic_function = False
+        self.vla_serial = 0
+        self.linkages = {}
+        self.inline_decls = {}
+        self.defined_functions = set()
+        self.tentative = {}
+        self.object_decls = {}
         self.in_sizeof = 0
         self.defined_tags = set()   # tags with a definition in this file
+        self.constant_evaluator = None
+        if static_asserts:
+            from .codegen import CodeGenerator
+            self.constant_evaluator = CodeGenerator(type_config=type_config)
+            self.constant_evaluator.uses_bitint = True
 
     # ----- diagnostics ----------------------------------------------------
 
@@ -142,6 +192,9 @@ class Checker:
     def declare(self, name, kind, ty, constexpr=False):
         if name:
             self.scopes[-1].names[name] = (kind, ty, constexpr)
+            self.scopes[-1].named_constants.pop(name, None)
+            self.scopes[-1].constant_values.pop(name, None)
+            self.scopes[-1].linkages.pop(name, None)
 
     def lookup(self, name):
         for s in reversed(self.scopes):
@@ -153,7 +206,8 @@ class Checker:
     def lookup_tag(self, tag):
         for s in reversed(self.scopes):
             if tag in s.tags:
-                return s.tags[tag]
+                info = s.tags[tag]
+                return info.members if info is not None else None
         return None
 
     def _typedef(self, name):
@@ -185,6 +239,19 @@ class Checker:
         with ch.typedef_resolver_scope(self._typedef):
             for item in unit.items or []:
                 self.external(item)
+            for name, (where, t) in self.tentative.items():
+                if self.incomplete(t):
+                    self.error(where, f"tentative definition of '{name}' has incomplete type")
+            for name, where in self.inline_decls.items():
+                if name not in self.defined_functions:
+                    self.error(where, f"inline function '{name}' has no definition")
+            for name, declarations in self.object_decls.items():
+                if any(aligned for _, aligned, _ in declarations):
+                    initialized = [entry for entry in declarations if entry[0] == "definition"]
+                    definitions = initialized or [entry for entry in declarations if entry[0] == "tentative"][-1:]
+                    for _, aligned, where in definitions:
+                        if not aligned:
+                            self.error(where, f"definition of '{name}' is missing its alignment specifier")
         return self.errors
 
     def external(self, item):
@@ -204,19 +271,27 @@ class Checker:
             if isinstance(sp, (ast.StructDef, ast.StructAnon)):
                 rt = ch.resolve_base_type([sp])
                 name = getattr(getattr(sp, "name", None), "text", None)
-                if name:
-                    self.scopes[-1].tags[name] = rt.members
                 for m in sp.members or []:
                     if isinstance(m, (ast.StructMember, ast.StructAnonMember)):
                         self.specs(m.decl_specs)
                         for d in getattr(m, "declarators", None) or []:
                             self.declarator(d, member=True)
+                    else:
+                        self.visit(m)
+                if name:
+                    self.scopes[-1].tags[name] = rt
             elif isinstance(sp, (ast.EnumDef, ast.EnumAnon)):
+                value = 0
                 for v in sp.values or []:
                     if isinstance(v, ast.EnumValueWithInit):
                         self.visit(v.value)
+                        if self.constant_evaluator is not None:
+                            value = self.evaluate_constant(v.value)
                     self.declare(v.name.text, "enum",
                                  ResolvedType(kind="basic", name="int"))
+                    if self.constant_evaluator is not None and isinstance(value, int):
+                        self.scopes[-1].constant_values[v.name.text] = value
+                        value += 1
             elif isinstance(sp, (ast.StructEmpty,)):
                 name = sp.name.text
                 self.scopes[-1].tags.setdefault(name, None)
@@ -225,6 +300,10 @@ class Checker:
                 self.visit(sp)
             elif isinstance(sp, ast.AlignasType):
                 self.visit(sp)
+        precise = next((s for s in decl_specs or () if isinstance(s, ast.BitIntSpec)), None)
+        if precise is not None and getattr(precise, "_resolved_width", None) == 1:
+            if ch.resolve_base_type(decl_specs).is_signed:
+                self.error(precise, "signed _BitInt requires at least 2 bits")
 
     def declaration(self, decl):
         self.specs(decl.decl_specs)
@@ -244,7 +323,10 @@ class Checker:
             self.declarator(inner)
             if storage == "typedef":
                 self.declare(name, "typedef", full)
+                self.check_vla(full, inner, storage, decl, init)
                 continue
+            linkage = self.declaration_linkage(name, full, storage, inner)
+            self.check_declaration_constraints(name, full, storage, init, inner, decl, linkage)
             prior = self.lookup(name) if name else None
             if (full is not None and full.kind == "array"
                     and full.size_expr is None):
@@ -262,6 +344,8 @@ class Checker:
                     self.declare(name, "var", full, constexpr)
             else:
                 self.declare(name, "var", full, constexpr)
+            if linkage:
+                self.scopes[-1].linkages[name] = linkage
             if init is not None:
                 self.visit(init)
                 if len(self.scopes) < 2 or storage == "static" or constexpr:
@@ -275,27 +359,126 @@ class Checker:
                                    "constant: '%s' is a variable (use an "
                                    "enumerator, a constexpr object or a "
                                    "macro)" % bad.name.text)
-            self.check_vla(full, inner, storage)
+                self.record_named_constant(name, full, init, storage, decl.decl_specs)
+                if constexpr and self.constant_evaluator is not None:
+                    value = self.evaluate_constant(init)
+                    if value is not None:
+                        self.scopes[-1].constant_values[name] = value
+            self.check_vla(full, inner, storage, decl, init)
 
-    def check_vla(self, full, declarator, storage):
-        """A block-scope array whose size is not a constant."""
-        if self.allow_vla or len(self.scopes) < 2 or storage in (
-                "extern", "typedef"):
+    def declaration_linkage(self, name, t, storage, node):
+        if not name or t is None:
+            return None
+        file_scope = len(self.scopes) == 1
+        function = t.kind == "function"
+        if file_scope and storage == "static":
+            linkage = "internal"
+        elif storage == "extern" or function:
+            linkage = "external"
+            for scope in reversed(self.scopes):
+                if name in scope.names:
+                    linkage = scope.linkages.get(name, "external")
+                    break
+        elif file_scope:
+            linkage = "external"
+        else:
+            return None
+        old = self.linkages.setdefault(name, linkage)
+        if old != linkage and old:
+            self.error(node, f"'{name}' has both internal and external linkage")
+            self.linkages[name] = None
+        return linkage
+
+    def check_declaration_constraints(self, name, t, storage, init, inner, decl, linkage):
+        if t is None or not name:
             return
-        t = full
-        while t is not None and t.kind == "array":
-            if t.size_expr is not None and not self.is_constant(t.size_expr):
-                self.error(declarator, "variable length array: C23 makes "
-                           "VLAs optional and uc80 does not implement them "
-                           "(__STDC_NO_VLA__ is 1)")
+        if t.kind == "function":
+            if self.function and storage not in (None, "extern"):
+                self.error(inner, "block-scope function declaration permits only extern storage")
+            if linkage == "external" and ch.decl_is_inline(decl.decl_specs):
+                self.inline_decls[name] = inner
+            return
+        if self.function and storage != "extern" and self.incomplete(t):
+            if not (t.kind == "array" and t.size_expr is None and init is not None):
+                self.error(inner, f"object '{name}' has incomplete type")
+        if not self.function and storage != "extern":
+            if init is None and storage == "static":
+                self.tentative[name] = inner, t
+            elif init is not None:
+                self.tentative.pop(name, None)
+        if not self.function:
+            aligned = any(isinstance(s, (ast.AlignasValue, ast.AlignasType))
+                          for s in decl.decl_specs)
+            kind = ("definition" if init is not None else
+                    "declaration" if storage == "extern" else "tentative")
+            self.object_decls.setdefault(name, []).append((kind, aligned, inner))
+        if t.kind == "struct" and init is not None:
+            other = self.etype(init)
+            if (other is not None and other.kind == "struct" and t.name and other.name
+                    and t.name != other.name):
+                self.error(init, "structure initializer has incompatible type")
+        if t.kind == "array" and init is not None:
+            first = init[0] if isinstance(init, list) and init else init
+            if (isinstance(first, ast.StringLiteral) and first.value.text.startswith('"')
+                    and not (t.element.kind == "basic" and t.element.name == "char")):
+                self.error(first, "ordinary string literal requires an array of character type")
+
+    def record_named_constant(self, name, full, init, storage, specs):
+        """Bind C2y const integer initializers at their lexical declarations."""
+        if (name is None or full is None or full.kind != "basic" or not full.is_const
+                or full.is_volatile or full.name not in (
+                    "bool", "_Bool", "char", "short", "int", "long", "long long")
+                or storage == "extern"
+                or (len(self.scopes) == 1 and storage != "static")
+                or any(getattr(getattr(spec, "kw", None), "text", "") == "_Atomic"
+                       for spec in specs or ())):
+            return
+        value = init
+        while isinstance(value, ast.InitializerList):
+            items = value.values or ()
+            if len(items) > 1:
                 return
-            t = t.element
+            value = items[0] if items else make_int_lit(0)
+        if self.is_constant(value) and not isinstance(value, ast.FloatLiteral):
+            scope = self.scopes[-1]
+            scope.named_constants[name] = (full, value)
+            scope.names[name] = ("var", full, True)
+
+    def check_vla(self, full, declarator, storage, decl, init):
+        """Record runtime bounds of automatic array declarations."""
+        bounds = []
+        t = full
+        while t is not None and t.kind in ("pointer", "array"):
+            if t.kind == "array":
+                if t.size_expr is not None and (getattr(t.size_expr, "_vla_bound", False)
+                                                or not self.is_constant(t.size_expr)):
+                    bounds.append(t.size_expr)
+                t = t.element
+            else:
+                t = t.pointee
+        if not bounds:
+            return
+        allocates = full.kind == "array" and storage != "typedef"
+        if (not self.allow_vla or self.function_node is None or storage == "extern"
+                or (allocates and storage == "static")):
+            self.error(declarator, "variable length array requires automatic storage")
+            return
+        if allocates and init is not None:
+            self.error(declarator, "variable length array cannot have an initializer")
+            return
+        self.vla_serial += 1
+        decl._vla_ids = getattr(decl, "_vla_ids", ()) + ((self.vla_serial, allocates),)
+        self.function_node._has_vla = True
+        for bound in bounds:
+            bound._vla_bound = True
 
     def declarator(self, node, member=False):
         """Visit the expressions in a declarator (array sizes, the
         parameters of a function declarator)."""
         if node is None:
             return
+        if isinstance(node, (ast.FnDeclarator, ast.AbstractFn, ast.AbstractFnBare)):
+            self.check_void_parameters(node)
         if isinstance(node, (ast.FnDeclarator, ast.AbstractFn)):
             self.declarator(getattr(node, "inner", None))
             self.push()
@@ -335,6 +518,15 @@ class Checker:
             self.specs(p.decl_specs)
             _, pt = ch.resolve_type_from_decl(p.decl_specs, p.declarator)
             self.declarator(p.declarator)
+            t = pt
+            while self.function_node is not None and t is not None and t.kind in ("pointer", "array"):
+                if t.kind == "array":
+                    if t.size_expr is not None and not self.is_constant(t.size_expr):
+                        t.size_expr._vla_bound = True
+                        self.function_node._has_vla = True
+                    t = t.element
+                else:
+                    t = t.pointee
             self.declare(ch.declarator_ident(p.declarator), "var",
                          _decay_param(pt))
         elif isinstance(p, ast.ParamDeclAbstract):
@@ -343,24 +535,50 @@ class Checker:
         elif isinstance(p, ast.ParamDeclTypeOnly):
             self.specs(p.decl_specs)
 
+    def check_void_parameters(self, fn):
+        variadic = isinstance(fn.params, ast.VariadicParams)
+        parameters = (fn.params.params if variadic else fn.params) or ()
+        for param in parameters:
+            _, ptype = ch.resolve_type_from_decl(
+                param.decl_specs, getattr(param, "declarator", None))
+            if ptype.kind != "basic" or ptype.name != "void":
+                continue
+            if (len(parameters) != 1 or variadic or ptype.is_const or ptype.is_volatile
+                    or ch.decl_storage_class(param.decl_specs) is not None
+                    or not isinstance(param, ast.ParamDeclTypeOnly)):
+                self.error(param, "void must be the only parameter and have no qualifiers or storage class")
+
     def function_def(self, fd):
         self.specs(fd.decl_specs)
         base = ch.resolve_base_type(fd.decl_specs)
         name, full = ch._wrap_declarator(fd.declarator, base)
+        linkage = self.declaration_linkage(
+            name, full, ch.decl_storage_class(fd.decl_specs), fd.declarator)
+        self.defined_functions.add(name)
         self.declare(name, "var", full)
+        if linkage:
+            self.scopes[-1].linkages[name] = linkage
         fn = ch._outermost_fn_declarator(fd.declarator)
         self.function = name
+        self.function_node = fd
         self.push()
         if isinstance(fn, ast.FnDeclarator):
+            self.check_void_parameters(fn)
             params = fn.params
             if isinstance(params, ast.VariadicParams):
+                self.variadic_function = True
                 params = params.params
             for p in params or []:
                 self.param(p)
         self.check_labels(fd.body)
         self.visit(fd.body)
+        if getattr(fd, "_has_vla", False):
+            from . import vla
+            vla.plan(fd, self.error)
         self.pop()
         self.function = None
+        self.function_node = None
+        self.variadic_function = False
 
     def check_labels(self, body):
         """A label name is declared once in a function (C23 6.8.2); a
@@ -426,7 +644,16 @@ class Checker:
         self.function_def(node)
 
     def v_Identifier(self, node):
-        self.use(node, node.name.text, called=False)
+        if node.name.text in ("__func__", "__FUNCTION__") and self.function:
+            # Bind the spelling before whole-program renaming and inlining.
+            object.__setattr__(node, "_function_spelling", self.function)
+        name = node.name.text
+        for scope in reversed(self.scopes):
+            if name in scope.names:
+                if name in scope.named_constants:
+                    node._named_constant = scope.named_constants[name]
+                break
+        self.use(node, name, called=False)
 
     def use(self, node, name, called):
         if (name in _SPECIAL_NAMES or name.startswith("__builtin_")
@@ -452,10 +679,25 @@ class Checker:
         f = node.func
         if isinstance(f, ast.Identifier):
             self.use(f, f.name.text, called=True)
+            if f.name.text == "__builtin_uc80_va_args" and not self.variadic_function:
+                self.error(node, "va_start requires a variadic function")
         else:
             self.visit(f)
         for a in node.args or []:
             self.visit(a)
+        if isinstance(f, ast.Identifier) and f.name.text in Z80_BUILTINS:
+            actual = len(node.args or ())
+            _, expected = Z80_BUILTINS[f.name.text]
+            if actual != expected:
+                self.error(node, f"{f.name.text} takes {expected} argument(s), got {actual}")
+            return
+        ft = self.etype(f)
+        if ft is not None and ft.kind == "pointer":
+            ft = ft.pointee
+        if ft is not None and ft.kind == "function" and not self.allow_implicit_functions:
+            actual, fixed = len(node.args or ()), len(ft.param_types or ())
+            if actual < fixed or (actual > fixed and not ft.is_variadic):
+                self.error(node, f"function expects {'at least ' if ft.is_variadic else ''}{fixed} argument(s), got {actual}")
 
     def v_CallNoArgs(self, node):
         self.v_Call(node)
@@ -472,12 +714,68 @@ class Checker:
         self.visit(node.operand)
         self.modify(node.operand, node.op.text)
 
+    def v_Cast(self, node):
+        self.visit(node.expr)
+        self.visit(node.target_type)
+        target = self.type_name_type(node.target_type) or _from_legacy(node.target_type)
+        if target and target.kind == "basic" and target.name == "void":
+            self.check_incomplete_value(node.expr)
+        if self.function_node is not None and target and target.kind == "pointer":
+            if self.mark_vla_bounds(target.pointee):
+                self.function_node._has_vla = True
+
+    def v_ExpressionStmt(self, node):
+        self.visit(node.expr)
+        self.check_incomplete_value(node.expr)
+
+    def check_incomplete_value(self, expr):
+        t = self.etype(expr)
+        if t is not None and t.kind == "struct" and self.incomplete(t):
+            self.error(expr, "value of an incomplete structure or union")
+
+    def v_Member(self, node):
+        self.visit(node.obj)
+        t = self.etype(node.obj)
+        if isinstance(node, ast.ArrowMember):
+            t = _deref(t)
+        if t is not None and t.kind == "struct":
+            tag = t.name
+            complete = bool(t.members) or tag is None or self.lookup_tag(tag) is not None
+            if not complete:
+                self.error(node, "member access requires a complete structure or union")
+            elif getattr(t, "is_atomic", False):
+                self.error(node, "member access on an atomic structure or union")
+
+    v_ArrowMember = v_Member
+
     def v_BinaryOp(self, node):
         self.visit(node.left)
         self.visit(node.right)
         op = node.op.text
         if op in _ASSIGN_OPS:
             self.modify(node.left, op)
+
+    def v_TernaryOp(self, node):
+        self.visit(node.condition)
+        self.visit(node.true_expr)
+        self.visit(node.false_expr)
+        true = node.condition if node.true_expr is None else node.true_expr
+        for operand, alternate in ((true, node.false_expr), (node.false_expr, true)):
+            if not isinstance(operand, ast.Cast):
+                continue
+            target = _deref(self.etype(operand))
+            if (target is None or target.kind != "array" or target.size_expr is None
+                    or self.is_constant(target.size_expr)):
+                continue
+            other = _deref(self.etype(alternate))
+            if (other is not None and other.kind == "array" and other.size_expr is None
+                    or isinstance(alternate, ast.NullptrLiteral)
+                    or isinstance(alternate, ast.IntLiteral)
+                    and bitint.literal_type(alternate) is None
+                    and self.is_constant(alternate)
+                    and alternate.value.text.rstrip("uUlL") in ("0", "0x0", "0X0")):
+                self.error(node, "conditional pointer has an array bound in only one operand")
+                return
 
     def incomplete(self, t, depth=0):
         """Why the type is incomplete, as (word, tag), or None."""
@@ -521,15 +819,26 @@ class Checker:
         return None
 
     def v_SizeofType(self, node):
-        self.check_sizeof(node, self.type_name_type(node.target_type),
-                          "sizeof")
-        for c in _children(node):
-            if not isinstance(c, (ast.TypeName, ast.TypeNameWithDeclarator)):
-                self.visit(c)
+        tt = self.type_name_type(node.target_type)
+        self.check_sizeof(node, tt, "sizeof")
+        self.visit(node.target_type)
+        self.mark_vla_bounds(tt)
+
+    def mark_vla_bounds(self, tt):
+        variable = False
+        while tt is not None and tt.kind == "array":
+            if tt.size_expr is not None and not self.is_constant(tt.size_expr):
+                tt.size_expr._vla_bound = True
+                variable = True
+            tt = tt.element
+        return variable
 
     def v_AlignofType(self, node):
-        self.check_sizeof(node, self.type_name_type(node.target_type),
-                          "_Alignof")
+        # Array alignment comes from the element, even without a bound.
+        t = self.type_name_type(node.target_type)
+        while t is not None and t.kind == "array":
+            t = t.element
+        self.check_sizeof(node, t, "_Alignof")
         for c in _children(node):
             if not isinstance(c, (ast.TypeName, ast.TypeNameWithDeclarator)):
                 self.visit(c)
@@ -537,6 +846,86 @@ class Checker:
     def v_SizeofExpr(self, node):
         self.visit(node.operand)
         self.check_sizeof(node, self.etype(node.operand))
+
+    def v_CountofExpr(self, node):
+        self.visit(node.operand)
+
+    def v_BitIntSpec(self, node):
+        self.visit(node.width)
+        value = self.evaluate_constant(node.width) if self.is_constant(node.width) else None
+        if not isinstance(value, int) or not 1 <= value <= bitint.MAX_WIDTH:
+            self.error(node, f"_BitInt width must be an integer constant from 1 to {bitint.MAX_WIDTH}")
+        else:
+            node._resolved_width = value
+
+    def v_IntLiteral(self, node):
+        if self.constant_evaluator is not None:
+            t = bitint.literal_type(node)
+            if t is not None and t.bit_width > bitint.MAX_WIDTH:
+                self.error(node, f"bit-precise integer literal exceeds {bitint.MAX_WIDTH} bits")
+
+    def evaluate_constant(self, expr):
+        """Use the target constant evaluator with the current lexical types."""
+        from .codegen import CodegenError, Symbol, _fold_float_const_builtins, _to_legacy
+
+        gen = self.constant_evaluator
+        ctx = gen.ctx
+        ctx.locals.clear()
+        ctx.typedefs.clear()
+        ctx.enum_constants.clear()
+        ctx.constexpr_values.clear()
+        ctx.structs.clear()
+        ctx.struct_sizes.clear()
+        ctx.bitfield_info.clear()
+        ctx.anon_members.clear()
+        ctx.positional_members.clear()
+        tags = {}
+        for scope in self.scopes:
+            tags.update(scope.tags)
+            for name, (kind, ty, _) in scope.names.items():
+                ctx.locals.pop(name, None)
+                ctx.typedefs.pop(name, None)
+                ctx.enum_constants.pop(name, None)
+                ctx.constexpr_values.pop(name, None)
+                if kind == "typedef":
+                    ctx.typedefs[name] = ty
+                elif kind == "enum":
+                    if name in scope.constant_values:
+                        ctx.enum_constants[name] = scope.constant_values[name]
+                elif ty is not None:
+                    ctx.locals[name] = Symbol(name=name, sym_type=ty)
+                    if name in scope.constant_values:
+                        ctx.constexpr_values[name] = scope.constant_values[name]
+        try:
+            for tag, record in tags.items():
+                if record is not None:
+                    legacy = _to_legacy(record)
+                    gen._register_aggregate_layout(tag, legacy.members, legacy.is_union)
+            expr = deepcopy(expr)
+            gen._normalize_op_fields(expr)
+            root = ast.ExpressionStmt(expr=expr)
+            _fold_float_const_builtins(root)
+            expr = root.expr
+            return gen._eval_const_expr(expr)
+        except CodegenError as error:
+            self.error(expr, str(error))
+            return None
+
+    def v_StaticAssert(self, node):
+        self.visit(node.condition)
+        if self.constant_evaluator is None:
+            return
+        value = (self.evaluate_constant(node.condition)
+                 if self.is_constant(node.condition) else None)
+        if not isinstance(value, int):
+            self.error(node, "static assertion requires an integer constant expression")
+        elif value == 0:
+            message = getattr(node, "message", None)
+            detail = f": {ch.decode_string_literal(message.text)}" if message else ""
+            self.error(node, f"static assertion failed{detail}")
+
+    v_StaticAssertWithMessage = v_StaticAssert
+    v_StaticAssertExpr = v_StaticAssert
 
     def v_OffsetofExpr(self, node):
         for c in _children(node):
@@ -590,7 +979,7 @@ class Checker:
                 ot = _deref(ot)
             return self.member_type(ot, e.member.text)
         if isinstance(e, ast.Cast):
-            return _from_legacy(e.target_type)
+            return self.type_name_type(e.target_type) or _from_legacy(e.target_type)
         if isinstance(e, (ast.CompoundLiteral, ast.CompoundLiteralEmpty)):
             return _from_legacy(e.target_type)
         if isinstance(e, (ast.Call, ast.CallNoArgs)):
@@ -609,17 +998,18 @@ class Checker:
             return t.members
         return self.lookup_tag(t.name) or ()
 
-    def member_type(self, ot, name):
+    def member_type(self, ot, name, visited=frozenset()):
         mem = self.members_of(ot)
-        if mem is None:
+        if not mem or id(mem) in visited:
             return None
         for nm, mt, _bw in mem:
             if nm == name:
                 return _with_const(mt, ot.is_const)
+        for nm, mt, _bw in mem:
             if nm is None and mt is not None and mt.kind == "struct":
-                sub = self.member_type(_with_const(mt, ot.is_const), name)
+                sub = self.member_type(mt, name, visited | {id(mem)})
                 if sub is not None:
-                    return sub
+                    return _with_const(sub, ot.is_const)
         return None
 
     def has_const_member(self, t, depth=0):
@@ -729,6 +1119,8 @@ class Checker:
         those."""
         if e is None:
             return True
+        if isinstance(e, _COUNTOF_NODES):
+            return True  # The code generator checks the array bound.
         if isinstance(e, (ast.IntLiteral, ast.CharLiteral, ast.SizeofType,
                           ast.AlignofType, ast.SizeofExpr, ast.OffsetofExpr,
                           ast.FloatLiteral, ast.NullptrLiteral)):
@@ -745,7 +1137,8 @@ class Checker:
         if isinstance(e, ast.BinaryOp):
             return self.is_constant(e.left) and self.is_constant(e.right)
         if isinstance(e, ast.SequenceExpr):
-            return False
+            return (type(e.left).__name__ == "StaticAssertExpr"
+                    and self.is_constant(e.right))
         if isinstance(e, ast.UnaryOp):
             if e.op.text == "&" and self.is_null_member_address(e.operand):
                 return True     # the offsetof idiom &((T *)0)->m
@@ -753,6 +1146,13 @@ class Checker:
                     and self.is_constant(e.operand))
         if isinstance(e, (ast.Call, ast.CallNoArgs)):
             f = e.func
+            if isinstance(f, ast.Identifier) and f.name.text in (
+                    "__builtin_nan", "__builtin_nanf", "__builtin_nanl"):
+                args = e.args or ()
+                if len(args) != 1:
+                    return False
+                parts = args[0] if isinstance(args[0], list) else args
+                return all(isinstance(part, ast.StringLiteral) for part in parts)
             return (isinstance(f, ast.Identifier)
                     and f.name.text.startswith("__builtin_")
                     and all(self.is_constant(a) for a in e.args or []))
@@ -835,9 +1235,14 @@ def _expr_text(e, depth=0):
 
 
 def check(unit, path: str, allow_implicit_functions: bool = False,
-          allow_vla: bool = False):
+          allow_vla: bool = False, lower_named_jumps: bool = False,
+          lower_selection_headers: bool = False, type_config=None,
+          static_asserts=False):
     """Check one parsed file.  Returns (errors, warnings): lists of
     ready-to-print messages that start with file:line."""
-    c = Checker(path, allow_implicit_functions, allow_vla)
+    c = Checker(path, allow_implicit_functions, allow_vla, type_config, static_asserts)
+    if lower_named_jumps or lower_selection_headers:
+        from . import statement_lowering
+        statement_lowering.lower(unit, c.error, lower_named_jumps)
     c.run(unit)
     return c.errors, c.warnings

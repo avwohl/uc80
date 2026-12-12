@@ -12,6 +12,8 @@ quotient of two floats rounds to the same float).
 import random
 import struct
 
+import pytest
+
 from ._clib import build_and_run, decode_f32, encode_f32, skip_without_tools
 
 pytestmark = skip_without_tools
@@ -46,7 +48,7 @@ def operand_pairs():
             e2 = rng.randint(90, 160)
         pairs.append((make(e1), make(e2)))
     # a - a, a - (a + ulp), 1 +- tiny, ties
-    for e in (100, 127, 130):
+    for e in (1, 2, 100, 127, 130, 253, 254):
         base = (e << 23) | 0x123456
         pairs.append((base, base | 0x80000000))
         pairs.append((base, (base + 1) | 0x80000000))
@@ -78,7 +80,9 @@ def expected(a, b):
     return [flush(v) for v in out]
 
 
-def test_float_basic_ops_are_correctly_rounded(tmp_path):
+@pytest.mark.parametrize("flags", [(), ("--no-embed-runtime",), ("--opt-code-size",),
+                                   ("--opt-code-speed",)])
+def test_float_basic_ops_are_correctly_rounded(tmp_path, flags):
     pairs = [p for p in operand_pairs()
              if decode_f32(p[0]) != 0 and decode_f32(p[1]) != 0]
     table = ",\n".join("{0x%08xUL, 0x%08xUL}" % p for p in pairs)
@@ -103,8 +107,10 @@ int main(void)
     }
     return 0;
 }
-""" % table)
+""" % table, args=flags)
     lines = [ln for ln in out.split("\n") if ln]
+    if "--opt-code-size" in flags:
+        assert "@cfprod_bit" in (tmp_path / "prog.mac").read_text()
     assert len(lines) == len(pairs)
     bad = []
     for (a, b), line in zip(pairs, lines):
@@ -117,7 +123,8 @@ int main(void)
     assert not bad, (len(bad), bad[:6])
 
 
-def test_float_infinity_and_zero_operands(tmp_path):
+@pytest.mark.parametrize("flags", [(), ("--opt-code-speed",)])
+def test_float_infinity_and_zero_operands(tmp_path, flags):
     out = build_and_run(tmp_path, r"""
 #include <stdio.h>
 #include <string.h>
@@ -144,11 +151,42 @@ int main(void)
     printf("%lx\n", bits(v - v));
     return 0;
 }
-""")
+""", args=flags)
     assert out.split("\n") == [
         "7f800000 ff800000 7fc00000", "7fc00000 7fc00000",
         "3f800000 3f800000 0", "7f800000 ff800000",
         "7f800000 ff800000 7fc00000", "0", ""]
+
+
+@pytest.mark.parametrize("extra", [(), ("--no-asm-dce",)])
+def test_speed_preset_squares_packed_binary32(tmp_path, extra):
+    magnitudes = (
+        0, 1, 0x00800000, 0x1fffffff, 0x20000000, 0x20341458,
+        0x3f800000, 0x3f800001, 0x3fffffff, 0x40011328, 0x5f7fffff,
+        0x5f800000, 0x5fffffff, 0x7f7fffff, 0x7f800000, 0x7fa12345,
+    )
+    patterns = [value | sign for sign in (0, 0x80000000) for value in magnitudes]
+    table = ", ".join(f"0x{value:08x}UL" for value in patterns)
+    source = r"""
+#include <stdio.h>
+#include <stdint.h>
+typedef union { uint32_t bits; float value; } binary32;
+static volatile uint32_t inputs[] = { %s };
+int main(void) {
+    for (unsigned i = 0; i < sizeof inputs / sizeof inputs[0]; ++i) {
+        binary32 operand, result;
+        operand.bits = inputs[i];
+        float value = operand.value;
+        result.value = value * value;
+        printf("%%08lx\n", (unsigned long)result.bits);
+    }
+    return 0;
+}
+""" % table
+    baseline = build_and_run(tmp_path, source)
+    speed = build_and_run(tmp_path, source, args=("--opt-code-speed", *extra))
+    assert speed == baseline
+    assert "call	__fsquare" in (tmp_path / "prog.mac").read_text().lower()
 
 
 def test_int_to_float_rounds_to_nearest_even(tmp_path):

@@ -1,0 +1,14 @@
+_fa_unp:
+	CALL	__funpack
+	LD	B,A
+	; Multiply the 24-bit mantissa by 128 in four byte registers.
+	LD	D,E
+	LD	E,H
+	LD	H,L
+	XOR	A
+	SRL	D
+	RR	E
+	RR	H
+	RRA
+	LD	L,A
+	RET

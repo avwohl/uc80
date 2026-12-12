@@ -4,7 +4,7 @@
     declarations), for variables and for functions;
   - ++, --, = and op= on a const object are errors (6.5.16, 6.5.2.4,
     6.5.3.1), also through const-qualified lvalues;
-  - a variable length array is an error (__STDC_NO_VLA__ is 1);
+  - invalid variable length array declarations are diagnosed;
   - a two-file --no-whole-program program builds and runs when crt0.rel is
     linked first.
 
@@ -216,17 +216,17 @@ int main(void)
 
 # ----- variable length arrays ---------------------------------------------
 
-def test_vla_is_an_error_and_macro_says_so(tmp_path):
-    src = ("int f(int k)\n{\n    short v[k + 2];\n    v[0] = 1;\n"
+def test_vla_with_static_storage_is_an_error(tmp_path):
+    src = ("int f(int k)\n{\n    static short v[k + 2];\n    v[0] = 1;\n"
            "    return v[0];\n}\n")
     r = compile_c(tmp_path, {"v.c": src})
     assert r.returncode == 1
     e = errors_of(r)
     assert e[0].startswith("uc80: error: v.c:3: variable length array"), e
-    assert "__STDC_NO_VLA__" in e[0]
+    assert "requires automatic storage" in e[0]
 
 
-def test_stdc_no_vla_is_one_and_constant_arrays_still_work(tmp_path):
+def test_stdc_no_vla_is_absent_and_constant_arrays_still_work(tmp_path):
     src = r'''
 #include <stdio.h>
 enum { N = 3 };
@@ -235,13 +235,14 @@ int main(void)
     int a[N * 2], b[sizeof(long)], c[1 ? 4 : 5];
     static int d[N + 1];
     a[5] = 1; b[0] = 2; c[3] = 3; d[3] = 4;
-#if defined(__STDC_NO_VLA__) && __STDC_NO_VLA__ == 1
-    printf("novla %d\n", a[5] + b[0] + c[3] + d[3]);
+#ifdef __STDC_NO_VLA__
+#error VLAs are available
 #endif
+    printf("%d\n", a[5] + b[0] + c[3] + d[3]);
     return 0;
 }
 '''
-    assert run_program(tmp_path, {"p.c": src})[0] == "novla 10"
+    assert run_program(tmp_path, {"p.c": src})[0] == "10"
 
 
 def test_constexpr_and_offsetof_array_sizes_are_constants(tmp_path):
@@ -263,11 +264,85 @@ int main(void)
     assert run_program(tmp_path, {"p.c": src})[0] == "cx 1 2 3"
 
 
-def test_const_int_array_size_is_a_vla_error(tmp_path):
-    src = "int f(void)\n{\n    const int k = 3;\n    int a[k];\n    return a[0];\n}\n"
+def test_runtime_const_int_array_size_is_a_vla(tmp_path):
+    src = "int f(int n)\n{\n    const int k = n;\n    int a[k];\n    a[0] = n;\n    return a[0];\n}\n"
+    r = compile_c(tmp_path, {"k.c": src})
+    assert r.returncode == 0, r.stderr
+
+
+def test_const_integer_array_size_and_shadowing(tmp_path):
+    src = r'''
+#include <stdio.h>
+static const unsigned char n = 259;
+static int a[n];
+int main(void) {
+    const int k = n + 1;
+    int b[k];
+    {
+        const int k = 2;
+        int c[k];
+        printf("%u %u %u\n", _Countof(a), _Countof(b), _Countof(c));
+    }
+    return 0;
+}
+'''
+    assert run_program(tmp_path, {"p.c": src})[0] == "3 4 2"
+
+
+def test_named_break_and_continue(tmp_path):
+    src = r'''
+#include <stdio.h>
+typedef int alias;
+typedef int choose;
+int main(void) {
+    int i, j, sum = 0;
+    outer: alias: for (i = 0; i < 5; ++i) {
+        for (j = 0; j < 3; ++j) {
+            choose: switch (i) {
+            case 1: continue /* outer increment */ alias;
+            case 2: break choose;
+            case 4: break outer;
+            }
+            sum += 10 * i + j;
+        }
+    }
+    printf("%d %d %d\n", i, j, sum);
+    return 0;
+}
+'''
+    assert run_program(tmp_path, {"p.c": src})[0] == "4 0 159"
+
+
+def test_named_continue_requires_an_enclosing_loop(tmp_path):
+    src = "int f(int n) { S: switch (n) { default: continue S; } return n; }"
     r = compile_c(tmp_path, {"k.c": src})
     assert r.returncode == 1
-    assert errors_of(r)[0].startswith("uc80: error: k.c:4: variable length array")
+    assert "does not name an enclosing loop" in errors_of(r)[0]
+
+
+def test_selection_declarations_and_named_switch(tmp_path):
+    src = r'''
+#include <stdio.h>
+int main(void) {
+    int value = 20, calls = 0, result = 0;
+    if (int value = ++calls - 1)
+        result = 99;
+    else
+        result = value + 3;
+    selection: switch (int value = ++calls; value) {
+    case 2:
+        for (;;) {
+            result += value;
+            break selection;
+        }
+    default:
+        result = 98;
+    }
+    printf("%d %d %d\n", value, calls, result);
+    return 0;
+}
+'''
+    assert run_program(tmp_path, {"p.c": src})[0] == "20 2 5"
 
 
 # ----- --no-whole-program ---------------------------------------------------

@@ -1,0 +1,791 @@
+"""Lower byte CRC, indexed store and forward-copy loops to Z80 code."""
+
+from uc_core import ast, ast_legacy as lt
+from uc_core._const import int_value
+from uc_core.volatility import children
+from .reglocals_gen import address_taken_names
+
+
+def _op(node):
+    op = getattr(node, "op", None)
+    return getattr(op, "text", op)
+
+
+def _identifier(node):
+    return node.name.text if isinstance(node, ast.Identifier) else None
+
+
+def _integer(node):
+    return int_value(node) if isinstance(node, ast.IntLiteral) else None
+
+
+def _binary(node, op):
+    return isinstance(node, ast.BinaryOp) and _op(node) == op
+
+
+def _body(node):
+    return node.items if isinstance(node, ast.CompoundStmt) else [node]
+
+
+def _expression(node):
+    if isinstance(node, ast.ExpressionStmt):
+        return node.expr
+    return node
+
+
+def _postfix(node, op):
+    if isinstance(node, ast.PostfixOp) and _op(node) == op:
+        return _identifier(node.operand)
+    return None
+
+
+def address_exposure(body):
+    """Reject raw assembly and take note of objects a pointer may alias."""
+    pending = [body]
+    while pending:
+        node = pending.pop()
+        if isinstance(node, ast.AsmDeclaration):
+            return None
+        pending.extend(children(node))
+    return address_taken_names(body)
+
+
+def _local(gen, name):
+    sym = gen.ctx.lookup(name)
+    if (sym is None or sym.is_global or gen._is_volatile_type(sym.sym_type)
+            or (not sym.uses_shared_storage and sym.offset == 0)):
+        return None
+    return sym
+
+
+def _unsigned_width(gen, t):
+    if (isinstance(t, lt.BasicType) and t.is_signed is False
+            and t.name not in ("bool", "_Bool")):
+        return gen._type_size(t)
+    return 0
+
+
+def _strip_cast(gen, expr, size):
+    if isinstance(expr, ast.Cast):
+        if _unsigned_width(gen, gen._resolve_typename(expr.target_type)) != size:
+            return None
+        return expr.expr
+    return expr
+
+
+def _round(gen, loop, crc, size):
+    if not isinstance(loop, ast.ForStmt):
+        return None
+    init = _expression(loop.init)
+    if not _binary(init, "=") or _integer(init.right) != 0:
+        return None
+    index = _identifier(init.left)
+    cond = loop.condition
+    update = loop.update
+    advance = (_identifier(update.operand)
+               if isinstance(update, (ast.UnaryOp, ast.PostfixOp))
+               and _op(update) == "++" else None)
+    if (not index or not _binary(cond, "<") or _identifier(cond.left) != index
+            or _integer(cond.right) != 8 or advance != index):
+        return None
+    body = _body(loop.body)
+    if len(body) != 1 or not isinstance(body[0], ast.IfStmtElse):
+        return None
+    branch = body[0]
+    cond = branch.condition
+    if (not _binary(cond, "&") or _identifier(cond.left) != crc
+            or _integer(cond.right) != 1 << (8 * size - 1)):
+        return None
+    then, otherwise = _body(branch.then_branch), _body(branch.else_branch)
+    if len(then) != 1 or len(otherwise) != 1:
+        return None
+    update, shift = _expression(then[0]), _expression(otherwise[0])
+    if (not _binary(update, "=") or _identifier(update.left) != crc
+            or not _binary(update.right, "^") or not _binary(shift, "<<=")
+            or _identifier(shift.left) != crc or _integer(shift.right) != 1):
+        return None
+    rotate = _strip_cast(gen, update.right.left, size)
+    polynomial = _integer(update.right.right)
+    if (not _binary(rotate, "<<") or _identifier(rotate.left) != crc
+            or _integer(rotate.right) != 1 or polynomial is None
+            or not 0 <= polynomial < 1 << (8 * size)):
+        return None
+    return index, polynomial
+
+
+def _match(gen, stmt):
+    length = _postfix(stmt.condition, "--")
+    body = _body(stmt.body)
+    if not length or len(body) != 2:
+        return None
+    mix = _expression(body[0])
+    if not _binary(mix, "^="):
+        return None
+    crc = _identifier(mix.left)
+    crc_sym = _local(gen, crc)
+    if crc_sym is None:
+        return None
+    width = _unsigned_width(gen, crc_sym.sym_type)
+    if width not in (1, 2, 4):
+        return None
+    incoming = mix.right
+    if width != 1:
+        if (not _binary(incoming, "<<") or _integer(incoming.right) != 8 * (width - 1)
+                or not isinstance(incoming.left, ast.Cast)):
+            return None
+        incoming = _strip_cast(gen, incoming.left, width)
+    if not isinstance(incoming, ast.UnaryOp) or _op(incoming) != "*":
+        return None
+    pointer = _postfix(incoming.operand, "++")
+    step = _round(gen, body[1], crc, width)
+    if not pointer or step is None:
+        return None
+    index, polynomial = step
+    names = {crc, pointer, length, index}
+    if len(names) != 4:
+        return None
+    ptr_sym, len_sym, index_sym = (_local(gen, n) for n in (pointer, length, index))
+    if any(sym is None for sym in (ptr_sym, len_sym, index_sym)):
+        return None
+    t = ptr_sym.sym_type
+    if (not isinstance(t, lt.PointerType) or gen._type_size(t) != 2
+            or _unsigned_width(gen, t.base_type) != 1
+            or gen._is_volatile_type(t.base_type)
+            or _unsigned_width(gen, len_sym.sym_type) != 2
+            or _unsigned_width(gen, index_sym.sym_type) != 1):
+        return None
+    taken = gen._byte_loop_address_taken
+    if taken is None and not gen.optimize_code_speed:
+        taken = address_exposure(gen._byte_loop_body)
+    if taken is None or names & taken:
+        return None
+    return width, polynomial, crc_sym, ptr_sym, len_sym, index_sym
+
+
+def _byte(sym, offset=0):
+    if sym.uses_shared_storage:
+        return f"(??AUTO+{sym.shared_offset + offset})"
+    return f"(IX{sym.offset + offset:+d})"
+
+
+def _load_pair(emit, pair, sym):
+    if sym.uses_shared_storage:
+        emit("ld", f"{pair},{_byte(sym)}")
+    else:
+        emit("ld", f"{pair[1]},{_byte(sym)}")
+        emit("ld", f"{pair[0]},{_byte(sym, 1)}")
+
+
+def _store_pair(emit, pair, sym):
+    if sym.uses_shared_storage:
+        emit("ld", f"{_byte(sym)},{pair}")
+    else:
+        emit("ld", f"{_byte(sym)},{pair[1]}")
+        emit("ld", f"{_byte(sym, 1)},{pair[0]}")
+
+
+def _finish_length(emit, length):
+    emit("ld", "A,255")
+    emit("ld", f"{_byte(length)},A")
+    emit("ld", f"{_byte(length, 1)},A")
+
+
+def _offsets_fit(*syms):
+    return all(sym.uses_shared_storage or -128 <= sym.offset <= 124
+               for sym in syms)
+
+
+def _following_return(gen, stmt):
+    if gen._byte_loop_body is None:
+        return None
+    tail = gen._byte_loop_body.items[-2:]
+    if len(tail) == 2 and tail[0] is stmt and isinstance(tail[1], (ast.ReturnStmt, ast.ReturnStmtValue)):
+        return tail[1]
+    return None
+
+
+def _next_loop_resets_index(gen, stmt, index):
+    if gen._byte_loop_body is None:
+        return False
+    for current, following in zip(gen._byte_loop_body.items, gen._byte_loop_body.items[1:]):
+        if current is stmt and isinstance(following, ast.ForStmt):
+            init = _expression(following.init)
+            return (_binary(init, "=") and _identifier(init.left) == index
+                    and gen._const_int_operand(init.right) is not None)
+    return False
+
+
+def _invariant_bound(gen, expr, index):
+    """A fill bound may only read unaliased, nonvolatile local integers."""
+    if isinstance(expr, ast.IntLiteral):
+        return True
+    name = _identifier(expr)
+    if name is not None:
+        sym = _local(gen, name)
+        return (sym is not None and name != index
+                and name not in gen._byte_loop_address_taken
+                and _offsets_fit(sym) and _unsigned_width(gen, sym.sym_type) == 2)
+    return (isinstance(expr, ast.BinaryOp) and _op(expr) in ("+", "-", "*", "/", "%", "<<", ">>", "&", "|", "^")
+            and _invariant_bound(gen, expr.left, index)
+            and _invariant_bound(gen, expr.right, index))
+
+
+def try_emit_store(gen, stmt):
+    """Lower an indexed byte store with a local bound and invariant step."""
+    init = _expression(stmt.init)
+    cond = stmt.condition
+    if not _binary(init, "=") or not _binary(cond, "<"):
+        return False
+    index = _identifier(init.left)
+    if not index or _identifier(cond.left) != index:
+        return False
+    i = _local(gen, index)
+    if (i is None or not _offsets_fit(i) or _unsigned_width(gen, i.sym_type) != 2
+            or index in gen._byte_loop_address_taken):
+        return False
+    body = _body(stmt.body)
+    if len(body) != 1:
+        return False
+    store = _expression(body[0])
+    if (not _binary(store, "=") or not isinstance(store.left, ast.Index)
+            or _identifier(store.left.index) != index):
+        return False
+    array = gen.ctx.lookup(_identifier(store.left.array))
+    value = gen._const_int_operand(store.right)
+    if (array is None or not array.is_global or not isinstance(array.sym_type, lt.ArrayType)
+            or value is None):
+        return False
+    element = array.sym_type.base_type
+    if (not isinstance(element, lt.BasicType) or element.name != "char"
+            or gen._is_volatile_type(element)):
+        return False
+
+    upd = stmt.update
+    step = None
+    unit_step = (isinstance(upd, (ast.UnaryOp, ast.PostfixOp))
+                 and _op(upd) == "++" and _identifier(upd.operand) == index)
+    if not unit_step:
+        if not gen.optimize_code_speed or not _binary(upd, "+=") or _identifier(upd.left) != index:
+            return False
+        name = _identifier(upd.right)
+        if not name or name == index or name in gen._byte_loop_address_taken:
+            return False
+        step = _local(gen, name)
+        if (step is None or not _offsets_fit(step)
+                or _unsigned_width(gen, step.sym_type) != 2):
+            return False
+    elif (not gen.enable_fill_idiom or not gen.enable_blockops
+          or gen._const_int_operand(init.right) != 0):
+        return False
+    if not _invariant_bound(gen, cond.right, index):
+        return False
+    n = _local(gen, _identifier(cond.right))
+    if n is None and (not unit_step or _unsigned_width(gen, gen._get_expr_type(cond.right)) != 2):
+        return False
+
+    emit, mark = gen.ctx.emit_instr, gen.ctx.emit_label
+    done = gen.ctx.new_label("STORE_DONE")
+    base = array.label()
+    if unit_step:
+        if n is None:
+            gen.gen_expr(cond.right)
+            emit("ld", "B,H")
+            emit("ld", "C,L")
+        else:
+            _load_pair(emit, "BC", n)
+        if gen.optimize_code_size:
+            if not _next_loop_resets_index(gen, stmt, index):
+                _store_pair(emit, "BC", i)
+            loop = gen.ctx.new_label("STORE_BYTE")
+            emit("ld", f"HL,{base}")
+            emit("jr", done)
+            mark(loop)
+            emit("ld", f"(HL),{value & 255}")
+            emit("inc", "HL")
+            emit("dec", "BC")
+            mark(done)
+            emit("ld", "A,B")
+            emit("or", "C")
+            emit("jr", f"NZ,{loop}")
+            return True
+        _store_pair(emit, "BC", i)
+        emit("ld", "A,B")
+        emit("or", "C")
+        emit("jr", f"Z,{done}")
+        emit("ld", f"HL,{base}")
+        emit("ld", f"(HL),{value & 255}")
+        emit("dec", "BC")
+        emit("ld", "A,B")
+        emit("or", "C")
+        emit("jr", f"Z,{done}")
+        emit("ld", f"DE,{base}+1")
+        emit("ldir")
+        mark(done)
+        return True
+    gen.gen_expr_discard(init)
+    _load_pair(emit, "HL", i)
+    _load_pair(emit, "DE", step)
+    emit("ld", f"BC,{base}")
+    test = gen.ctx.new_label("STORE_TEST")
+    body = gen.ctx.new_label("STORE_BODY")
+    mark(test)
+    if n.uses_shared_storage:
+        emit("ld", f"A,{_byte(n, 1)}")
+        emit("cp", "H")
+        emit("jr", f"C,{done}")
+        emit("jr", f"NZ,{body}")
+        emit("ld", f"A,{_byte(n)}")
+        emit("cp", "L")
+        emit("jr", f"C,{done}")
+        emit("jr", f"Z,{done}")
+    else:
+        emit("ld", "A,H")
+        emit("cp", _byte(n, 1))
+        emit("jr", f"C,{body}")
+        emit("jr", f"NZ,{done}")
+        emit("ld", "A,L")
+        emit("cp", _byte(n))
+        emit("jr", f"NC,{done}")
+    mark(body)
+    emit("push", "HL")
+    emit("add", "HL,BC")
+    emit("ld", f"(HL),{value & 255}")
+    emit("pop", "HL")
+    emit("add", "HL,DE")
+    emit("jr", test)
+    mark(done)
+    _store_pair(emit, "HL", i)
+    return True
+
+
+def try_emit_copy(gen, stmt):
+    """Lower a forward byte-copy loop, including overlapping ranges."""
+    length_name = _postfix(stmt.condition, "--")
+    items = _body(stmt.body)
+    if length_name is None or len(items) != 1:
+        return False
+    copy = _expression(items[0])
+    if not _binary(copy, "="):
+        return False
+    pointers = []
+    for operand in (copy.left, copy.right):
+        if not isinstance(operand, ast.UnaryOp) or _op(operand) != "*":
+            return False
+        pointers.append(_postfix(operand.operand, "++"))
+    names = {length_name, *pointers}
+    if None in names or len(names) != 3 or names & gen._byte_loop_address_taken:
+        return False
+    dest, src = (_local(gen, name) for name in pointers)
+    length = _local(gen, length_name)
+    if dest is None or src is None or length is None:
+        return False
+    if _unsigned_width(gen, length.sym_type) != 2 or not _offsets_fit(dest, src, length):
+        return False
+    for sym in (dest, src):
+        t = sym.sym_type
+        if (not isinstance(t, lt.PointerType) or not isinstance(t.base_type, lt.BasicType)
+                or t.base_type.name != "char" or gen._type_size(t) != 2
+                or gen._is_volatile_type(t.base_type)):
+            return False
+    if gen._is_signed_type(dest.sym_type.base_type) != gen._is_signed_type(src.sym_type.base_type):
+        return False
+
+    if gen.optimize_code_size or gen.optimize_code_speed:
+        ret = _following_return(gen, stmt)
+        target = gen._resolve_typename(gen.ctx.current_return_type)
+        if (isinstance(ret, ast.ReturnStmtValue) and _identifier(ret.value) == dest.name
+                and isinstance(target, lt.PointerType)):
+            gen._byte_loop_return = ret
+        elif gen.optimize_code_size:
+            return False
+
+    emit = gen.ctx.emit_instr
+    done = gen.ctx.new_label("COPYDONE")
+    _load_pair(emit, "BC", length)
+    if gen._byte_loop_return is not None:
+        _load_pair(emit, "DE", dest)
+        _load_pair(emit, "HL", src)
+    emit("ld", "A,B")
+    emit("or", "C")
+    emit("jr", f"Z,{done}")
+    if gen._byte_loop_return is None:
+        _load_pair(emit, "HL", src)
+        _load_pair(emit, "DE", dest)
+    emit("ldir")
+    if gen._byte_loop_return is not None:
+        gen.ctx.emit_label(done)
+        emit("ex", "DE,HL")
+        return True
+    _store_pair(emit, "HL", src)
+    _store_pair(emit, "DE", dest)
+    gen.ctx.emit_label(done)
+    _finish_length(emit, length)
+    return True
+
+
+def try_emit_reader_copy(gen, stmt):
+    """Keep the cursor and countdown in register pairs across a byte call."""
+    count = _postfix(stmt.condition, "--")
+    body = _body(stmt.body)
+    if not count or len(body) != 1:
+        return False
+    copy = _expression(body[0])
+    if (not _binary(copy, "=") or not isinstance(copy.left, ast.UnaryOp)
+            or _op(copy.left) != "*" or not isinstance(copy.right, ast.CallNoArgs)):
+        return False
+    cursor = _postfix(copy.left.operand, "++")
+    if (not cursor or cursor == count
+            or {cursor, count} & gen._byte_loop_address_taken):
+        return False
+    dst, length = _local(gen, cursor), _local(gen, count)
+    if (dst is None or length is None or not _offsets_fit(dst, length)
+            or _unsigned_width(gen, length.sym_type) != 2
+            or not isinstance(dst.sym_type, lt.PointerType)
+            or _unsigned_width(gen, dst.sym_type.base_type) != 1
+            or gen._is_volatile_type(dst.sym_type.base_type)
+            or gen._char_call_type(copy.right) is None):
+        return False
+
+    emit, mark = gen.ctx.emit_instr, gen.ctx.emit_label
+    top = gen.ctx.new_label("BYTE_READER")
+    test = gen.ctx.new_label("BYTE_READER_TEST")
+    _load_pair(emit, "BC", length)
+    _load_pair(emit, "DE", dst)
+    emit("jr", test)
+    mark(top)
+    emit("push", "BC")
+    emit("push", "DE")
+    gen._gen_expr_a(copy.right)
+    emit("pop", "DE")
+    emit("pop", "BC")
+    emit("ld", "(DE),A")
+    emit("inc", "DE")
+    mark(test)
+    emit("ld", "A,B")
+    emit("or", "C")
+    emit("dec", "BC")
+    emit("jr", f"NZ,{top}")
+    _store_pair(emit, "DE", dst)
+    _store_pair(emit, "BC", length)
+    return True
+
+
+def emit_tables(gen):
+    """Store byte columns on consecutive pages, sharing identical tables."""
+    for (width, poly), label in gen._crc_tables.items():
+        gen._emit_aligned_label(label, 256)
+        top = 1 << (width * 8 - 1)
+        mask = (top << 1) - 1
+        table = []
+        for value in range(256):
+            if poly < 0:
+                # Complemented keys designate reflected (low-bit-first) tables.
+                state = value
+                for _ in range(8):
+                    state = (state >> 1) ^ (~poly if state & 1 else 0)
+            else:
+                state = value << (8 * (width - 1))
+                for _ in range(8):
+                    state = ((state << 1) ^ (poly if state & top else 0)) & mask
+            table.append(state)
+        for i in range(width):
+            column = [(word >> (8 * i)) & 255 for word in table]
+            for start in range(0, 256, 16):
+                gen.ctx.emit_instr("db", ",".join(map(str, column[start:start + 16])))
+
+
+def _constant_update(node, op, name, constant):
+    node = _expression(node)
+    return (_binary(node, op) and _identifier(node.left) == name
+            and _integer(node.right) == constant)
+
+
+def _low_bit(gen, expr):
+    if not _binary(expr, "&") or _integer(expr.right) != 1:
+        return None
+    return _identifier(_strip_cast(gen, expr.left, 1))
+
+
+def try_emit_reflected_crc(gen, stmt):
+    """Fold a terminal, eight-round reflected CRC-16 into a byte lookup."""
+    ret = _following_return(gen, stmt)
+    if not isinstance(ret, ast.ReturnStmtValue):
+        return False
+    crc = _identifier(ret.value)
+    result_type = gen._expand_typedefs_deep(gen._resolve_typename(gen.ctx.current_return_type))
+    if not crc or _unsigned_width(gen, result_type) != 2:
+        return False
+    init = _expression(stmt.init)
+    cond = stmt.condition
+    if not _binary(init, "=") or _integer(init.right) != 0:
+        return False
+    index = _identifier(init.left)
+    upd = stmt.update
+    if (not index or not _constant_update(cond, "<", index, 8)
+            or not isinstance(upd, (ast.PostfixOp, ast.UnaryOp))
+            or _op(upd) != "++" or _identifier(upd.operand) != index):
+        return False
+    body = _body(stmt.body)
+    if len(body) != 5:
+        return False
+    bit, step, branch, shift, insert = map(_expression, body)
+    if (not _binary(bit, "=") or not isinstance(branch, ast.IfStmtElse)
+            or not isinstance(insert, ast.IfStmtElse)):
+        return False
+    bit_name = _identifier(bit.left)
+    data = _identifier(step.left) if _binary(step, ">>=") else None
+    carry = _identifier(insert.condition)
+    mix = _strip_cast(gen, bit.right, 1)
+    if (not bit_name or not carry or not data or not _binary(mix, "^")
+            or {_low_bit(gen, mix.left), _low_bit(gen, mix.right)} != {data, crc}
+            or not _constant_update(step, ">>=", data, 1)
+            or not _constant_update(shift, ">>=", crc, 1)
+            or not _constant_update(branch.condition, "==", bit_name, 1)):
+        return False
+    on, off = _body(branch.then_branch), _body(branch.else_branch)
+    high, low = _body(insert.then_branch), _body(insert.else_branch)
+    if (len(on) != 2 or len(off) != 1 or len(high) != 1 or len(low) != 1
+            or not _constant_update(on[1], "=", carry, 1)
+            or not _constant_update(off[0], "=", carry, 0)
+            or not _constant_update(high[0], "|=", crc, 0x8000)
+            or not _constant_update(low[0], "&=", crc, 0x7fff)):
+        return False
+    toggle = _expression(on[0])
+    if not _binary(toggle, "^=") or _identifier(toggle.left) != crc:
+        return False
+    taps = _integer(toggle.right)
+    names = (crc, data, bit_name, carry, index)
+    if taps is None or not 0 <= taps <= 65535 or len(set(names)) != len(names):
+        return False
+    if set(names) & gen._byte_loop_address_taken:
+        return False
+    syms = [_local(gen, name) for name in names]
+    if (any(sym is None for sym in syms) or not _offsets_fit(*syms)
+            or [_unsigned_width(gen, sym.sym_type) for sym in syms] != [2, 1, 1, 1, 1]):
+        return False
+
+    key = 2, ~(0x8000 | (taps >> 1))
+    if key not in gen._crc_tables:
+        gen._crc_tables[key] = gen.ctx.new_label("CRCREF")
+    table = gen._crc_tables[key]
+    emit = gen.ctx.emit_instr
+    _load_pair(emit, "DE", syms[0])
+    emit("ld", f"A,{_byte(syms[1])}")
+    emit("xor", "E")
+    emit("ld", "L,A")
+    emit("ld", f"H,HIGH({table})")
+    emit("ld", "A,D")
+    emit("xor", "(HL)")
+    emit("inc", "H")
+    emit("ld", "H,(HL)")
+    emit("ld", "L,A")
+    gen._byte_loop_return = ret
+    return True
+
+
+def _emit_table_crc(gen, width, poly, crc, ptr, length, index):
+    key = width, poly
+    if key not in gen._crc_tables:
+        gen._crc_tables[key] = gen.ctx.new_label("CRCTAB")
+    table = gen._crc_tables[key]
+    emit = gen.ctx.emit_instr
+    mark = gen.ctx.emit_label
+    loop = gen.ctx.new_label("CRCLOOP")
+    done = gen.ctx.new_label("CRCDONE")
+
+    _load_pair(emit, "BC", length)
+    emit("ld", "A,B")
+    emit("or", "C")
+    emit("jp", f"Z,{done}")
+    _load_pair(emit, "HL", ptr)
+    if width == 1:
+        emit("ld", f"D,HIGH({table})")
+        emit("ld", f"A,{_byte(crc)}")
+    mark(loop)
+    if width > 1:
+        emit("ld", f"A,{_byte(crc, width - 1)}")
+    emit("xor", "(HL)")
+    emit("inc", "HL")
+    emit("ld", "E,A")
+    if width == 1:
+        emit("ld", "A,(DE)")
+        emit("ld", "E,A")
+    else:
+        # The input pointer moves into DE. Keep the table index in L so
+        # changing H alone selects a byte of the table entry.
+        emit("ex", "DE,HL")
+        for i in reversed(range(width)):
+            emit("ld", f"H,HIGH({table}+{256 * i})")
+            if i:
+                emit("ld", f"A,{_byte(crc, i - 1)}")
+                emit("xor", "(HL)")
+            else:
+                emit("ld", "A,(HL)")
+            emit("ld", f"{_byte(crc, i)},A")
+        emit("ex", "DE,HL")
+    emit("dec", "BC")
+    emit("ld", "A,B")
+    emit("or", "C")
+    if width == 1:
+        emit("ld", "A,E")
+    emit("jr", f"NZ,{loop}")
+    if width == 1:
+        emit("ld", f"{_byte(crc)},A")
+    _store_pair(emit, "HL", ptr)
+    emit("ld", "A,8")
+    emit("ld", f"{_byte(index)},A")
+    mark(done)
+    _finish_length(emit, length)
+
+
+def _emit_compact_crc(gen, width, poly, crc, ptr, length, index, live):
+    """Run eight carry-driven shifts for each byte, without a lookup table."""
+    emit, mark = gen.ctx.emit_instr, gen.ctx.emit_label
+    loop = gen.ctx.new_label("CRC_BYTE")
+    bit = gen.ctx.new_label("CRC_BIT")
+    next_bit = gen.ctx.new_label("CRC_NEXT")
+    done = gen.ctx.new_label("CRC_END")
+    parts = [(i, poly >> (i * 8) & 255) for i in range(width)]
+    locations = ("A",) if width == 1 else ("E", "D") if width == 2 else tuple(
+        _byte(crc, i) for i in range(width))
+    indirect = width == 4 and crc.uses_shared_storage
+
+    _load_pair(emit, "BC", length)
+    _load_pair(emit, "HL", ptr)
+    if width == 2:
+        _load_pair(emit, "DE", crc)
+    emit("ld", "A,B")
+    emit("or", "C")
+    if width == 1:
+        emit("ld", f"A,{_byte(crc)}")
+    emit("jr", f"Z,{done}")
+    mark(loop)
+    if width == 2:
+        emit("ld", "A,D")
+    elif width == 4:
+        emit("ld", f"A,{_byte(crc, 3)}")
+    emit("xor", "(HL)")
+    emit("inc", "HL")
+    if width == 2:
+        emit("ld", "D,A")
+        emit("push", "BC")
+        emit("ld", "B,8")
+    elif width == 4:
+        emit("ld", f"{_byte(crc, 3)},A")
+        if indirect:
+            emit("push", "BC")
+            emit("ex", "DE,HL")
+            emit("ld", "B,8")
+        else:
+            emit("ld", "D,8")
+    else:
+        emit("ld", "D,8")
+    mark(bit)
+    if width == 1:
+        emit("add", "A,A")
+    elif width == 2:
+        emit("sla", "E")
+        emit("rl", "D")
+    elif indirect:
+        emit("ld", f"HL,??AUTO+{crc.shared_offset}")
+        emit("sla", "(HL)")
+        for _ in range(3):
+            emit("inc", "HL")
+            emit("rl", "(HL)")
+    else:
+        for i, _ in parts:
+            emit("ld", f"A,{_byte(crc, i)}")
+            if i == 0:
+                emit("add", "A,A")
+            else:
+                emit("rla")
+            emit("ld", f"{_byte(crc, i)},A")
+    if poly:
+        emit("jr", f"NC,{next_bit}")
+        if indirect:
+            for i, mask in reversed(parts):
+                if mask:
+                    emit("ld", "A,(HL)")
+                    emit("xor", str(mask))
+                    emit("ld", "(HL),A")
+                if i:
+                    emit("dec", "HL")
+        else:
+            for i, mask in parts:
+                if not mask:
+                    continue
+                location = locations[i]
+                if location != "A":
+                    emit("ld", f"A,{location}")
+                emit("xor", str(mask))
+                if location != "A":
+                    emit("ld", f"{location},A")
+        mark(next_bit)
+    if width == 2 or indirect:
+        emit("djnz", bit)
+        if indirect:
+            emit("ex", "DE,HL")
+        emit("pop", "BC")
+    else:
+        emit("dec", "D")
+        emit("jr", f"NZ,{bit}")
+        if width == 1:
+            emit("ld", "E,A")
+    emit("dec", "BC")
+    emit("ld", "A,B")
+    emit("or", "C")
+    if width == 1:
+        emit("ld", "A,E")
+    emit("jr", f"NZ,{loop}")
+    if ptr.name in live:
+        _store_pair(emit, "HL", ptr)
+    if index.name in live:
+        if width == 1:
+            emit("ld", "E,A")
+        emit("ld", "A,8")
+        emit("ld", f"{_byte(index)},A")
+        if width == 1:
+            emit("ld", "A,E")
+    mark(done)
+    if gen._byte_loop_return is not None:
+        if width == 2:
+            emit("ex", "DE,HL")
+        elif not gen._ret_in_a():
+            if gen._ret_noext():
+                emit("ld", "L,A")
+            else:
+                gen._emit_a_to_hl(False)
+    elif width == 1:
+        emit("ld", f"{_byte(crc)},A")
+    elif width == 2:
+        _store_pair(emit, "DE", crc)
+    if length.name in live:
+        _finish_length(emit, length)
+
+
+def try_emit_crc(gen, stmt):
+    match = _match(gen, stmt)
+    if match is None or not _offsets_fit(*match[2:]):
+        return False
+    if gen.optimize_code_speed:
+        _emit_table_crc(gen, *match)
+    else:
+        ret = _following_return(gen, stmt)
+        if ret is not None:
+            pending = [ret]
+            live = set()
+            while pending:
+                node = pending.pop()
+                if isinstance(node, ast.Identifier):
+                    live.add(node.name.text)
+                pending.extend(children(node))
+            width, _, crc, *_ = match
+            result_type = gen._expand_typedefs_deep(gen._resolve_typename(gen.ctx.current_return_type))
+            if (width < 4 and isinstance(ret, ast.ReturnStmtValue)
+                    and _identifier(ret.value) == crc.name
+                    and _unsigned_width(gen, result_type) == width):
+                gen._byte_loop_return = ret
+        else:
+            live = {sym.name for sym in match[2:]}
+        _emit_compact_crc(gen, *match, live)
+    return True

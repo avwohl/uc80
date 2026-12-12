@@ -74,14 +74,14 @@ int main(void) {
     assert out == "1\n"
 
 
-def test_an_internal_error_names_the_source_line(tmp_path):
+def test_a_syntax_error_names_the_source_line(tmp_path):
     r = compile_c(tmp_path, "#define A 1\n#define B 2\n\nint x = A;\n"
                   "int main(void) { int y = = 3; return y; }\n")
     assert r.returncode == 1
-    assert "internal error" in r.stderr and "t.c:5, column" in r.stderr
+    assert "uc80: error: unexpected token" in r.stderr and "t.c:5, column" in r.stderr
 
 
-def test_an_internal_error_follows_a_line_directive(tmp_path):
+def test_a_syntax_error_follows_a_line_directive(tmp_path):
     r = compile_c(tmp_path, '#line 50 "fake.c"\nint main(void) { int y = = 3; '
                   'return y; }\n')
     assert "at fake.c:50, column" in r.stderr

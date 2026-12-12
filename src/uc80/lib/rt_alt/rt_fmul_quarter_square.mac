@@ -1,0 +1,47 @@
+; Unsigned byte multiply, HL = A * C. Preserve DE and AF'.
+; floor((a+b)^2/4) - floor((a-b)^2/4) = a*b.
+; The low and high columns of each 9-bit table occupy two pages each.
+@fmul_byte_product:
+	LD	B,A
+	ADD	A,C
+	LD	H,HIGH(@fmul_sum_squares)
+	LD	L,A
+	JR	NC,@fmul_sum_page
+	INC	H
+@fmul_sum_page:
+	LD	A,B
+	SUB	C
+	LD	C,(HL)
+	INC	H
+	INC	H
+	LD	B,(HL)
+	LD	H,HIGH(@fmul_diff_squares)
+	LD	L,A
+	JR	NC,@fmul_diff_page
+	INC	H
+@fmul_diff_page:
+	LD	A,C
+	SUB	(HL)
+	LD	C,A
+	INC	H
+	INC	H
+	LD	A,B
+	SBC	A,(HL)
+	LD	H,A
+	LD	L,C
+	RET
+
+; HL = A squared. The sum table entry at index 2*A is exactly A*A.
+@fmul_byte_square:
+	ADD	A,A
+	LD	H,HIGH(@fmul_sum_squares)
+	LD	L,A
+	JR	NC,@fmul_square_page
+	INC	H
+@fmul_square_page:
+	LD	A,(HL)
+	INC	H
+	INC	H
+	LD	H,(HL)
+	LD	L,A
+	RET

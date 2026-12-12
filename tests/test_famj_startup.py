@@ -133,6 +133,35 @@ def test_bss_clear(tmp_path, crt0, ei, n):
     assert out.strip() == f"bad=0 iff={1 if ei else 0} big={big}", out
 
 
+def test_custom_startup_keeps_referenced_functions_on_the_stack_abi(tmp_path):
+    startup = tmp_path / "crt0_calls_c.mac"
+    text = (LIB_DIR / "crt0_small.mac").read_text()
+    text = text.replace("__nobss:\n", """__nobss:
+\tLD\tHL,15
+\tPUSH\tHL
+\tCALL\t_from_startup
+\tPOP\tBC
+\tLD\t(_boot_result),HL
+""", 1)
+    startup.write_text(text)
+    source = r"""
+#include <stdio.h>
+int boot_result;
+volatile int input = 7;
+int from_startup(int n) { return n + 2; }
+static int private_add(int n) { return n + 5; }
+int main(void) {
+    printf("%d %d\n", boot_result, private_add(input));
+    return 0;
+}
+"""
+    mac = compile_c(tmp_path, source, "--startup-lib", startup, "--no-inlining",
+                    "--no-const-propagation")
+    assert run_raw(tmp_path, mac).replace(b"\r", b"") == b"17 12\n"
+    body = mac.read_text().split("_private_add:\n", 1)[1].split("ret", 1)[0]
+    assert "IX" not in body
+
+
 def test_startup_variant_follows_the_bss_size(tmp_path):
     small = "int a[4]; int main(void) { return a[0]; }\n"
     big = "int a[4000]; int main(void) { return a[0]; }\n"

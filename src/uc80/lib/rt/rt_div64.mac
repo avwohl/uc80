@@ -7,6 +7,8 @@
 	EXTRN	__div64_dvd
 	EXTRN	__rem64
 	EXTRN	__tmp64
+	EXTRN	__dv8n
+	EXTRN	__dv8w
 
 	CSEG
 	PUBLIC	__div64
@@ -14,6 +16,63 @@ __div64:
 	PUSH	BC
 	PUSH	DE
 
+	; Divide in place a byte at a time when the divisor fits a word.
+	LD	HL,(__tmp64+2)
+	LD	A,H
+	OR	L
+	LD	HL,(__tmp64+4)
+	OR	H
+	OR	L
+	LD	HL,(__tmp64+6)
+	OR	H
+	OR	L
+	JR	NZ,__div64_full
+	LD	DE,(__tmp64)
+	LD	A,D
+	OR	A
+	JR	NZ,__div64_word
+	OR	E
+	JR	Z,__div64_full
+
+	LD	C,E
+	LD	HL,__acc64+7
+	LD	D,8
+	XOR	A
+__div64_byte_loop:
+	LD	E,(HL)
+	CALL	__dv8n
+	LD	(HL),E
+	DEC	HL
+	DEC	D
+	JR	NZ,__div64_byte_loop
+	LD	L,A
+	LD	H,0
+	JR	__div64_small_rem
+
+__div64_word:
+	PUSH	IX
+	LD	IX,__acc64+7
+	LD	HL,0
+	LD	C,8
+__div64_word_loop:
+	LD	A,(IX+0)
+	CALL	__dv8w
+	LD	(IX+0),A
+	DEC	IX
+	DEC	C
+	JR	NZ,__div64_word_loop
+	POP	IX
+__div64_small_rem:
+	LD	(__rem64),HL
+	LD	HL,0
+	LD	(__rem64+2),HL
+	LD	(__rem64+4),HL
+	LD	(__rem64+6),HL
+	POP	DE
+	POP	BC
+	RET
+
+__div64_full:
 	; Save dividend (__acc64) to __div64_dvd
 	LD	HL,(__acc64)
 	LD	(__div64_dvd),HL
@@ -129,9 +188,6 @@ __div64_chk:
 
 __div64_nosub:
 	DJNZ	__div64_loop
-	; B wrapped from 0 to 255 for first 255, then need to handle remaining
-	; Actually DJNZ with B=64 will loop 64 times correctly
-	; (B goes 64->63->...->1->0, DJNZ stops when B reaches 0)
 
 	POP	DE
 	POP	BC

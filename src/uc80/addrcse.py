@@ -634,6 +634,14 @@ class _Fn:
                 return None
             leaves.append(v)
             return f"(P{v.uid}->{e.member.text})"
+        if isinstance(e, ast.UnaryOp) and e.op == "*":
+            if not isinstance(g._get_expr_type(e), lt.ArrayType):
+                return None
+            v = self.lookup_var(e.operand)
+            if v is None or not self.leaf_ok(v, True):
+                return None
+            leaves.append(v)
+            return f"(*P{v.uid})"
         if isinstance(e, ast.Index):
             t = g._get_expr_type(e)
             if not isinstance(t, lt.ArrayType):
@@ -678,8 +686,12 @@ class _Fn:
     def classify(self, n, cont, slot):
         g = self.g
         elem = g._get_expr_type(n)
-        if elem is None or isinstance(
-                elem, (lt.ArrayType, lt.FunctionType)):
+        if elem is None or isinstance(elem, lt.FunctionType):
+            return None
+        # A repeated row address can feed several different column
+        # accesses. Keep its array type so the element width is preserved.
+        if isinstance(elem, lt.ArrayType) and not (
+                isinstance(cont, ast.Index) and slot == "array"):
             return None
         if getattr(elem, "is_volatile", False):
             return None

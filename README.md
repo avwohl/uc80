@@ -43,6 +43,7 @@ and `crt0.rel`; see [docs/compiler_options.md](https://github.com/avwohl/uc80/bl
 - IEEE 754 single-precision float
 - Configurable integer sizes (`--int=16|32`, `--long=32|64`); default is 16-bit int, 32-bit long, 64-bit long long
 - Structs, unions, bitfields, enums
+- Automatic variable-length arrays, `_BitInt` up to 64 bits, and UTF-8 identifiers
 - Full preprocessor (#include, #define, #if, #pragma, etc.)
 - Modular library with selective linking
 - Whole-program optimization
@@ -53,10 +54,11 @@ and `crt0.rel`; see [docs/compiler_options.md](https://github.com/avwohl/uc80/bl
 
 ## Binary Size and Tests
 
-uc80 produces the smallest known binaries for Z80/CP/M among current compilers.
-On the Fujitsu compiler-test-suite, uc80 output is less than half the size of
-z88dk output. uc80 passes 220 of the 220 c-testsuite tests. Numbers are in
-[docs/benchmarks.md](https://github.com/avwohl/uc80/blob/main/docs/benchmarks.md).
+uc80 passes all 220 c-testsuite programs. It also passes all 17 Z80 Bench
+workloads and all 85 automated language probes. Use `--opt-code-size`
+to minimize the executable or `--opt-code-speed` for faster CRC and
+byte-array loops and floating-point doubling. The benchmark comparisons
+are in [docs/benchmarks.md](docs/benchmarks.md).
 
 ## Documentation
 

@@ -1,0 +1,47 @@
+; 16-bit product modulo 65536. Small nonnegative multipliers are common
+; in constant matrices and small dimensional index arithmetic.
+	.Z80
+	.CSEG
+	PUBLIC	__mul16
+__mul16:
+	EXTRN	__mul8x16,__mul16ng,__mul16w
+	LD	A,H
+	OR	A
+	JR	NZ,@mul16_check_de
+	LD	A,L
+	JR	@mul16_small
+@mul16_check_de:
+	LD	A,D
+	OR	A
+	JR	NZ,@mul16_signed
+	LD	A,E
+	EX	DE,HL
+@mul16_small:
+	CP	4
+	JP	NC,__mul8x16
+	LD	HL,0
+	OR	A
+	RET	Z
+	ADD	HL,DE
+	DEC	A
+	RET	Z
+	ADD	HL,DE
+	DEC	A
+	RET	Z
+	ADD	HL,DE
+	RET
+@mul16_signed:
+	LD	A,H
+	INC	A
+	JR	NZ,@mul16_check_negative_de
+	SUB	L
+	JP	NZ,__mul16ng
+@mul16_check_negative_de:
+	LD	A,D
+	INC	A
+	JP	NZ,__mul16w
+	SUB	E
+	JP	Z,__mul16w
+	EX	DE,HL
+	JP	__mul16ng
+	END

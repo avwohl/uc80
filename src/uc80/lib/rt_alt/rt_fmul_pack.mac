@@ -1,0 +1,21 @@
+	; The normalized mantissa is already in EHL and is nonzero.
+	LD	BC,(__fexp1)
+	LD	A,B
+	OR	A
+	JP	NZ,__fmul_inf
+	LD	A,C
+	OR	A
+	JP	Z,__fmul_zero
+	CP	255
+	JP	NC,__fmul_inf
+	LD	A,(__fsgn1)
+	LD	B,A
+	SRL	C
+	LD	A,E
+	RLA
+	RRCA
+	LD	E,A
+	LD	A,C
+	OR	B
+	LD	D,A
+	JP	__fmul_done

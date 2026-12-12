@@ -44,7 +44,7 @@ pytestmark = pytest.mark.skipif(
     reason="um80/ul80/cpmemu or the built libraries are not available")
 
 
-def build_and_run(tmp_path, source, flags=(), name="t"):
+def build_and_run(tmp_path, source, flags=(), name="t", *, input_bytes=None):
     c_file = tmp_path / (name + ".c")
     c_file.write_text(source)
     mac, rel, com = (tmp_path / (name + e) for e in (".mac", ".rel", ".com"))
@@ -57,8 +57,8 @@ def build_and_run(tmp_path, source, flags=(), name="t"):
     subprocess.run(["ul80", str(rel), str(LIB_DIR / "libc.lib"),
                     str(LIB_DIR / "runtime.lib"), "-o", str(com)],
                    check=True, capture_output=True, text=True)
-    run = subprocess.run([str(CPMEMU), str(com)], capture_output=True,
-                         timeout=120)
+    run = subprocess.run([str(CPMEMU), str(com)], input=input_bytes,
+                         capture_output=True, timeout=120)
     return run.stdout.decode("latin-1").replace("\r", "")
 
 

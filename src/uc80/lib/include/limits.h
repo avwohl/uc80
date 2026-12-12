@@ -36,4 +36,8 @@
 
 #define MB_LEN_MAX  1
 
+#ifdef __BITINT_MAXWIDTH__
+#define BITINT_MAXWIDTH __BITINT_MAXWIDTH__
+#endif
+
 #endif /* _LIMITS_H */

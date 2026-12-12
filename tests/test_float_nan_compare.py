@@ -17,6 +17,8 @@ CONFIGS = [
     pytest.param((), id="default"),
     pytest.param(("-O0",), id="no-peephole"),
     pytest.param(("--no-ast-optimize",), id="no-ast-optimize"),
+    pytest.param(("--opt-code-size",), id="size"),
+    pytest.param(("--opt-code-speed",), id="speed"),
 ]
 PRINTF = ("--printf", "all")
 
@@ -92,6 +94,7 @@ volatile double vn = NAN;
 volatile double v1 = 1.0;
 volatile float fn = NAN;
 volatile float f1 = 1.0f;
+volatile float fz = 0.0f, fnz = -0.0f, fneg = -2.0f, fnear = -1.0f;
 int main(void) {
     double n = vn, one = v1;
     float m = fn, fone = f1;
@@ -114,6 +117,8 @@ int main(void) {
     printf("o: %d %d\n", one < 2.0, one >= 2.0);
     printf("i: %d %d\n", -one < one, -one > one);
     printf("z: %d %d\n", 0.0 == -0.0, (double)0 < one);
+    printf("order: %d %d %d %d %d\n",
+           fz == fnz, fnz < fz, fneg < fnear, fnear > fneg, fneg == fneg);
     double inf = INFINITY;
     printf("inf: %d %d %d %d %d\n", inf == inf, inf > one, -inf < one, inf < one, inf != inf);
     return 0;
@@ -136,6 +141,7 @@ o: 1 0 0 1
 o: 1 0
 i: 1 0
 z: 1 1
+order: 1 0 1 1 1
 inf: 1 1 1 0 0
 """
 

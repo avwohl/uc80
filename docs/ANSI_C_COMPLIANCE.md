@@ -1,14 +1,45 @@
 # UC80 C Standard Compliance Report
 
-This document compares uc80 compiler features against ANSI C (C89/C90), C99, and C24.
+This document compares uc80 compiler features against ANSI C (C89/C90), C99, C11, and C23.
 
 ## Summary
 
-UC80 targets C24 (ISO/IEC 9899:2024). Core language is complete.
-Standard library is substantially implemented. Main gaps are `_Complex`
-codegen and multibyte/wide character functions.
+UC80 targets C23 (ISO/IEC 9899:2024) and implements selected C2y
+features. Remaining gaps include `_Complex` code generation, atomic
+operations, and multibyte and wide character functions.
+
+Automatic variable-length arrays use stack storage. The compiler captures
+their dimensions at the declaration and restores the stack when control
+leaves the scope. Runtime dimensions also work in `sizeof`, array parameters,
+typedefs, and pointers to rows. Array size is limited by the available stack
+and the target's 16-bit address space. See [edit distance](../examples/vla_edit_distance.c).
+
+`_BitInt` supports signed widths 2 through 64 and unsigned widths 1 through
+64, including `wb` literals and fixed enum bases. Objects occupy 1, 2, 4,
+or 8 bytes according to their precision. The compiler uses conservative
+code generation for translation units that use these types.
+See [sequence tracking](../examples/bitint_sequence.c).
+
+UTF-8 identifiers and universal character names work in C source and macros.
 
 Test suite results: 220/220 c-testsuite, 488/523 SDCC.
+
+### Selected C2y features
+
+- `_Countof` on arrays with a constant bound and `case first ... last` in switches.
+- Named `break` and `continue` for enclosing loops, plus named `break` for switches.
+- Selection declarations in `if` and `switch` headers, including a header
+  with just an initialized object. The parser can reject code that reuses
+  a typedef name as an object name in one of these headers.
+- Constant-initialized, non-volatile `const` integers with internal or no
+  linkage can be used as named constants.
+- Type operands in `_Generic`, including multidimensional array associations
+  with `[*]` bounds.
+- Explicit octal literals (`0o`, `0O`) and delimited hexadecimal and octal
+  escapes (`\x{...}`, `\o{...}`).
+- `static_assert` expressions have type `void` and evaluate their assertion
+  at compile time. The `a ?: b` extension evaluates `a` once and uses its
+  value when it is nonzero.
 
 ---
 
@@ -107,8 +138,9 @@ Test suite results: 220/220 c-testsuite, 488/523 SDCC.
 - [x] `<inttypes.h>` - PRId/PRIu/PRIx format macros
 - [x] `<iso646.h>` - alternative operator spellings
 - [x] `<limits.h>` - type limits for Z80 (8/16/16/32-bit)
-- [x] `<stdalign.h>` - alignas/alignof (alignof always 1 on Z80). The
-  keywords `_Alignof` and `alignof` need no include and give 1.
+- [x] `<stdalign.h>` - `alignas` sets alignment for static and shared-storage
+  objects where the assembler and linker support it. Natural type
+  alignment on the Z80 is one byte.
 - [x] `<stdarg.h>` - va_list, va_start, va_arg, va_end, va_copy
 - [x] `<stdbool.h>` - bool, true, false
 - [x] `<stddef.h>` - NULL, size_t, ptrdiff_t, offsetof
@@ -240,7 +272,7 @@ Floating-point arithmetic (IEEE 754)	DONE
 
 ---
 
-## C99/C11/C24 FEATURES IMPLEMENTED
+## C99/C11/C23 FEATURES IMPLEMENTED
 
 Beyond ANSI C:
 - `//` comments
@@ -290,19 +322,14 @@ of a file, then stops with exit status 1.
   A pointer to const that you move (`const int *p; p++`) is correct. The
   compiler cannot see the const of a type that a cast names through a
   typedef-name. It gives no error for that case.
-- **Variable length array.** `short v[k + 2];` in a block is an error.
-  uc80 does not implement VLAs: a silent version gave a stack slot with
-  no size, and the slot could overlap other temporaries. Use an array with
-  a constant size, or `malloc`. A parameter such as `int a[n]` is a
-  pointer and is correct. The c-testsuite test 00207 declares
-  `char test[argc]`. The file `tests/c-testsuite-z80/00207.c` has the same
-  test with `char test[4]`.
+- **Variable length array.** The compiler diagnoses file-scope and
+  static-storage variable-length arrays, their initialization, and jumps
+  into the scope of a variably modified declaration.
 
-  An array that has a size from a plain `const int` is a VLA in C23, so
-  `const int k = 3; int a[k];` in a block is an error too. Older uc80
-  versions accepted this. Use `constexpr int k = 3;`, an `enum` constant
-  or `#define`. A `constexpr` object and `offsetof` are constants and are
-  correct as an array size.
+  The C2y named-constant rules allow a suitable `const` integer object
+  with a constant initializer as a bound, as in
+  `const int k = 3; int a[k];`. Runtime initializers still produce a VLA.
+  `constexpr`, enumerators, and `offsetof` can also supply constant bounds.
 
 - **Initializer that is not constant.** An object with static storage
   (a file-scope object or a `static` local) needs a constant initializer.
@@ -350,9 +377,8 @@ A typedef name that a block declares again with a different type in an
 inner block (`typedef short W;` and, in an inner block, `typedef long W;`)
 works. The inner type ends with the inner block.
 
-## C99/C11/C24 FEATURES NOT IMPLEMENTED
+## C99/C11/C23 FEATURES NOT IMPLEMENTED
 
 - [ ] `_Complex` / `_Imaginary` - parsed but no codegen
-- [ ] VLA (variable length arrays) - not implemented. C23 makes VLAs optional. uc80 defines `__STDC_NO_VLA__` as 1, and a block-scope array with a size that is not a constant is an error (see "Errors that the compiler gives")
 - [ ] `<threads.h>` - threading (not applicable to Z80/CP-M single-tasking)
 - [ ] `<stdatomic.h>` - atomics (Z80 is single-core; DI/EI stubs exist)

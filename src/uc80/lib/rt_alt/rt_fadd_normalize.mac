@@ -1,0 +1,43 @@
+_fa_nz:
+	; Seven low bits carry rounding information. The leading bit of a
+	; normalized mantissa is bit 30 and the sum fits in 32 bits.
+	LD	BC,(__fa_e)
+@fa_exponent_ready:
+	BIT	7,D
+	JR	Z,_fa_nocarry
+	SRL	D
+	RR	E
+	RR	H
+	RR	L
+	JR	NC,_fa_c1
+	SET	0,L
+_fa_c1:
+	INC	BC
+	JR	_fa_round
+_fa_nocarry:
+	BIT	6,D
+	JR	NZ,_fa_round
+_fa_left:
+	ADD	HL,HL
+	RL	E
+	RL	D
+	DEC	BC
+	BIT	6,D
+	JR	Z,_fa_left
+_fa_round:
+	LD	A,L
+	AND	7FH
+	; Shift left once and discard a byte to shift right by seven.
+	ADD	HL,HL
+	RL	E
+	RL	D
+	LD	L,H
+	LD	H,E
+	LD	E,D
+	LD	D,0
+	CP	65
+	JR	NC,_fa_up
+	CP	64
+	JR	NZ,_fa_rounded
+	BIT	0,L
+	JR	Z,_fa_rounded

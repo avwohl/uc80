@@ -31,7 +31,8 @@ except rule 3, which keeps the labels where they are.
    the same simple instructions P (loads and ALU work, no store), P moves
    in front of the test when the test does not depend on it, and the end
    that both arms share is written once, after the arm X.  The rule
-   turns off with ``--no-branch-merge``.
+   also uses the carry from a byte doubling in place of a separate
+   test of its top bit. It turns off with ``--no-branch-merge``.
 7. The signed test ``x < 1`` of the 16-bit value in HL (``x <= 0``, and
    ``x > 0`` as its complement): the eight instructions of the general
    signed compare, ``ld A,H / xor 128 / ld D,A / ld A,L / sub 1 / ld A,D /
@@ -61,6 +62,7 @@ BRANCH_MERGE = True
 SIGN_ONE = True
 RET_JMP = True
 CP_ZERO = True
+FAST_STACK_COPIES = False
 
 _REG8 = ("a", "b", "c", "d", "e", "h", "l")
 _PAIR = {"bc": ("b", "c"), "de": ("d", "e"), "hl": ("h", "l"),
@@ -69,6 +71,7 @@ _TOKEN = re.compile(r"[a-z_][a-z_0-9']*", re.IGNORECASE)
 _IMM = re.compile(r"^[-+]?(\d+|[0-9][0-9a-f]*h|0x[0-9a-f]+)$", re.IGNORECASE)
 _IXD = re.compile(r"^\((ix|iy)[+-][^)]*\)$", re.IGNORECASE)
 _NO_TAIL = re.compile(r"(^|_)(setjmp|sigsetjmp|_setjmp)$", re.IGNORECASE)
+_AUTO_WORD = re.compile(r"^\(\?\?AUTO\+\d+\)$", re.IGNORECASE)
 
 
 def _split(line: str):
@@ -158,6 +161,13 @@ def _next_ins(lines: list[str], i: int):
     while j < len(lines) and _is_comment(lines[j]):
         j += 1
     return j if j < len(lines) else None
+
+
+def _prev_non_comment(lines: list[str], i: int) -> int | None:
+    j = i - 1
+    while j >= 0 and _is_comment(lines[j]):
+        j -= 1
+    return j if j >= 0 else None
 
 
 def _label_before_ret(lines: list[str]) -> set[str]:
@@ -556,6 +566,35 @@ def _branch_merge_one(lines: list[str], start: int):
             continue
         nt = [_norm(ins[i]) for i in t_ins]
         ne = [_norm(ins[i]) for i in e_ins]
+        # If both arms double the byte, ADD A,A computes the test itself.
+        # The remaining XOR and the flags on both paths are unchanged.
+        mask = _prev_non_comment(lines, jc)
+        load = _prev_non_comment(lines, mask) if mask is not None else None
+        if (load is not None and ins[load] is not None and len(ne) >= 2
+                and target.startswith("@")
+                and _norm(ins[mask]) == ("and", ("128",))
+                and ins[jc][1][0].lower() == "z"
+                and ne[0] == _norm(ins[load])
+                and ne[0][0] == "ld" and len(ne[0][1]) == 2
+                and ne[0][1][0] == "a" and ne[0][1][1] != "a"
+                and ne[0][1][1] not in ("i", "r")
+                and ne[1] == ("add", ("a", "a"))
+                and len(nt) == len(ne) + 1
+                and nt[:2] == ne[:2] and nt[2][0] == "xor" and _alu_a_imm(ins[t_ins[2]])
+                and nt[3:] == ne[2:]):
+            join = end_name
+            suffix_start = end_idx
+            suffix_label = []
+            if len(ne) > 2:
+                join = f"{target}S"
+                while join in name_idx:
+                    join += "S"
+                suffix_start = e_ins[2]
+                suffix_label = [f"{join}:"]
+            marks = [line for line in lines[mask:suffix_start] if is_marker(line)]
+            new = (lines[:mask] + [lines[t_ins[1]], f"\tjr\tnc,{join}", lines[t_ins[2]]]
+                   + marks + suffix_label + lines[suffix_start:])
+            return new, mask
         m = min(len(nt), len(ne))
         pk = 0
         while (pk < m and nt[pk] == ne[pk]
@@ -765,6 +804,23 @@ def _pass(lines: list[str]) -> tuple[list[str], bool]:
         if j is None:
             continue
         nxt = _split(out[j])
+        if FAST_STACK_COPIES and _norm(ins) in (("push", ("hl",)), ("push", ("af",))):
+            k = _next_ins(out, j)
+            end = _next_ins(out, k) if k is not None else None
+            if end is not None:
+                load, move, pop = map(_norm, (nxt, _split(out[k]), _split(out[end])))
+                if (load and load[0] == "ld" and len(load[1]) == 2
+                        and load[1][0] == "a" and _IXD.fullmatch(load[1][1])
+                        and move in (("ld", ("c", "a")), ("ld", ("e", "a")))):
+                    if _norm(ins) == ("push", ("hl",)) and pop == ("pop", ("hl",)):
+                        drop.update((i, end))
+                        changed = True
+                        continue
+                    if _norm(ins) == ("push", ("af",)) and pop == ("pop", ("af",)):
+                        out[j] = f"\tld\t{move[1][0]},{nxt[1][1]}"
+                        drop.update((i, k, end))
+                        changed = True
+                        continue
         # Rule 1.
         reg = _dead_ld(ins)
         if reg is not None and nxt is not None:
@@ -773,8 +829,20 @@ def _pass(lines: list[str]) -> tuple[list[str], bool]:
                 drop.add(i)
                 changed = True
                 continue
-        # Rule 2.
         lowered = (ins[0], [o.lower() for o in ins[1]])
+        # The slot still holds HL so these copies just exchange the pairs.
+        if (lowered[0] == "ld" and len(lowered[1]) == 2
+                and lowered[1][1] == "hl" and _AUTO_WORD.fullmatch(lowered[1][0])
+                and _norm(nxt) == ("ld", ("h", "d"))):
+            k = _next_ins(out, j)
+            end = _next_ins(out, k) if k is not None else None
+            if (end is not None and _norm(_split(out[k])) == ("ld", ("l", "e"))
+                    and _norm(_split(out[end])) == ("ld", ("de", lowered[1][0]))):
+                out[j] = "\tex\tDE,HL"
+                drop.update((k, end))
+                changed = True
+                continue
+        # Rule 2.
         if (lowered[0] == "ld" and len(lowered[1]) == 2
                 and lowered[1][0] == "l" and nxt is not None
                 and nxt[0] == "ld" and [o.lower() for o in nxt[1]]

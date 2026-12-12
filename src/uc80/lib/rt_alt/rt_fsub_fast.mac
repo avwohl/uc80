@@ -1,0 +1,11 @@
+; DEHL = DEHL - (__tmp32). The compiler's temporary is dead on return.
+	.Z80
+	.CSEG
+	PUBLIC	__fsub_fast
+__fsub_fast:
+	EXTRN	__fadd,__tmp32
+	LD	A,(__tmp32+3)
+	XOR	80H
+	LD	(__tmp32+3),A
+	JP	__fadd
+	END

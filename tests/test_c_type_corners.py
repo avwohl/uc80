@@ -15,6 +15,7 @@ import pytest
 
 from tests.test_struct_return_abi import build_and_run  # noqa: F401
 from tests.test_struct_return_abi import pytestmark  # noqa: F401
+from tests.test_integrate11_repair import compile_error
 
 CONFIGS = [
     pytest.param((), id="default"),
@@ -39,6 +40,170 @@ int main(void) {
 def test_character_constant_is_an_int(tmp_path, flags):
     out = build_and_run(tmp_path, CHAR_CONST, PRINTF + flags)
     assert out == "2 2\n300\n2\n", out
+
+
+def test_c23_literal_types_and_inlined_function_name(tmp_path):
+    source = r"""
+#include <stdio.h>
+#include <stdbool.h>
+static int identify(void) {
+    return __func__[0] == 'i' && sizeof __func__ == 9;
+}
+#if !true || false
+#error "incorrect predefined Boolean constants"
+#endif
+int main(void) {
+    int *p = nullptr;
+    printf("%d %d %d %d\n", identify(),
+           _Generic(u8"a"[0], unsigned char: 1, default: 0),
+           _Generic(true, bool: 1, default: 0) && false == 0,
+           p == 0 && _Generic(nullptr, typeof(nullptr): 1, default: 0));
+    return 0;
+}
+"""
+    assert build_and_run(tmp_path, source) == "1 1 1 1\n"
+
+
+@pytest.mark.parametrize("flags", CONFIGS)
+def test_generic_preserves_string_and_constant_expression_semantics(tmp_path, flags):
+    source = r"""
+#include <stdio.h>
+static const char word[] = _Generic(0, default: _Generic(0, int: "word"));
+enum { two = (int)_Generic(0, int: 2.5) };
+int main(void) {
+    int i = 0;
+    int value = _Generic(++i, int: two, default: 0);
+    printf("%d %s %d %d\n", (int)sizeof word, word, value, i);
+    return 0;
+}
+"""
+    assert build_and_run(tmp_path, source, flags) == "5 word 2 0\n"
+
+
+def test_countof_fixed_arrays_does_not_evaluate_the_operand(tmp_path):
+    source = r"""
+#include <stdio.h>
+#include <stddef.h>
+typedef int Row[3];
+enum { rows = _Countof(Row[5]) };
+int main(void) {
+    Row a[rows];
+    int i = 0;
+    size_t cols = _Countof(a[i++]);
+    printf("%d %d %d %d\n", (int)_Countof(a), (int)cols, i,
+           (int)_Countof("ab" "cd"));
+    return 0;
+}
+"""
+    assert build_and_run(tmp_path, source) == "5 3 0 5\n"
+
+
+def test_case_ranges_are_inclusive_and_preserve_fallthrough(tmp_path):
+    source = r"""
+#include <stdio.h>
+static int f(long long x) {
+    int result = 0;
+    switch (x) {
+    case -0x100000003LL ... -0x100000000LL: result += 1;
+    case 2: result += 2; break;
+    case 0x100000000LL ... 0x100000003LL: result = 4; break;
+    case 9 ... 8: result = 9; break;
+    default: result = 8;
+    }
+    return result;
+}
+int main(void) {
+    printf("%d %d %d %d %d\n", f(-0x100000003LL), f(2),
+           f(0x100000003LL), f(0x100000004LL), f(9));
+    return 0;
+}
+"""
+    assert build_and_run(tmp_path, source) == "3 2 4 8 8\n"
+
+
+@pytest.mark.parametrize("source, message", [
+    ("int main(void) { int *p = 0; return _Countof(p); }",
+     "_Countof requires an array operand"),
+    ("int main(void) { volatile int x = 1; switch (x) { case 1 ... 9: return 1; case 9: return 2; } return 0; }",
+     "overlapping case values"),
+    ("int main(void) { volatile unsigned x = 1; switch (x) { case -2 ... 2: return 1; } return 0; }",
+     "outside the promoted switch type"),
+    ("unsigned _BitInt(65) x; int main(void) { return x; }",
+     "_BitInt width must be an integer constant from 1 to 64"),
+    ("_Alignas(3) int x; int main(void) { return x; }",
+     "alignment must be zero or a power of two"),
+])
+def test_array_count_range_and_alignment_diagnostics(tmp_path, source, message):
+    rc, error = compile_error(tmp_path, source)
+    assert rc != 0 and message in error
+
+
+def test_positional_anonymous_aggregates(tmp_path):
+    source = r"""
+#include <stdio.h>
+struct S { char first; union { int a; long b; }; int last; };
+union U { struct { int a, b; }; long alternate; };
+static struct S saved[] = { {1, 2, 3}, {4, {5}, 6} };
+static union U saved_union = { {7, 8} };
+static int f(int x) {
+    struct S local = {1, x, 3};
+    union U local_union = { {x, 4} };
+    return local.a + local.last + local_union.a + local_union.b;
+}
+int main(void) {
+    printf("%d %d %d %d %d %d %d\n", saved[0].first, saved[0].a, saved[0].last,
+           saved[1].last, saved_union.a, saved_union.b, f(9));
+    return 0;
+}
+"""
+    assert build_and_run(tmp_path, source) == "1 2 3 6 7 8 25\n"
+
+
+def test_static_object_alignment_survives_linking(tmp_path):
+    source = r"""
+#include <stdio.h>
+#include <stdalign.h>
+#include <stdint.h>
+volatile char odd = 1;
+alignas(256) volatile char table[] = {5, 6};
+static alignas(32) volatile char buffer[3];
+static volatile char *const address = buffer;
+static unsigned check_static_local(void) {
+    static alignas(64) volatile char local;
+    local = table[0];
+    return ((uintptr_t)&local & 63) + local;
+}
+int main(void) {
+    buffer[2] = odd;
+    printf("%u %u %d %u\n", (unsigned)((uintptr_t)table & 255),
+           (unsigned)((uintptr_t)address & 31), address[2], check_static_local());
+    return 0;
+}
+"""
+    assert build_and_run(tmp_path, source) == "0 0 1 5\n"
+
+
+def test_shared_automatic_objects_keep_their_alignment(tmp_path):
+    source = r"""
+#include <stdio.h>
+#include <stdint.h>
+static unsigned nested(unsigned live) {
+    _Alignas(32) volatile char scratch[3];
+    scratch[2] = live;
+    return ((uintptr_t)scratch & 31) + scratch[2];
+}
+int main(void) {
+    _Alignas(256) volatile char a[3];
+    _Alignas(64) volatile char b[3];
+    a[0] = 2;
+    b[0] = 3;
+    unsigned result = nested(a[0] + b[0]);
+    printf("%u %u %u %d %d\n", (unsigned)((uintptr_t)a & 255),
+           (unsigned)((uintptr_t)b & 63), result, a[0], b[0]);
+    return 0;
+}
+"""
+    assert build_and_run(tmp_path, source) == "0 0 5 2 3\n"
 
 
 AUTO = r"""#include <stdio.h>
@@ -299,3 +464,67 @@ def test_lround_and_llround_saturate(tmp_path):
     assert out == ("3 -3 0 123457\n10000000000 -10000000000 -1\n"
                    "2147483647 -2147483648\n"
                    "9223372036854775807 -9223372036854775808\n"), out
+
+
+@pytest.mark.parametrize("flags", [(), ("--int=32",), ("--no-shared-storage",)])
+def test_c23_va_start_with_or_without_named_parameters(tmp_path, flags):
+    source = r"""
+#include <stdarg.h>
+#include <stdio.h>
+static int first(...) {
+    va_list ap;
+    va_start(ap);
+    return va_arg(ap, int);
+}
+static int after_named(int *side, long fixed, ...) {
+    va_list ap;
+    va_start(ap, ++*side);
+    return fixed + va_arg(ap, int);
+}
+int main(void) {
+    int side = 0;
+    int a = first(7, 8);
+    int b = after_named(&side, 20L, 6);
+    printf("%d %d %d\n", a, b, side);
+    return 0;
+}
+"""
+    assert build_and_run(tmp_path, source, flags) == "7 26 0\n"
+
+
+def test_explicit_octal_and_delimited_escapes(tmp_path):
+    source = r"""
+#include <stdio.h>
+#if 0O17U != 15 || '\o{101}' != 65 || '\x{42}' != 66
+#error incorrect preprocessor value
+#endif
+static const char text[] = "\x{41}2\o{103}7";
+int main(void) {
+        if ('\x{41}' != 65 || '\o{102}' != 66)
+            return 1;
+    printf("%s %u\n", text, 0o3'77u);
+    return 0;
+}
+"""
+    assert build_and_run(tmp_path, source) == "A2C7 255\n"
+
+
+def test_generic_type_operand_retains_qualifiers_and_array_shape(tmp_path):
+    source = r"""
+#include <stdio.h>
+typedef const int CI;
+typedef int matrix[3][2];
+int main(void) {
+    int ok = _Generic(CI, int: 0, const int: 1)
+          && _Generic(const int *, int *: 0, const int *: 1)
+          && _Generic(matrix, int[3][*]: 1, default: 0)
+          && _Generic(matrix, int[*][2]: 1, default: 0)
+          && _Generic(matrix, int[2][*]: 0, int[3][2]: 1)
+          && _Generic(int (*)(long), int (*)(int): 0, int (*)(long): 1);
+    if (!ok)
+        return 1;
+    puts(_Generic(matrix, int[*][*]: "matrix", default: "other"));
+    return 0;
+}
+"""
+    assert build_and_run(tmp_path, source) == "matrix\n"

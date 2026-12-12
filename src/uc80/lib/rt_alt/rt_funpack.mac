@@ -1,0 +1,19 @@
+; IEEE binary32 in DEHL. Return sign in A, exponent in BC, and the
+; mantissa with its implicit bit in EHL, with D cleared.
+
+	.Z80
+	.CSEG
+	PUBLIC	__funpack
+__funpack:
+	LD	A,E
+	ADD	A,A
+	LD	A,D
+	RLA
+	LD	C,A
+	LD	B,0
+	LD	A,D
+	AND	80H
+	SET	7,E
+	LD	D,0
+	RET
+	END

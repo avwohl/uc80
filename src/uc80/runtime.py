@@ -9,6 +9,7 @@ from pathlib import Path
 from dataclasses import dataclass, field
 
 from . import lib_file
+from .asm_dce import ROM_DATA_MARKER
 
 
 @dataclass
@@ -523,24 +524,219 @@ def load_lib_modules() -> LibModules:
 RT_SHORTCUT_TAG = ";@rt-shortcut"
 
 
+def _table_float_product() -> tuple[str, str]:
+    """Generate the exact 24-by-24 product for the speed runtime."""
+    asm = lib_file("rt_alt/rt_fmul_quarter_square.mac").read_text()
+    multiply, square_byte = [
+        part.split("\n", 1)[1].split("\tRET", 1)[0].strip("\n")
+        for part in (asm[asm.index("@fmul_byte_product:"):],
+                     asm[asm.index("@fmul_byte_square:"):])
+    ]
+
+    def inline_byte_product(square, label):
+        lines = square_byte if square else multiply
+        for page in ("sum", "diff", "square"):
+            lines = lines.replace(f"@fmul_{page}_page", f"{label}_{page}_page")
+        return lines.splitlines()
+
+    def product_columns(square=False, narrow=None):
+        prefix = narrow or ("square" if square else "product")
+        code = ["\tld\tDE,0", "\txor\tA", "\tex\tAF,AF'"]
+        if narrow:
+            code += ["\tld\tHL,0", "\tld\t(__fmul_ll),HL"]
+
+        def count_carry(label):
+            # The table product uses BC. Keep the extra carry byte in A'.
+            code.extend((f"\tjr\tNC,{label}", "\tex\tAF,AF'", "\tinc\tA",
+                         "\tex\tAF,AF'", f"{label}:"))
+
+        for column in range(2 if narrow else 0, 5):
+            for i in range(max(0, column - 2), min(column, 2) + 1):
+                j = column - i
+                if square and i > j:
+                    continue
+                if (narrow == "narrow_left" and i != 2
+                        or narrow == "narrow_right" and j != 2):
+                    continue
+                label = f"@fmul_{prefix}_{column}_{i}"
+                if square and i == j:
+                    code.append(f"\tld\tA,(__fman1+{i})")
+                else:
+                    right = "__fman1" if square else "__fman2"
+                    code += [f"\tld\tA,({right}+{j})", "\tld\tC,A",
+                             f"\tld\tA,(__fman1+{i})"]
+                code += inline_byte_product(square and i == j, label)
+                if square and i != j:
+                    code.append("\tadd\tHL,HL")
+                    count_carry(f"{label}_double")
+                code += ["\tadd\tHL,DE", "\tex\tDE,HL"]
+                if not narrow and column not in (0, 4):
+                    # The sum of up to three 16-bit products can carry twice.
+                    count_carry(label)
+            if column < 4:
+                code += ["\tld\tA,E", f"\tld\t(__fmul_ll+{column}),A",
+                         "\tld\tE,D"]
+                if narrow or column == 0:
+                    code.append("\tld\tD,0")
+                else:
+                    code += ["\tex\tAF,AF'", "\tld\tD,A", "\txor\tA", "\tex\tAF,AF'"]
+        code.append("\tld\tHL,(__fmul_ll+2)")
+        return code
+
+    body = ["__fmul_man:", "\tld\tBC,(__fman1)", "\tld\tA,B", "\tor\tC",
+            "\tjp\tZ,@fmul_narrow_left", "\tld\tHL,(__fman2)", "\tld\tA,H",
+            "\tor\tL", "\tjp\tZ,@fmul_narrow_right", *product_columns()]
+    tables = ["@fmul_square:", *product_columns(square=True), "\tjp\t__fmul_man_norm"]
+    for side, scale, other in (("left", "__fman1", "__fman2"), ("right", "__fman2", "__fman1")):
+        label = f"@fmul_narrow_{side}"
+        tables += [f"{label}:", f"\tld\tA,({scale}+2)", "\tcp\t128", f"\tjr\tNZ,{label}_product",
+                   # An exact power of two only changes the exponent.
+                   f"\tld\tHL,({other})", f"\tld\tA,({other}+2)", "\tld\tE,A",
+                   "\tjp\t__fmul_man_store", f"{label}_product:",
+                   *product_columns(narrow=f"narrow_{side}"), "\tjp\t__fmul_man_norm"]
+    tables += [ROM_DATA_MARKER, "\tcseg", "\t.align\t256"]
+    for label, values in (("sum", range(512)),
+                          ("diff", (*range(256), *range(-256, 0)))):
+        tables.append(f"@fmul_{label}_squares:")
+        squares = [value * value // 4 for value in values]
+        for shift in (0, 8):
+            data = [(value >> shift) & 255 for value in squares]
+            tables.extend("\tdb\t" + ",".join(map(str, data[i:i + 16]))
+                          for i in range(0, 512, 16))
+    tables.append("\tcseg")
+    return "\n".join(body), "\n".join(tables)
+
+
 def load_runtime_library(shortcuts: bool = True,
-                         compact_div16: bool = True) -> RuntimeLibrary:
+                         compact_div16: bool = True,
+                         compact_arithmetic: bool = False,
+                         fast_arithmetic: bool = False) -> RuntimeLibrary:
     """Load the default runtime library.  Without ``shortcuts`` the lines
     tagged ``;@rt-shortcut`` are left out.  Without ``compact_div16`` the
     functions of lib/rt_alt/*.mac (the older __div16, with __dv8w for a
-    divisor of 256 or more) replace the ones of the same name."""
+    divisor of 256 or more) replace the ones of the same name. Compact
+    arithmetic replaces integer multiply and divide and selected
+    binary32 operations. Fast arithmetic uses page-aligned multiply
+    tables and specialized integer and binary32 routines."""
     lib = RuntimeLibrary()
     runtime_path = lib_file("runtime.mac")
     if runtime_path.exists():
         lib.load_file(runtime_path,
                       None if shortcuts else RT_SHORTCUT_TAG)
+        alternatives = []
         if not compact_div16:
-            alt = lib_file("rt_alt/rt_div16.mac")
+            alternatives.append("rt_div16.mac")
+        if compact_arithmetic:
+            alternatives.extend(("rt_mul32.mac", "rt_div32.mac", "rt_sdivmod32.mac",
+                                 "rt_mul64.mac", "rt_div64.mac", "rt_fcmp.mac",
+                                 "rt_u8tof.mac"))
+        if fast_arithmetic:
+            alternatives.extend(("rt_funpack.mac", "rt_smul16_32.mac", "rt_mul16_small.mac",
+                                 "rt_u8tof.mac", "rt_fcmp_constant.mac", "rt_fsub_fast.mac"))
+            fdiv = lib.get_function("__fdiv")
+            if fdiv:
+                before, start, rest = fdiv.source.partition("\n__fdiv_man:\n")
+                _, end, tail = rest.partition("\n\t; sticky: a non-zero remainder")
+                if start and end:
+                    digits = lib_file("rt_alt/rt_fdiv_digits.mac").read_text().rstrip()
+                    fdiv.source = before + "\n" + digits + end + tail
+            fadd = lib.get_function("__fadd")
+            if fadd:
+                fragments = (("_fa_shift", "\n_fa_aligned:\n", "align"),
+                             ("_fa_nz", "\n_fa_up:\n", "normalize"),
+                             ("_fa_unp", "\n\tRET\n", "unpack"))
+                updated = fadd.source
+                for label, end_marker, fragment in fragments:
+                    before, start, rest = updated.partition(f"\n{label}:\n")
+                    _, end, tail = rest.partition(end_marker)
+                    if not start or not end:
+                        break
+                    asm = lib_file(f"rt_alt/rt_fadd_{fragment}.mac").read_text().rstrip()
+                    if fragment == "unpack":
+                        end = "\n"
+                    updated = before + "\n" + asm + end + tail
+                else:
+                    # _fa_unp returns the extended mantissa and sign/exponent
+                    # in registers, so each block is stored a word at a time.
+                    for n in (1, 2):
+                        old = f"\tLD\tIX,__fa{n}\n\tCALL\t_fa_unp"
+                        new = (f"\tCALL\t_fa_unp\n\tLD\t(__fa{n}+2),HL"
+                               f"\n\tLD\t(__fa{n}+4),DE\n\tLD\tL,B"
+                               f"\n\tLD\tH,C\n\tLD\t(__fa{n}),HL")
+                        updated = updated.replace(old, new, 1)
+                    registers = lib_file("rt_alt/rt_fadd_registers.mac").read_text().rstrip()
+                    updated = updated.replace("__fadd:\n", registers + "\n", 1)
+                    updated = updated.replace("\tLD\tA,D\n\tLD\tD,0\n\tCALL\t__fpack\n_fa_done:",
+                                              "\tLD\tB,D\n\tSRL\tC\n\tLD\tA,E\n\tRLA\n\tRRCA\n"
+                                              "\tLD\tE,A\n\tLD\tA,C\n\tOR\tB\n\tLD\tD,A\n_fa_done:")
+                    fadd.source = updated
+                    fadd.dependencies.add("__neg32")
+                    fadd.dependencies.discard("__fpack")
+        if compact_arithmetic or fast_arithmetic:
+            fmul = lib.get_function("__fmul")
+            if fmul:
+                before, start, rest = fmul.source.partition("\n__fmul_man:\n")
+                _, end, tail = rest.partition("\n__fmul_man_norm:\n")
+                if start and end:
+                    if fast_arithmetic:
+                        product, tables = _table_float_product()
+                        tail += "\n" + tables
+                    else:
+                        product = lib_file("rt_alt/rt_fmul_product.mac").read_text().rstrip()
+                    fmul.source = before + "\n" + product + end + tail
+                    fmul.dependencies.discard("__mul16_32")
+                    fmul.externs.discard("__mul16_32")
+            if fmul and fast_arithmetic:
+                before, _, rest = fmul.source.partition("\n__fmul_unpack:\n")
+                _, end, tail = rest.partition("\n\t; Underflow check:")
+                if end:
+                    unpack = lib_file("rt_alt/rt_fmul_unpack.mac").read_text().rstrip()
+                    fmul.source = before + "\n" + unpack + end + tail
+                    fmul.dependencies.discard("__funpack")
+                    fmul.externs.discard("__funpack")
+                before, start, rest = fmul.source.partition("\tCALL\t__fmul_man\n")
+                _, end, tail = rest.partition("\n__fmul_zero:\n")
+                if start and end:
+                    fmul.source = before + "\tJP\t__fmul_man\n" + end + tail
+                    old = ("__fmul_man_store:\n\tLD\t(__fman1),HL\n"
+                           "\tLD\t(__fman1+2),DE\n\tRET")
+                    pack = lib_file("rt_alt/rt_fmul_pack.mac").read_text().rstrip()
+                    fmul.source = fmul.source.replace(old, "__fmul_man_store:\n" + pack, 1)
+                    square_entry = lib_file("rt_alt/rt_fsquare.mac").read_text().rstrip()
+                    fmul.source = fmul.source.replace("@fmul_square:\n",
+                                                     square_entry + "\n@fmul_square:\n", 1)
+                    # The fast product does not use IX.
+                    fmul.source = fmul.source.replace("\tPUSH\tIX\n", "").replace("\tPOP\tIX\n", "")
+                    before, start, rest = fmul.source.partition("\n\t; Result sign = xor")
+                    _, end, tail = rest.partition("\n\tLD\tA,C\n\tINC\tA")
+                    if start and end:
+                        exponents = ["\tLD\tA,(__tmp32+3)", "\tLD\tB,A", "\tXOR\tD",
+                                     "\tAND\t80H", "\tLD\t(__fsgn1),A",
+                                     "\tLD\tA,E", "\tADD\tA,A", "\tLD\tA,D", "\tRLA",
+                                     "\tLD\tC,A", "\tLD\tA,(__tmp32+2)", "\tADD\tA,A",
+                                     "\tLD\tA,B", "\tRLA", "\tLD\tB,A"]
+                        fmul.source = before + "\n" + "\n".join(exponents) + end + tail
+                    before, start, rest = fmul.source.partition("\n__fmul_man_round:\n")
+                    _, end, tail = rest.partition("\n__fmul_rup:\n")
+                    if start and end:
+                        rounding = [
+                            "\tLD\tA,B", "\tADD\tA,A", "\tJR\tNC,__fmul_man_store",
+                            "\tJR\tNZ,__fmul_rup", "\tLD\tA,(__fmul_ll)", "\tLD\tC,A",
+                            "\tLD\tA,(__fmul_ll+1)", "\tOR\tC", "\tJR\tNZ,__fmul_rup",
+                            "\tBIT\t0,L", "\tJR\tZ,__fmul_man_store",
+                        ]
+                        fmul.source = before + start + "\n".join(rounding) + end + tail
+                    fmul.publics.add("__fsquare")
+                    lib.functions["__fsquare"] = fmul
+                    fmul.dependencies.discard("__fpack")
+                    fmul.externs.discard("__fpack")
+        for filename in alternatives:
+            alt = lib_file(f"rt_alt/{filename}")
             if alt.exists():
-                lib._parse_assembly(alt.read_text())
-                # the alternative file does not know the other functions
-                for f in list(lib.functions.values()):
-                    f.dependencies |= {n for n in f.externs
-                                       if n in lib.functions
-                                       and n not in f.publics}
+                lib.load_file(alt)
+        if alternatives:
+            # An alternative file can name functions from the original runtime.
+            for f in lib.functions.values():
+                f.dependencies |= {n for n in f.externs
+                                   if n in lib.functions and n not in f.publics}
     return lib

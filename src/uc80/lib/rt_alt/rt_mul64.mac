@@ -1,0 +1,82 @@
+; Compact 64-bit multiply, __acc64 times __tmp64 modulo 2^64.
+; A stack copy of the multiplicand allows the accumulator to start at zero.
+	.Z80
+	EXTRN	__acc64,__tmp64
+	CSEG
+	PUBLIC	__mul64
+__mul64:
+	PUSH	BC
+	PUSH	DE
+	PUSH	IX
+	PUSH	IY
+	LD	HL,-8
+	ADD	HL,SP
+	LD	SP,HL
+	PUSH	HL
+	POP	IY
+	EX	DE,HL
+	LD	HL,__acc64
+	LD	BC,8
+	LDIR
+	LD	B,8
+	XOR	A
+@cmul64_zero:
+	DEC	HL
+	LD	(HL),A
+	DJNZ	@cmul64_zero
+	LD	IX,__tmp64+7
+	LD	B,8
+@cmul64_scan:
+	LD	A,(IX+0)
+	OR	A
+	JR	NZ,@cmul64_byte
+	DEC	IX
+	DJNZ	@cmul64_scan
+	JR	@cmul64_done
+@cmul64_byte:
+	LD	C,(IX+0)
+	LD	A,8
+@cmul64_bit:
+	PUSH	BC
+	LD	HL,__acc64
+	LD	B,8
+	OR	A
+@cmul64_shift:
+	RL	(HL)
+	INC	HL
+	DJNZ	@cmul64_shift
+	POP	BC
+	SLA	C
+	JR	NC,@cmul64_next
+	PUSH	AF
+	PUSH	BC
+	PUSH	IY
+	POP	HL
+	LD	DE,__acc64
+	LD	B,8
+	XOR	A
+@cmul64_add:
+	LD	A,(DE)
+	ADC	A,(HL)
+	LD	(DE),A
+	INC	HL
+	INC	DE
+	DJNZ	@cmul64_add
+	POP	BC
+	POP	AF
+@cmul64_next:
+	DEC	A
+	JR	NZ,@cmul64_bit
+	DEC	IX
+	DJNZ	@cmul64_byte
+@cmul64_done:
+	POP	BC
+	POP	BC
+	POP	BC
+	POP	BC
+	POP	IY
+	POP	IX
+	POP	DE
+	POP	BC
+	RET
+	END

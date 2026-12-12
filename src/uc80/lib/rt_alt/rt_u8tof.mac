@@ -1,0 +1,25 @@
+; Convert the unsigned byte in L to IEEE binary32 in DEHL.
+
+	.Z80
+	.CSEG
+	PUBLIC	__u8tof
+__u8tof:
+	LD	A,L
+	OR	A
+	LD	HL,0
+	LD	DE,0
+	RET	Z
+	PUSH	BC
+	LD	C,135
+@u8tof_normalize:
+	DEC	C
+	ADD	A,A
+	JR	NC,@u8tof_normalize
+	; The implicit leading 1 has shifted out. Insert the exponent low bit.
+	SRL	C
+	RRA
+	LD	E,A
+	LD	D,C
+	POP	BC
+	RET
+	END

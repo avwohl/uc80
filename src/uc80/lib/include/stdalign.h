@@ -10,8 +10,7 @@
 /* alignas - Specifies alignment requirement for a type or object
  * Usage: alignas(type) or alignas(expression)
  *
- * Note: This compiler treats alignas as a hint since Z80
- * does not have strict alignment requirements.
+ * uc80 supports extended alignment for static objects with um80/ul80.
  */
 #ifndef __alignas_is_defined
 #define alignas _Alignas
@@ -26,16 +25,6 @@
 #ifndef __alignof_is_defined
 #define alignof _Alignof
 #define __alignof_is_defined 1
-#endif
-
-/* _Alignas and _Alignof are keywords in C11 */
-/* If the compiler doesn't support them natively, provide fallbacks */
-#ifndef _Alignas
-#define _Alignas(x)
-#endif
-
-#ifndef _Alignof
-#define _Alignof(type) (1)  /* Z80 has no alignment requirements */
 #endif
 
 #endif /* _STDALIGN_H */

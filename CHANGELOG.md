@@ -4,7 +4,14 @@ All notable changes to uc80 are recorded here. Versions follow
 `major.minor.patch`: the minor number is raised when a release changes the
 observable behaviour of a program uc80 compiles.
 
-## Unreleased
+## 0.9.0 — 2026-12-12
+
+- Add C language support including variable-length arrays, bit-precise
+  integers, Unicode identifiers, and extended alignment.
+- Add `--opt-code-size` and `--opt-code-speed` presets and improve generated
+  code for byte loops and integer and floating-point arithmetic.
+- Require uc_core 0.5.0 or later and um80 0.4.4 or later. The new um80
+  release assembles and links the alignment directives emitted by uc80.
 
 ### Docs: `-g` and `--optnone` are in 0.8.0
 

@@ -181,26 +181,29 @@ _fa_nocarry:
 	JR	NZ,_fa_round
 _fa_left:
 	ADD	HL,HL
-	EX	DE,HL
-	ADC	HL,HL
-	EX	DE,HL
+	RL	E
+	RL	D
 	DEC	BC
 	BIT	4,D
 	JR	Z,_fa_left
 _fa_round:
 	LD	A,L
 	AND	1FH
-	LD	(__fa_e),A	; the five low bits
-	LD	A,B
-	LD	B,5
-_fa_shr5:
-	SRL	D
-	RR	E
-	RR	H
-	RR	L
-	DJNZ	_fa_shr5
-	LD	B,A		; B = high byte of the exponent again
-	LD	A,(__fa_e)
+	; Bit 28 is the highest bit. Shift left three and discard a byte
+	; to shift right five overall. A holds the rounding bits, BC the exponent.
+	ADD	HL,HL
+	RL	E
+	RL	D
+	ADD	HL,HL
+	RL	E
+	RL	D
+	ADD	HL,HL
+	RL	E
+	RL	D
+	LD	L,H
+	LD	H,E
+	LD	E,D
+	LD	D,0
 	CP	17
 	JR	NC,_fa_up
 	CP	16
@@ -311,13 +314,25 @@ _fa_unp:
 	CALL	__funpack
 	LD	(IX+0),A
 	LD	(IX+1),C
-	LD	B,5
-_fa_u5:
-	ADD	HL,HL
-	EX	DE,HL
-	ADC	HL,HL
-	EX	DE,HL
-	DJNZ	_fa_u5
+	; The unpacked mantissa fits in 24 bits. Move it up one byte,
+	; then shift down three with the low byte in A.
+	LD	D,E
+	LD	E,H
+	LD	H,L
+	XOR	A
+	SRL	D
+	RR	E
+	RR	H
+	RRA
+	SRL	D
+	RR	E
+	RR	H
+	RRA
+	SRL	D
+	RR	E
+	RR	H
+	RRA
+	LD	L,A
 	LD	(IX+2),L
 	LD	(IX+3),H
 	LD	(IX+4),E

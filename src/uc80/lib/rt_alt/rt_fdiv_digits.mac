@@ -1,0 +1,54 @@
+__fdiv_man:
+	LD	IX,__fman2
+	LD	BC,(__fman2)
+	LD	HL,(__fman1)
+	LD	DE,(__fman1+2)
+	EXX
+	LD	HL,0
+	LD	DE,0
+	LD	B,26
+	EXX
+	JR	@fdiv_fast_trial
+@fdiv_fast_digit:
+	EXX
+	ADD	HL,HL
+	RL	E
+	RL	D
+@fdiv_fast_trial:
+	; The shifted remainder is below twice the divisor. If its high
+	; byte is nonzero, the 24-bit divisor certainly fits.
+	LD	A,D
+	OR	A
+	JR	NZ,@fdiv_fast_sub
+	LD	A,E
+	CP	(IX+2)
+	JR	C,@fdiv_fast_zero
+	JR	NZ,@fdiv_fast_sub
+	; Equal top bytes: test and subtract the low words in one step.
+	SBC	HL,BC
+	JR	NC,@fdiv_fast_equal
+	ADD	HL,BC
+@fdiv_fast_zero:
+	OR	A
+	JR	@fdiv_fast_quotient
+@fdiv_fast_equal:
+	LD	E,0
+	JR	@fdiv_fast_one
+@fdiv_fast_sub:
+	OR	A
+	SBC	HL,BC
+	LD	A,E
+	SBC	A,(IX+2)
+	LD	E,A
+	LD	A,D
+	SBC	A,0
+	LD	D,A
+@fdiv_fast_one:
+	SCF
+@fdiv_fast_quotient:
+	EXX
+	ADC	HL,HL
+	RL	E
+	RL	D
+	DJNZ	@fdiv_fast_digit
+	EXX

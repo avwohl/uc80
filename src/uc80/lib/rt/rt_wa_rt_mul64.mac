@@ -10,12 +10,12 @@
 	PUBLIC	__wars_rt_mul64
 __wasv_rt_mul64:
 	POP	IY
-	LD	HL,-16
+	LD	HL,-10
 	ADD	HL,SP
 	LD	SP,HL
 	EX	DE,HL
 	LD	HL,__wa_rt_mul64
-	LD	BC,16
+	LD	BC,10
 	LDIR
 	JP	(IY)
 __wars_rt_mul64:
@@ -23,7 +23,7 @@ __wars_rt_mul64:
 	LD	HL,0
 	ADD	HL,SP
 	LD	DE,__wa_rt_mul64
-	LD	BC,16
+	LD	BC,10
 	LDIR
 	LD	SP,HL
 	JP	(IY)

@@ -1,0 +1,62 @@
+; Compact product of the two 24-bit mantissas. Six result bytes live on
+; the stack. Return the upper four in DEHL and the low word in __fmul_ll.
+__fmul_man:
+	PUSH	IY
+	LD	HL,0
+	PUSH	HL
+	PUSH	HL
+	PUSH	HL
+	LD	IX,0
+	ADD	IX,SP
+	LD	IY,__fman2+2
+	LD	B,3
+@cfprod_byte:
+	LD	C,(IY+0)
+	LD	A,8
+@cfprod_bit:
+	PUSH	BC
+	PUSH	IX
+	POP	HL
+	LD	B,6
+	OR	A
+@cfprod_shift:
+	RL	(HL)
+	INC	HL
+	DJNZ	@cfprod_shift
+	POP	BC
+	SLA	C
+	JR	NC,@cfprod_next
+	PUSH	AF
+	PUSH	BC
+	PUSH	IX
+	POP	HL
+	LD	DE,__fman1
+	LD	B,3
+	XOR	A
+@cfprod_add:
+	LD	A,(DE)
+	ADC	A,(HL)
+	LD	(HL),A
+	INC	DE
+	INC	HL
+	DJNZ	@cfprod_add
+	JR	NC,@cfprod_added
+	LD	B,3
+@cfprod_carry:
+	INC	(HL)
+	JR	NZ,@cfprod_added
+	INC	HL
+	DJNZ	@cfprod_carry
+@cfprod_added:
+	POP	BC
+	POP	AF
+@cfprod_next:
+	DEC	A
+	JR	NZ,@cfprod_bit
+	DEC	IY
+	DJNZ	@cfprod_byte
+	POP	HL
+	LD	(__fmul_ll),HL
+	POP	HL
+	POP	DE
+	POP	IY

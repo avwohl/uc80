@@ -1,0 +1,21 @@
+__fmul_unpack:
+	; The entry has already established both operands are normal and
+	; left their exponents in C and B and the combined sign in memory.
+	SET	7,E
+	LD	(__fman1),HL
+	LD	A,E
+	LD	(__fman1+2),A
+	LD	HL,(__tmp32)
+	LD	(__fman2),HL
+	LD	A,(__tmp32+2)
+	OR	80H
+	LD	(__fman2+2),A
+
+	LD	L,C
+	LD	H,0
+	LD	E,B
+	LD	D,H
+	ADD	HL,DE
+	LD	DE,127
+	OR	A
+	SBC	HL,DE

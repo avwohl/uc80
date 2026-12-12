@@ -15,12 +15,10 @@
 typedef char *va_list;
 
 /*
- * va_start: Initialize va_list to point after the last fixed parameter
- * 'last' is the last fixed parameter before the ...
- * We need to point to the stack location after 'last'
+ * The compiler finds the first unnamed stack argument. C23 allows
+ * optional trailing macro arguments, which are not evaluated.
  */
-#define va_start(ap, last) \
-    ((ap) = (va_list)&(last) + ((sizeof(last) + 1) & ~1))
+#define va_start(ap, ...) ((ap) = __builtin_uc80_va_args())
 
 /*
  * va_arg: Get next argument of type 'type' and advance pointer

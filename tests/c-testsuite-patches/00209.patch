@@ -1,0 +1,12 @@
+--- 00209.c
++++ 00209.c
+@@ -21,7 +21,8 @@
+ int f5 (int (int()), fptr1);
+ int f1 (fptr1 fp, int i)
+ {
+-  return (*fp)(i);
++  /* C23 treats the empty parameter list in fptr1 as (void). */
++  return (*fp)();
+ }
+ int f2 (fptr2 fp, int i)
+ {

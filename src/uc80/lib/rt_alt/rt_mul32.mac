@@ -1,0 +1,41 @@
+; Compact 32-bit multiply. DEHL times (__tmp32), modulo 2^32.
+; The multiplier lives on the stack. BC, IX, IY and __tmp32 are preserved.
+	.Z80
+	EXTRN	__tmp32
+	CSEG
+	PUBLIC	__mul32
+__mul32:
+	PUSH	BC
+	PUSH	IX
+	PUSH	DE
+	PUSH	HL
+	LD	IX,0
+	ADD	IX,SP
+	LD	HL,0
+	LD	DE,0
+	LD	B,32
+@cmul32_bit:
+	ADD	HL,HL
+	RL	E
+	RL	D
+	SLA	(IX+0)
+	RL	(IX+1)
+	RL	(IX+2)
+	RL	(IX+3)
+	JR	NC,@cmul32_next
+	PUSH	BC
+	LD	BC,(__tmp32)
+	ADD	HL,BC
+	EX	DE,HL
+	LD	BC,(__tmp32+2)
+	ADC	HL,BC
+	EX	DE,HL
+	POP	BC
+@cmul32_next:
+	DJNZ	@cmul32_bit
+	POP	BC
+	POP	BC
+	POP	IX
+	POP	BC
+	RET
+	END

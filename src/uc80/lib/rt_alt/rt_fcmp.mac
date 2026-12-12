@@ -1,0 +1,88 @@
+; Compare IEEE binary32 DEHL with (__tmp32). Z = equal, C = less,
+; and both flags set for NaN. Preserve BC, DE and HL.
+
+	.Z80
+	EXTRN	__tmp32
+	.CSEG
+	PUBLIC	__fcmp
+__fcmp:
+	PUSH	BC
+	CALL	@cfcmp_nan
+	JR	C,@cfcmp_unord
+	PUSH	DE
+	PUSH	HL
+	LD	DE,(__tmp32+2)
+	LD	HL,(__tmp32)
+	CALL	@cfcmp_nan
+	POP	HL
+	POP	DE
+	JR	C,@cfcmp_unord
+
+	LD	BC,(__tmp32+2)
+	LD	A,B
+	XOR	D
+	JP	P,@cfcmp_same
+	; Opposite signs are ordered by sign, except for the two zeros.
+	LD	A,D
+	AND	127
+	OR	E
+	OR	H
+	OR	L
+	JR	NZ,@cfcmp_sign
+	LD	A,B
+	AND	127
+	OR	C
+	JR	NZ,@cfcmp_sign
+	LD	BC,(__tmp32)
+	LD	A,B
+	OR	C
+	JR	Z,@cfcmp_done
+@cfcmp_sign:
+	LD	A,D
+	JR	@cfcmp_setcarry
+
+@cfcmp_same:
+	LD	A,D
+	CP	B
+	JR	NZ,@cfcmp_unequal
+	LD	A,E
+	CP	C
+	JR	NZ,@cfcmp_unequal
+	LD	BC,(__tmp32)
+	LD	A,H
+	CP	B
+	JR	NZ,@cfcmp_unequal
+	LD	A,L
+	CP	C
+	JR	Z,@cfcmp_done
+@cfcmp_unequal:
+	; Reverse the magnitude ordering when both operands are negative.
+	SBC	A,A
+	XOR	D
+@cfcmp_setcarry:
+	RLCA
+	LD	A,0
+	INC	A
+@cfcmp_done:
+	POP	BC
+	RET
+@cfcmp_unord:
+	XOR	A
+	SCF
+	JR	@cfcmp_done
+
+@cfcmp_nan:
+	LD	A,D
+	AND	127
+	INC	A
+	RET	P
+	BIT	7,E
+	RET	Z
+	LD	A,E
+	AND	127
+	OR	H
+	OR	L
+	RET	Z
+	SCF
+	RET
+	END

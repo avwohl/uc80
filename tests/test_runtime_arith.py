@@ -151,7 +151,8 @@ int main(void)
         assert line.split() == [f"{w:x}" for w in want], (a, b, line)
 
 
-def test_32bit_mul_div_mod_shift(tmp_path):
+@pytest.mark.parametrize("flags", [(), ("--opt-code-size",)])
+def test_32bit_mul_div_mod_shift(tmp_path, flags):
     ps = pairs32()
     table = ",\n".join(f"{{{a}ul,{b}ul}}" for a, b in ps)
     src = f"""
@@ -175,7 +176,10 @@ int main(void)
     return 0;
 }}
 """
-    out = build_and_run(tmp_path, src).splitlines()
+    out = build_and_run(tmp_path, src, extra=flags).splitlines()
+    if flags:
+        asm = (tmp_path / "prog.mac").read_text()
+        assert "@cmul32_bit" in asm and "@cdiv32_bit" in asm
     out = [l for l in out if l and l[0] in "0123456789abcdef"]
     assert len(out) == len(ps)
     m = 0xFFFFFFFF
@@ -208,6 +212,60 @@ int main(void)
             f"{0xFFFFFFFF // 0x12345:x} {0xFFFFFFFF % 0x12345:x} "
             f"{(0xFFFFFFFF * 0x12345) & 0xFFFFFFFF:x}")
     assert want in out, out
+
+
+@pytest.mark.parametrize("extra", [(), ("--no-embed-runtime",), ("--opt-code-size",)])
+def test_64bit_multiply_divide_and_remainder(tmp_path, extra):
+    mask = (1 << 64) - 1
+    wide = 0xFEDCBA9876543210
+    divisors = [1, 127, 128, 255, 256, 32767, 32768, 65535, 65536,
+                1 << 32, 1 << 63, wide, mask]
+    pairs = [(a, b) for a in (0, 1, 123, wide, mask) for b in divisors]
+    rng = random.Random(64)
+    pairs += [(rng.getrandbits(64), rng.randrange(1, 1 << bits))
+              for bits in (8, 16, 32, 64) for _ in range(8)]
+    table = ",\n".join(f"{{0x{a:x}ull,0x{b:x}ull}}" for a, b in pairs)
+    src = """
+#include <stdio.h>
+static const unsigned long long inputs[][2] = {
+""" + table + r"""
+};
+int main(void)
+{
+    unsigned i;
+    for (i = 0; i < sizeof inputs / sizeof inputs[0]; ++i) {
+        unsigned long long a = inputs[i][0], b = inputs[i][1];
+        printf("%llx %llx %llx\n", a * b, a / b, a % b);
+    }
+    return 0;
+}
+"""
+    out = build_and_run(tmp_path, src, extra=extra).splitlines()
+    if "--opt-code-size" in extra:
+        asm = (tmp_path / "prog.mac").read_text()
+        assert "@cmul64_bit" in asm
+        assert "@cdiv64_bit" in asm
+    out = [line for line in out if line and line[0] in "0123456789abcdef"]
+    assert out == [f"{(a * b) & mask:x} {a // b:x} {a % b:x}" for a, b in pairs]
+
+
+def test_speed_preset_widens_signed_word_products(tmp_path):
+    src = r"""
+#include <stdio.h>
+static volatile short values[] = { 0, 1, -1, 255, -255, 256, -256, 32767, (-32767 - 1) };
+int main(void) {
+    unsigned i, j;
+    for (i = 0; i < sizeof values / sizeof values[0]; ++i)
+        for (j = 0; j < sizeof values / sizeof values[0]; ++j)
+            printf("%ld\n", (long)values[i] * (long)values[j]);
+    return 0;
+}
+"""
+    values = (0, 1, -1, 255, -255, 256, -256, 32767, -32768)
+    expected = [str(a * b) for a in values for b in values]
+    out = build_and_run(tmp_path, src, extra=("--opt-code-speed",))
+    assert [ln for ln in out.splitlines() if ln.strip("-").isdigit()] == expected
+    assert "__smul16_32:" in (tmp_path / "prog.mac").read_text()
 
 
 def test_string_and_memory_functions(tmp_path):

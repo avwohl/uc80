@@ -2,11 +2,83 @@
 
 Back to the [README](../README.md). The tables are in [benchmarks_speed.md](benchmarks_speed.md). The plan and the status of the benchmark work are in [benchmark_proposal.md](benchmark_proposal.md). [bench_harness.md](bench_harness.md) describes the benchmark harness in `bench/`.
 
+## Z80 Bench
+
+The local `--opt-code-size` build is smaller on all 17 Z80 workloads
+than the smallest successful entry in the published December 11, 2026
+run, including the earlier uc80 entries. Both local presets pass all
+17 workloads and all 85 automated language probes. The local runs use the
+same workload sources, emulator revision and size accounting as the
+published run. [Z80 Bench](https://zlfn.github.io/z80-bench/)
+and [published measurements](https://zlfn.github.io/z80-bench/data/runs/2026-12-11.json)
+
+| Workload | uc80 size preset, bytes | Smallest published, bytes | Published compiler and preset |
+|---|---:|---:|---|
+| aes256 | 1,388 | 2,218 | uc80 minsize |
+| coremark | 11,295 | 11,341 | LLVM-Z80 minsize |
+| crc16 | 60 | 69 | LLVM-Z80 size |
+| crc32 | 124 | 130 | LLVM-Z80 size |
+| crc8 | 45 | 49 | SDCC minsize |
+| dhrystone | 2,058 | 2,083 | SDCC minsize |
+| fact32 | 188 | 211 | HI-TECH C minsize |
+| fact64 | 560 | 608 | SDCC minsize |
+| linsolve | 3,214 | 3,510 | sccz80 size |
+| mandel | 1,553 | 1,635 | z88dk 80cc minsize |
+| pi32 | 607 | 608 | HI-TECH C minsize |
+| pi64 | 1,142 | 1,454 | uc80 minsize |
+| puff | 3,635 | 4,124 | LLVM-Z80 minsize |
+| sieve | 129 | 130 | LLVM-Z80 minsize |
+| sieve-bit | 199 | 203 | SDCC minsize |
+| stdcbench | 4,189 | 4,666 | LLVM-Z80 size |
+| zx0 | 340 | 341 | LLVM-Z80 size |
+
+The speed preset beats the fastest published result on all 17 workloads,
+including the 13 scored core workloads. The tightest lead is linear solve,
+where the build finishes 1,689 cycles ahead of zsdcc.
+
+| Workload | uc80 speed preset, cycles | Fastest published, cycles | Published compiler and preset |
+|---|---:|---:|---|
+| aes256 | 26,129,264 | 26,326,871 | LLVM-Z80 size |
+| coremark | 21,071,585 | 22,928,457 | LLVM-Z80 speed |
+| crc16 | 536,879 | 1,802,349 | eZ80 clang speed |
+| crc32 | 864,677 | 5,398,681 | LLVM-Z80 speed |
+| crc8 | 237,891 | 602,215 | eZ80 clang speed |
+| dhrystone | 9,767,145 | 9,916,442 | LLVM-Z80 aggressive |
+| fact32 | 692,483 | 734,467 | uc80 minsize |
+| fact64 | 4,911,067 | 9,649,213 | sccz80 speed |
+| linsolve | 2,027,613 | 2,029,302 | zsdcc aggressive |
+| mandel | 73,128,416 | 73,883,057 | sccz80 speed |
+| pi32 | 63,179,641 | 63,196,632 | uc80 minsize |
+| pi64 | 14,105,917 | 19,151,484 | zsdcc aggressive |
+| puff | 11,629,982 | 14,143,169 | uc80 minsize |
+| sieve | 1,631,008 | 1,853,292 | LLVM-Z80 aggressive |
+| sieve-bit | 15,336,767 | 15,420,134 | LLVM-Z80 aggressive |
+| stdcbench | 42,144,464 | 42,979,379 | LLVM-Z80 aggressive |
+| zx0 | 1,643,830 | 1,660,073 | LLVM-Z80 aggressive |
+
+Across the 13 scored core workloads, the size preset uses 21.0% fewer
+bytes than the preceding local default build and the speed preset uses
+8.9% fewer cycles than the preceding local speed build, by geometric mean.
+Relative to the published SDCC 4.6.0 speed preset, the geometric mean of
+the per-workload byte ratios is 0.7174× for uc80's size preset and 1.6244×
+for its speed preset. The corresponding cycle ratios are 0.8414× and
+0.3482×. The size preset runs pi64 in 164.24 million cycles and the speed
+preset runs it in 14.11 million.
+
+Set `z80.minsize = ["--opt-code-size"]` and
+`z80.speed = ["--opt-code-speed"]` in the `[uc80]` section of the
+benchmark's `compilers.toml`. With the compiler and assembler/linker on
+PATH, run `python3 bench.py -c uc80 -t z80 -p minsize` for size or
+`python3 bench.py -c uc80 -t z80 -p speed` for speed. The harness runs
+the automated language probes with `-p speed`. Set
+`z80.speed = ["--opt-code-size"]` to exercise those probes with the size
+preset.
+
 ## Speed and Size Summary
 
 The numbers below come from the benchmark harness in `bench/` (see [bench_harness.md](bench_harness.md)). The harness builds 112 programs with 9 compilers and runs 105 of them under `z88dk-ticks`. The other 7 programs are big games that the harness only builds, to see if they fit in 64 KB. The full tables, the compiler versions and the list for each program are in [benchmarks_speed.md](benchmarks_speed.md). `bench/report.py` generates that file, so the file is always the source of the numbers.
 
-How the means work: a ratio is uc80 divided by the other compiler. A ratio below 1.00 means that uc80 is smaller or faster. The mean is the geometric mean over the programs that are OK on both compilers. uc80 has one mode only.
+How the means work: a ratio is uc80 divided by the other compiler. A ratio below 1.00 means that uc80 is smaller or faster. The mean is the geometric mean over the programs that are OK on both compilers. This harness uses uc80's default optimization mode.
 
 The size ratio compares with the size mode of the other compiler. The T-state ratio compares with the speed mode.
 

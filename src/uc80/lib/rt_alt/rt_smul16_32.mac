@@ -1,0 +1,34 @@
+; DEHL = (signed short)BC * (signed short)DE. Preserve BC.
+	.Z80
+	.CSEG
+	PUBLIC	__smul16_32
+__smul16_32:
+	EXTRN	__mul16_32,__neg32
+	LD	A,B
+	OR	D
+	JP	P,__mul16_32
+	PUSH	BC
+	LD	A,B
+	XOR	D
+	PUSH	AF
+	BIT	7,B
+	JR	Z,@smul_word_right
+	LD	HL,0
+	OR	A
+	SBC	HL,BC
+	LD	B,H
+	LD	C,L
+@smul_word_right:
+	BIT	7,D
+	JR	Z,@smul_word_product
+	LD	HL,0
+	OR	A
+	SBC	HL,DE
+	EX	DE,HL
+@smul_word_product:
+	CALL	__mul16_32
+	POP	AF
+	POP	BC
+	RET	P
+	JP	__neg32
+	END

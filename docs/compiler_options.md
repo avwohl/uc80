@@ -28,9 +28,48 @@ Default optimizations (all enabled unless disabled):
   result is unused (whole-program mode only; see the Printf Control section)
 - **Embedded runtime**: Runtime functions included as source, DCE removes unused ones
 
+### Optimize for speed
+
+The default build lowers recognized MSB-first software CRC loops to
+compact carry-driven shifts. It folds division of normal floating-point
+literals when the result rounds to a normal binary32 value.
+
+`--opt-code-speed` lets uc80 replace recognized software CRC loops
+with byte-at-a-time lookup tables for CP/M. It supports unsigned
+8-, 16-, and 32-bit MSB-first CRCs. Each distinct CRC width and
+polynomial uses 256 bytes per output byte plus alignment padding.
+The tables require an assembler and linker that support `.ALIGN`
+and the corresponding REL extension.
+The option also uses Z80 `LDIR` for forward byte-copy loops and
+counted byte-array fills. Overlapping copies retain their forward-copy
+behavior. Strided byte stores keep the index and step in registers.
+Multiplication by a literal `2.0` uses a shorter path for normal
+floating-point values. The speed preset also recognizes terminal
+reflected CRC-16 loops and permits more unrolling of short loops,
+including loops bounded by constant arguments in internal functions.
+Whole-program builds with the default embedded runtime use faster
+binary32 arithmetic and widening word products. Binary32 addition and
+subtraction keep normal operands in the Z80 register banks. Multiplication
+and squaring use 2 KB of page-aligned quarter-square lookup tables.
+The arithmetic keeps the runtime's round-to-nearest, ties-to-even behavior.
+
+### Optimize for size
+
+`--opt-code-size` selects compact integer and floating-point routines in a
+whole-program build with the default embedded runtime. It shares repeated
+instruction sequences and return tails, and disables inlining and loop
+rotation. It can reduce execution speed and adds a return address on the
+stack each time an outlined sequence is called. Use either
+`--opt-code-size` or `--opt-code-speed` for a given build.
+
 ### Register calling convention
 
 In whole-program mode, a function that only direct calls reach takes its first two scalar parameters in registers (A or HL, then E or DE). The caller pushes no word for these parameters, and a small function needs no IX frame. `--no-register-cc` passes every argument on the stack. [calling_convention.md](calling_convention.md) lists the rules.
+
+A custom startup file keeps the stack convention for C functions it names.
+Other eligible functions can use registers. Startup files that use
+macros or include additional assembly retain the stack convention for the
+whole program because the compiler cannot see every reference.
 
 In the same mode, up to two scalar locals of a function live in BC or DE instead of memory. One pointer local lives in IY, and a field access through the pointer is `(IY+d)`. `--no-register-locals` keeps every local in memory. [register_locals.md](register_locals.md) lists the rules.
 

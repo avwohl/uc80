@@ -1,0 +1,70 @@
+; Restoring unsigned division, __acc64 / __tmp64. Leave the quotient
+; in __acc64 and the remainder in __rem64. Reuse each dividend bit for
+; a quotient bit after shifting it into the remainder.
+
+	.Z80
+	.CSEG
+	PUBLIC	__div64
+__div64:
+	EXTRN	__acc64,__tmp64,__rem64
+	PUSH	BC
+	PUSH	DE
+	LD	HL,__rem64
+	LD	B,8
+	XOR	A
+@cdiv64_zero:
+	LD	(HL),A
+	INC	HL
+	DJNZ	@cdiv64_zero
+	LD	C,64
+@cdiv64_bit:
+	OR	A
+	LD	HL,__acc64
+	CALL	@cdiv64_shift
+	LD	HL,__rem64
+	CALL	@cdiv64_shift
+
+	LD	HL,__tmp64
+	LD	DE,__rem64
+	LD	B,8
+	OR	A
+@cdiv64_sub:
+	LD	A,(DE)
+	SBC	A,(HL)
+	LD	(DE),A
+	INC	HL
+	INC	DE
+	DJNZ	@cdiv64_sub
+	JR	NC,@cdiv64_one
+
+	; The subtraction borrowed. Restore the old remainder.
+	LD	HL,__tmp64
+	LD	DE,__rem64
+	LD	B,8
+	OR	A
+@cdiv64_add:
+	LD	A,(DE)
+	ADC	A,(HL)
+	LD	(DE),A
+	INC	HL
+	INC	DE
+	DJNZ	@cdiv64_add
+	JR	@cdiv64_next
+@cdiv64_one:
+	LD	HL,__acc64
+	INC	(HL)
+@cdiv64_next:
+	DEC	C
+	JR	NZ,@cdiv64_bit
+	POP	DE
+	POP	BC
+	RET
+
+@cdiv64_shift:
+	LD	B,8
+@cdiv64_shift_byte:
+	RL	(HL)
+	INC	HL
+	DJNZ	@cdiv64_shift_byte
+	RET
+	END

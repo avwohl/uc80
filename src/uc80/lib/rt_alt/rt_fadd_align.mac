@@ -1,0 +1,56 @@
+_fa_shift:
+	LD	H,0
+	LD	(__fa_e),HL
+	CP	31
+	JR	C,@fa_fast_load
+	; None of the 31 mantissa bits can survive. Only the sticky bit remains.
+	LD	HL,1
+	LD	DE,0
+	JR	_fa_s3
+@fa_fast_load:
+	LD	B,A
+	LD	L,(IX+2)
+	LD	H,(IX+3)
+	LD	E,(IX+4)
+	LD	D,(IX+5)
+	LD	C,0
+	CP	8
+	JR	C,@fa_fast_bit
+@fa_fast_byte:
+	LD	A,L
+	OR	C
+	LD	C,A
+	LD	L,H
+	LD	H,E
+	LD	E,D
+	LD	D,0
+	LD	A,B
+	SUB	8
+	LD	B,A
+	JR	Z,@fa_fast_sticky
+	CP	8
+	JR	NC,@fa_fast_byte
+@fa_fast_bit:
+	; Keep the bottom byte in A so its shift uses a one-byte instruction.
+	LD	A,L
+@fa_fast_shift:
+	SRL	D
+	RR	E
+	RR	H
+	RRA
+	JR	NC,@fa_fast_next
+	SET	0,C
+@fa_fast_next:
+	DJNZ	@fa_fast_shift
+	LD	L,A
+@fa_fast_sticky:
+	LD	A,C
+	OR	A
+	JR	Z,_fa_s3
+	SET	0,L
+_fa_s3:
+	LD	(IX+2),L
+	LD	(IX+3),H
+	LD	(IX+4),E
+	LD	(IX+5),D
+	JR	_fa_as2

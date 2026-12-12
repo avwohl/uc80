@@ -351,9 +351,13 @@ class AssemblyDCE:
         """Parse DSEG lines (or the ROM data region) into data blocks."""
         current_data: DataBlock | None = None
         pending_public: set[str] = set()
+        alignment_lines = []
 
         for line in data_lines:
             stripped = line.strip()
+            if re.match(r"\.ALIGN\s", stripped, re.IGNORECASE):
+                alignment_lines.append(line)
+                continue
 
             # Track PUBLIC declarations in DSEG
             match = re.match(r'\s*PUBLIC\s+(.+)', line, re.IGNORECASE)
@@ -379,7 +383,8 @@ class AssemblyDCE:
 
                 # Start new block
                 is_pub = label in pending_public or label in self.public_data_labels
-                block_lines = [line]
+                block_lines = [*alignment_lines, line]
+                alignment_lines.clear()
                 if label in pending_public:
                     block_lines.insert(0, f"\tpublic\t{label}")
                 current_data = DataBlock(

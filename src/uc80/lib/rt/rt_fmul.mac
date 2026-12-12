@@ -297,6 +297,7 @@ __fmul_nc2:
 
 	POP	HL			; HL = word1 (bits 31-16)
 
+__fmul_man_norm:
 	; DEHL now contains bits [47:16] of the 48-bit product
 	; Current: D=bits[47:40], E=bits[39:32], H=bits[31:24], L=bits[23:16]
 	;

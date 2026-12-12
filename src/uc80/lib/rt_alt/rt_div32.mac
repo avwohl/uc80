@@ -1,0 +1,60 @@
+; Restoring unsigned division. DEHL / (__tmp32), remainder in __rem32.
+; Shift one dividend bit at a time into the remainder in DEHL and append
+; one quotient bit to the dividend slot. The shifted remainder fits in 32
+; bits since it never exceeds the prefix of the original dividend.
+	.Z80
+	EXTRN	__tmp32,__div32_dvd,__rem32
+	CSEG
+	PUBLIC	__div32
+__div32:
+	PUSH	BC
+	LD	(__div32_dvd),HL
+	LD	(__div32_dvd+2),DE
+	LD	HL,0
+	LD	DE,0
+	LD	B,32
+@cdiv32_bit:
+	PUSH	HL
+	LD	HL,__div32_dvd
+	SLA	(HL)
+	INC	HL
+	RL	(HL)
+	INC	HL
+	RL	(HL)
+	INC	HL
+	RL	(HL)
+	POP	HL
+	ADC	HL,HL
+	RL	E
+	RL	D
+	PUSH	BC
+	LD	BC,(__tmp32)
+	SBC	HL,BC
+	EX	DE,HL
+	LD	BC,(__tmp32+2)
+	SBC	HL,BC
+	EX	DE,HL
+	JR	NC,@cdiv32_one
+	LD	BC,(__tmp32)
+	ADD	HL,BC
+	EX	DE,HL
+	LD	BC,(__tmp32+2)
+	ADC	HL,BC
+	EX	DE,HL
+	JR	@cdiv32_next
+@cdiv32_one:
+	; The quotient bit is zero after the shift, so increment sets it.
+	PUSH	HL
+	LD	HL,__div32_dvd
+	INC	(HL)
+	POP	HL
+@cdiv32_next:
+	POP	BC
+	DJNZ	@cdiv32_bit
+	LD	(__rem32),HL
+	LD	(__rem32+2),DE
+	LD	HL,(__div32_dvd)
+	LD	DE,(__div32_dvd+2)
+	POP	BC
+	RET
+	END

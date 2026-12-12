@@ -426,7 +426,9 @@ def baseline(paths, size):
     return bytes(m.peek("_out", size))
 
 
-WIDE = {"u64": (U64, 8, 400001), "float": (FLOAT, 4, 40001)}
+# The interval must allow several interrupts before main's faster 64-bit
+# helpers finish, while leaving time for each handler to return.
+WIDE = {"u64": (U64, 8, 150001), "float": (FLOAT, 4, 40001)}
 
 
 @pytest.mark.parametrize("what", sorted(WIDE))

@@ -14,8 +14,12 @@ from pathlib import Path
 from uc_core.frontend import parse as _frontend_parse
 from uc_core.frontend import UnsupportedConstructError
 from uc_core import ast as ast_module
+from uc_core.c23_parser import ParseError
+from . import bitint
 from uc_core.preprocessor import Preprocessor, PreprocessorError, Macro
 from uc_core.type_config import TypeConfig, Z80_CPM
+from uc_core.unicode_identifiers import IdentifierError
+from uplox.lex.scanner import ScanError
 
 from . import lib_dir, lib_file
 from .codegen import (generate, CodeGenerator, CodegenError, BSS_BANNER_PREFIX,
@@ -31,6 +35,7 @@ from . import volatile_fence
 from . import regcc
 from . import sdcc_compat
 from . import semcheck, srcmap
+from . import statement_lowering
 from . import sdas
 from . import isr_check
 from .z80_intrinsics import BARRIER_BEGIN, BARRIER_END
@@ -817,6 +822,8 @@ def _register_outer_map(srcmap, path, source, pp, include_paths,
         return
     neutral = _LINE_DIRECTIVE.sub(r"\1#undef __UC80_NO_LINE__", source)
     pp2 = Preprocessor(include_paths, target_predefines=predefines)
+    pp2.macros.pop("__STDC_NO_VLA__", None)
+    pp2.consume_pragma_operators = True
     for define in defines:
         if '=' in define:
             name, value = define.split('=', 1)
@@ -895,6 +902,15 @@ def main() -> int:
         "-O0", "--no-optimize",
         action="store_true",
         help="Disable peephole optimization"
+    )
+    optimization_goal = parser.add_mutually_exclusive_group()
+    optimization_goal.add_argument(
+        "--opt-code-speed", action="store_true",
+        help="Prefer faster Z80 code and embedded arithmetic routines"
+    )
+    optimization_goal.add_argument(
+        "--opt-code-size", action="store_true",
+        help="Prefer compact Z80 code and embedded arithmetic routines"
     )
     parser.add_argument(
         "-g", "--debug-info",
@@ -1636,6 +1652,7 @@ def main() -> int:
         target_pragmas = []                      # From #pragma uc80 ...
         pragma_units = []                        # unit index of each pragma
 
+        uses_bitint = False
         for input_path in input_paths:
             file_optnone = []
             # Handle .mac assembly files - pass through
@@ -1675,10 +1692,13 @@ def main() -> int:
                     print(f"  Preprocessing...")
 
                 pp_predefines = {**Z80_CPM_PREDEFINES, **type_config.predefined_macros()}
+                pp_predefines["__BITINT_MAXWIDTH__"] = str(bitint.MAX_WIDTH)
                 if rom:
                     del pp_predefines["__CPM__"]
                     pp_predefines["__UC80_ROM__"] = "1"
                 pp = Preprocessor(include_paths, target_predefines=pp_predefines)
+                pp.macros.pop("__STDC_NO_VLA__", None)
+                pp.consume_pragma_operators = True
 
                 # Add command-line defines
                 for define in args.define:
@@ -1734,11 +1754,21 @@ def main() -> int:
             ast = _frontend_parse(
                 source, str(input_path),
                 strict_unsupported=True,
-                unsupported_message=UNSUPPORTED_MESSAGE)
+                unsupported_message=UNSUPPORTED_MESSAGE,
+                **({"allow_c2y": True} if hasattr(ast_module, "CountofType") else {}))
+            if re.search(r"\b(?:true|false)\b", source):
+                semcheck.lower_boolean_constants(ast)
             sdcc_compat.rewrite_sfr(ast, sdcc_found.sfrs, str(input_path))
+            file_bitint = bool(bitint.SPELLING.search(source))
+            uses_bitint |= file_bitint
             sem_errors, sem_warnings = semcheck.check(
                 ast, str(input_path),
-                allow_implicit_functions=args.allow_implicit_functions)
+                allow_implicit_functions=args.allow_implicit_functions,
+                allow_vla=True,
+                lower_named_jumps=bool(statement_lowering.NAMED_JUMP_SPELLING.search(source)),
+                lower_selection_headers=bool(statement_lowering.SELECTION_SPELLING.search(source)),
+                type_config=type_config,
+                static_asserts="static_assert" in source or "_Static_assert" in source or file_bitint)
             for msg in sem_warnings:
                 print(f"uc80: {msg}", file=sys.stderr)
             if sem_errors:
@@ -1817,6 +1847,11 @@ def main() -> int:
         # optnone (docs/optnone.md): the functions that no pass changes.
         optnone_names, optnone_all = _optnone_set(
             args.optnone, target_pragmas, merged_ast)
+        optnone_names.update(function_name(item) for item in merged_ast.items
+                             if getattr(item, "_has_vla", False))
+        if uses_bitint:
+            optnone_names.update(function_name(item) for item in merged_ast.items
+                                 if isinstance(item, ast_module.FunctionDef))
 
         # AST-level expression optimization
         ast_opt = None
@@ -1826,6 +1861,7 @@ def main() -> int:
             ast_opt.dead_test = (not args.no_dead_test
                                  and not args.no_optimize)
             ast_opt.loop_unroll = not args.no_loop_unroll
+            ast_opt.speed_unroll = args.opt_code_speed and not args.no_optimize
             # a ROM program uses an empty counted loop as a delay
             ast_opt.empty_loop_fold = (
                 not args.no_empty_loop_fold
@@ -1852,6 +1888,9 @@ def main() -> int:
         whole_program = not args.no_whole_program
         # Embed runtime by default when whole_program is enabled
         embed_runtime = whole_program and not args.no_embed_runtime
+        optimize_code_size = (args.opt_code_size and not args.no_optimize
+                              and embed_runtime and not args.runtime_lib)
+        enable_inlining = enable_inlining and not optimize_code_size
         # Embed startup code (crt0) by default when whole_program is enabled
         embed_startup = whole_program and not args.no_embed_startup
 
@@ -1891,6 +1930,24 @@ def main() -> int:
             args.entry, target_pragmas, sdcc_found.isrs,
             _ambiguous_functions(asts, [str(p) for p in input_paths
                                         if p.suffix.lower() != ".mac"]))
+        startup_text = None
+        if embed_startup and args.startup_lib:
+            startup_path = Path(args.startup_lib)
+            if startup_path.exists():
+                startup_text = startup_path.read_text()
+        foreign_asm_names = regcc.asm_text_names(mac_files)
+        startup_is_opaque = False
+        if startup_text is not None:
+            # Macro expansion and includes can produce names absent from this file.
+            startup_tokens = regcc.asm_text_names(
+                line.split(";", 1)[0] for line in startup_text.splitlines())
+            foreign_asm_names.update(startup_tokens)
+            startup_is_opaque = bool({"include", ".include", "incsrc", "macro",
+                                      ".macro", "irp", "irpc", "rept", "repeat"}
+                                     & startup_tokens)
+            names, _ = file_scope_names([merged_ast])[0]
+            roots.keep.update(n for n in names
+                              if n != "main" and f"_{n.lower()}" in startup_tokens)
         # A call of a function with an empty body is deleted (docs/family_l.md).
         # An entry point or an interrupt function stays: a direct call of
         # one is an error that the code generator reports.
@@ -1903,7 +1960,7 @@ def main() -> int:
                 | set(roots.regcall or ())
                 | set(optnone_names)
                 | {n[1:] if n.startswith("_") else n
-                   for n in regcc.asm_text_names(mac_files)},
+                   for n in foreign_asm_names},
                 skip=optnone_names)
             if n_empty:
                 if args.verbose:
@@ -1923,15 +1980,15 @@ def main() -> int:
                            isr_funcs=roots.isrs,
                            isr_safe=args.isr_safe,
                            absolute=sdcc_found.absolute,
-                           # Hand-written assembly and extra libraries may
-                           # call a C function with the stack convention.
+                           # Opaque assembly can call any function. For named
+                           # references, the planner protects the callee's ABI.
                            register_cc=not (args.no_register_cc
                                             or args.embed_lib
                                             or args.runtime_lib
-                                            or args.startup_lib),
+                                            or startup_is_opaque),
                            regcall_names=(None if args.no_regcall
                                           else roots.regcall),
-                           foreign_asm_names=regcc.asm_text_names(mac_files),
+                           foreign_asm_names=foreign_asm_names,
                            register_locals=not args.no_register_locals,
                            naked_funcs={n for n, _f, _l in sdcc_found.naked},
                            addr_cse=not args.no_addr_cse,
@@ -1939,6 +1996,7 @@ def main() -> int:
                            dead_store=not args.no_dead_store,
                            blockops=not args.no_blockops)
         gen.optnone = set(optnone_names)
+        gen.uses_bitint = uses_bitint
         gen.optnone_all = optnone_all
         gen.direct_pointers = not args.no_direct_pointers
         gen.enable_discard_comma = not args.no_discard_comma
@@ -1969,7 +2027,8 @@ def main() -> int:
         gen.enable_call_reads = not args.no_call_reads
         gen.enable_char_ranges = not args.no_char_noext
         gen.enable_mul16c_loop = not args.no_mul16c_loop
-        gen.size_helpers = args.size_helpers
+        gen.size_helpers = args.size_helpers or optimize_code_size
+        gen.optimize_code_size = optimize_code_size
         gen.enable_sdivmod_merge = not args.no_sdivmod_merge
         gen.enable_for_entry = not args.no_for_entry
         looprot.HARDEN = not args.no_for_entry
@@ -1989,6 +2048,15 @@ def main() -> int:
         gen.enable_range_byte_cmp = not args.no_range_byte_cmp
         gen.enable_rl_addr_taken = not args.no_rl_addr_taken
         gen.enable_range_div = not args.no_range_div
+        gen.optimize_code_speed = args.opt_code_speed and not args.no_optimize
+        gen.fast_embedded_runtime = (gen.optimize_code_speed and embed_runtime
+                                     and not args.runtime_lib and not rom
+                                     and args.asm_syntax != "sdas")
+        gen.speed_specialization = (gen.optimize_code_speed and enable_const_propagation
+                                    and ast_opt is not None and not args.no_loop_unroll
+                                    and not mac_files and not startup_is_opaque)
+        gen.optimize_compact_crc = not args.no_optimize
+        gen.fold_float_division = not args.no_optimize
         # The start-up code of a whole-program CP/M build skips the shared
         # automatic storage when it clears the BSS (a sdas, ROM or
         # separate build keeps the plain layout).
@@ -2194,7 +2262,8 @@ def main() -> int:
                 startup_path = lib_file(startup_name)
 
             if startup_path.exists():
-                startup_content = startup_path.read_text()
+                startup_content = (startup_text if startup_text is not None
+                                   else startup_path.read_text())
 
                 # Parse and filter startup code
                 startup_lines = []
@@ -2315,7 +2384,9 @@ def main() -> int:
                 runtime_lib = load_runtime_library(
                     shortcuts=not args.no_rt_shortcuts,
                     compact_div16=(gen.compact_div16
-                                   and not args.no_div16_compact))
+                                   and not args.no_div16_compact),
+                    compact_arithmetic=optimize_code_size,
+                    fast_arithmetic=gen.fast_embedded_runtime)
 
             # Get required functions from codegen AND from EXTRN references
             needed = set(gen.ctx.runtime_used)
@@ -2772,6 +2843,7 @@ def main() -> int:
             peep_local.SIGN_ONE = not args.no_sign_one
             peep_local.RET_JMP = not args.no_ret_jump
             peep_local.CP_ZERO = not args.no_cp_zero
+            peep_local.FAST_STACK_COPIES = gen.optimize_code_speed and not args.runtime_lib
             peep_flow.ENABLED = not args.no_flow_opt
             peep_flow.CMP_MEM = not args.no_cmp_mem
             peep_flow.A_MEM = not args.no_a_mem
@@ -2808,12 +2880,16 @@ def main() -> int:
             code = optnone_module.guard(reglocals.drop_dead_copies, code)
         code = optnone_module.guard(iyptr.prune_iy, code)
 
+        if gen.optimize_code_size and not rom and not mac_files and not startup_is_opaque:
+            from . import outline
+            code = outline.shrink(code, _tail_insert_index)
+
         # The volatile markers and fence labels are for the passes above only.
         code = volatile_fence.strip(code)
         if BARRIER_BEGIN in code:
             code = "\n".join(ln for ln in code.split("\n")
                              if ln.strip() not in (BARRIER_BEGIN, BARRIER_END))
-        if not args.no_loop_rotate and not args.no_optimize:
+        if not args.no_loop_rotate and not args.no_optimize and not optimize_code_size:
             code = optnone_module.guard(looprot.rotate, code)
 
         # Drop EXTRNs nothing uses: ul80 links the library module for each
@@ -2946,8 +3022,10 @@ def main() -> int:
                                       1)
             except Exception:
                 pass
-        print(f"uc80: internal error: {msg}", file=sys.stderr)
-        if args.verbose:
+        is_source_error = isinstance(e, (ParseError, ScanError, IdentifierError))
+        kind = "error" if is_source_error else "internal error"
+        print(f"uc80: {kind}: {msg}", file=sys.stderr)
+        if args.verbose and not is_source_error:
             import traceback
             traceback.print_exc()
         return 1
