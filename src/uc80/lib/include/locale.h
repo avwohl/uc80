@@ -42,6 +42,9 @@ struct lconv {
     char n_sep_by_space;     /* 1 if space between currency and negative (default CHAR_MAX) */
     char p_sign_posn;        /* Position of positive sign (default CHAR_MAX) */
     char n_sign_posn;        /* Position of negative sign (default CHAR_MAX) */
+    char int_p_cs_precedes, int_p_sep_by_space;
+    char int_n_cs_precedes, int_n_sep_by_space;
+    char int_p_sign_posn, int_n_sign_posn;
 };
 
 /* Set locale - returns pointer to locale string or NULL on failure

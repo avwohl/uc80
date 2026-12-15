@@ -1,7 +1,7 @@
 /* wchar.h - Wide character support (C95/C99)
  *
  * This implementation provides wide character support for the C locale.
- * Wide characters are 16-bit values (same as unsigned int on Z80).
+ * Wide characters are 16-bit values (signed short on Z80).
  */
 #ifndef _WCHAR_H
 #define _WCHAR_H
@@ -15,7 +15,7 @@
  * the array element size under both --int=16 and --int=32. */
 #ifndef _WCHAR_T_DEFINED
 #define _WCHAR_T_DEFINED
-typedef unsigned short wchar_t;
+typedef __WCHAR_TYPE__ wchar_t;
 #endif
 
 /* wint_t - type that can hold any wchar_t value plus WEOF */
@@ -35,10 +35,10 @@ struct tm;
 
 /* Limits */
 #ifndef WCHAR_MIN
-#define WCHAR_MIN 0
+#define WCHAR_MIN (-__SHRT_MAX__ - 1)
 #endif
 #ifndef WCHAR_MAX
-#define WCHAR_MAX 65535U
+#define WCHAR_MAX __SHRT_MAX__
 #endif
 
 /* Formatted wide string I/O functions */

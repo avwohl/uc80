@@ -4,6 +4,21 @@ All notable changes to uc80 are recorded here. Versions follow
 `major.minor.patch`: the minor number is raised when a release changes the
 observable behaviour of a program uc80 compiles.
 
+## 0.10.0 — 2026-12-15
+
+- Build [CP/M disk overlays and banked Neo Geo ROMs](docs/images.md)
+  with `uc80-images`. Add an executable Empire overlay example.
+- Add [CP/M directory search and clock support](docs/cpm_library.md),
+  C-locale collation, calendar conversions, integer constant macros,
+  `nullptr_t` and C23 bit operations for the standard unsigned types.
+  Correct the signed wide-character limits and software signal handling.
+- Support [SDCC stack calls](docs/rom_interop.md#sdcc-stack-calls)
+  for separately compiled functions with compatible signatures.
+- Fix nested aggregate initializers, reversed indexing, loop variable
+  shadowing, generic selection and duplicate comparison labels. Reject
+  unsupported 128-bit integer spellings.
+- Add [independent test imports and comparisons](docs/compiler_survey.md).
+
 ## 0.9.1 — 2026-12-12
 
 - Clarify which assembler and linker tools are installed with uc80.

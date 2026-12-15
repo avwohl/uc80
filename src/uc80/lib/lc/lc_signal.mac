@@ -16,15 +16,6 @@ PRTSTR	EQU	9
 
 ; Signal handler table - 7 entries (signals 0-6), each a 2-byte function pointer
 ; Initialized to SIG_DFL (0) = default handling
-_sig_handlers:
-	DW	0		; Signal 0 (unused)
-	DW	0		; SIGABRT (1)
-	DW	0		; SIGFPE (2)
-	DW	0		; SIGILL (3)
-	DW	0		; SIGINT (4)
-	DW	0		; SIGSEGV (5)
-	DW	0		; SIGTERM (6)
-
 ; sig_handler_t signal(int sig, sig_handler_t handler)
 ; Sets signal handler, returns previous handler
 ; Returns SIG_ERR (-1) for invalid signal numbers
@@ -37,8 +28,8 @@ _signal:
 	LD	L,(IX+4)
 	LD	H,(IX+5)
 	; Validate signal (must be 1-6)
-	LD	A,L
-	OR	H		; H must be 0
+	LD	A,H
+	OR	A		; H must be 0
 	JR	NZ,_sig_err
 	LD	A,L
 	OR	A
@@ -84,8 +75,8 @@ _raise:
 	LD	L,(IX+4)
 	LD	H,(IX+5)
 	; Validate signal (must be 1-6)
-	LD	A,L
-	OR	H
+	LD	A,H
+	OR	A
 	JR	NZ,_raise_err
 	LD	A,L
 	OR	A
@@ -191,11 +182,7 @@ _raise_err:
 	RET
 
 ; ============================================================
-; Math functions - IEEE 754 single precision implementations
-; Using Taylor series, Newton-Raphson, and polynomial approximations
-
-
 	COMMON	/lc_signal/
-_signal_table:	DS	14
+_sig_handlers:	DS	14
 
 	END

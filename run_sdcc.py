@@ -48,7 +48,12 @@ def parse_template(c_file: Path):
     function_list: [funcname1, funcname2, ...]
     lines: all lines of the file
     """
-    lines = c_file.read_text().splitlines(keepends=True)
+    try:
+        text = c_file.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        # The suite also has Latin-1 source files.
+        text = c_file.read_text(encoding="latin-1")
+    lines = text.splitlines(keepends=True)
     replacements = {}
     functions = []
     in_header = True
@@ -64,7 +69,8 @@ def parse_template(c_file: Path):
                 # Could be "key: val1, val2, val3" or a false positive
                 # Only match within the /** ... */ comment block
                 m = re.match(r'^[\s*]*(\w+)\s*:\s*(.*)', stripped)
-                if m:
+                # Descriptions like "Z80: .../..." are not template keys.
+                if m and '{' + m.group(1) + '}' in text:
                     key = m.group(1).strip()
                     raw_values = m.group(2).strip()
                     values = [v.strip() for v in raw_values.split(',')]
@@ -118,7 +124,7 @@ def generate_instances(c_file: Path, out_dir: Path):
         return []
 
     base_text = ''.join(lines)
-    basename = c_file.stem
+    basename = c_file.name.removesuffix(".in").removesuffix(".c")
     instances = []
 
     if not replacements:
@@ -138,7 +144,7 @@ def generate_instances(c_file: Path, out_dir: Path):
             parts = []
             for k, v in zip(keys, combo):
                 vname = v.strip() if v.strip() else 'none'
-                vname = re.sub(r'\s+', '_', vname)
+                vname = re.sub(r'[/\s]+', '_', vname)
                 # Remove SDCC-specific prefixes for cleaner names
                 vname = vname.replace('__', '')
                 parts.append(f"{k}_{vname}")
@@ -417,6 +423,8 @@ def run_test(test_c: Path, test_name: str, work_dir: Path,
 def main():
     parser = argparse.ArgumentParser(description="Run SDCC regression tests for uc80")
     parser.add_argument("tests", nargs="*", help="Specific test names (e.g., abs addsub)")
+    parser.add_argument("--tests-dir", type=Path, default=TESTS_DIR,
+                        help="SDCC support/regression/tests directory")
     parser.add_argument("-v", "--verbose", action="store_true")
     parser.add_argument("-n", "--limit", type=int, help="Max number of test files to process")
     parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT, help="Per-test timeout")
@@ -430,13 +438,17 @@ def main():
     if args.tests:
         test_files = []
         for name in args.tests:
-            f = TESTS_DIR / f"{name}.c"
-            if f.exists():
-                test_files.append(f)
-            else:
-                print(f"Warning: test {name} not found at {f}")
+            # Both variants exist for bug-3745 and exercise different cases.
+            files = [args.tests_dir / f"{name}{ext}" for ext in (".c", ".c.in")]
+            found = [f for f in files if f.is_file()]
+            if not found:
+                parser.error(f"test {name} not found in {args.tests_dir}")
+            test_files.extend(found)
     else:
-        test_files = sorted(TESTS_DIR.glob("*.c"))
+        test_files = sorted([*args.tests_dir.glob("*.c"), *args.tests_dir.glob("*.c.in")])
+
+    if not test_files:
+        parser.error(f"no SDCC tests found in {args.tests_dir}")
 
     if args.limit:
         test_files = test_files[:args.limit]
@@ -452,6 +464,7 @@ def main():
         instances = generate_instances(test_file, WORK_DIR)
 
         if not instances:
+            results["skip"] += 1
             if not args.summary_only:
                 print(f"  {test_file.stem}: SKIP (no test functions found)")
             continue
@@ -483,7 +496,8 @@ def main():
     print(f"Skip:    {results['skip']}")
     print(f"Timeout: {results['timeout']}")
     print(f"Crash:   {results['crash']}")
+    return int(not total or results["pass"] != total)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

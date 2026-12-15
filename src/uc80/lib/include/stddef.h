@@ -37,6 +37,7 @@ typedef short ptrdiff_t;
 
 /* Maximum alignment type (on Z80, alignment is always 1) */
 typedef long double max_align_t;
+typedef typeof(nullptr) nullptr_t;
 
 /* wchar_t — same width as ``__WCHAR_TYPE__``; on uc80 that's
  * ``short int`` (2 bytes). Defined in stddef.h per C99 7.17p2.

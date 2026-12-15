@@ -87,6 +87,15 @@ to the console. The SDCC library has no `FILE`.
 - Larn, TSCP and the Scott Adams data: the project rules do not allow
   them.
 
+## Empire follow-up
+
+The December 15 port sequences random draws in source order and uses
+`float` storage for the host and Z80. The original port could use the
+same random values in opposite orders. The regenerated host transcript
+differs by one cent on one line. The size build and both
+[CP/M overlay builds](images.md#empire) reproduce all 4,794 lines.
+The speed preset's single image still exceeds the CP/M application area.
+
 ## Results (size mode, first run)
 
 The numbers are in `bench/results/results.csv`. For sdcc, sdcc-4.4 and

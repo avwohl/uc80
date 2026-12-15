@@ -5,6 +5,7 @@ Compiles C source to Z80 assembly compatible with um80 assembler.
 """
 
 import argparse
+from itertools import count
 import os
 import re
 import sys
@@ -247,16 +248,18 @@ class _Peephole:
 
     def __init__(self, inner):
         self.inner = inner
+        # All passes and regions separated by inline asm share one namespace.
+        self.labels = count(1)
 
     @property
     def stats(self):
         return self.inner.stats
 
     def optimize(self, code: str) -> str:
-        text = peep_local.optimize(self.inner.optimize(code))
+        text = peep_local.optimize(self.inner.optimize(code), self.labels)
         flowed = peep_flow.optimize(text)
         if flowed is not text:
-            text = peep_local.optimize(flowed)
+            text = peep_local.optimize(flowed, self.labels)
         return text
 
 
@@ -1886,6 +1889,12 @@ def main() -> int:
         enable_inlining = not args.no_inlining
         enable_const_propagation = not args.no_const_propagation
         whole_program = not args.no_whole_program
+        if sdcc_found.stack_calls:
+            if whole_program or type_config != Z80_CPM:
+                parser.error("__sdcccall(0) needs --no-whole-program and the default Z80 types")
+            # A foreign callback can run while any C caller is active.
+            enable_shared_storage = False
+            args.no_register_cc = True
         # Embed runtime by default when whole_program is enabled
         embed_runtime = whole_program and not args.no_embed_runtime
         optimize_code_size = (args.opt_code_size and not args.no_optimize
@@ -1930,6 +1939,8 @@ def main() -> int:
             args.entry, target_pragmas, sdcc_found.isrs,
             _ambiguous_functions(asts, [str(p) for p in input_paths
                                         if p.suffix.lower() != ".mac"]))
+        if sdcc_found.stack_calls.intersection(roots.regcall or ()):
+            parser.error("__sdcccall(0) conflicts with #pragma uc80 regcall")
         startup_text = None
         if embed_startup and args.startup_lib:
             startup_path = Path(args.startup_lib)

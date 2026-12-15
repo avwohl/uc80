@@ -8,7 +8,7 @@ backend-path = ["."]
 
 [project]
 name = "uc80"
-version = "0.9.1"
+version = "0.10.0"
 description = "ANSI C compiler targeting Z80/CP/M"
 readme = "README.md"
 license = "GPL-3.0-or-later"
@@ -49,6 +49,7 @@ Issues = "https://github.com/avwohl/uc80/issues"
 
 [project.scripts]
 uc80 = "uc80.main:main"
+uc80-images = "uc80.images:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -16,6 +16,7 @@ A prepass on the preprocessed text (before the parser) rewrites:
                                               statement or file level
     void f(void) __naked { __asm ... }        naked function: no frame code,
     [[uc80::naked]] void f(void) { ... }      the body is assembly only
+    int f(int) __sdcccall(0);                common Z80 stack ABI subset
 
 and records the result.  The text is changed in place, and every newline
 stays, so the line numbers of later messages stay right.  Every other
@@ -54,6 +55,7 @@ class Found:
     # the same names with the file; resolve_found_names maps them to labels
     noreturn_at: list = field(default_factory=list)
     noreturn_labels: set = field(default_factory=set)
+    stack_calls: set = field(default_factory=set)
 
 
 _TOKEN = re.compile(
@@ -73,8 +75,7 @@ _LEFTOVER = {
                   "or in front of '__interrupt'",
     "__banked": "'__banked' is supported only in '__sfr __banked "
                 "__at(port) NAME;'",
-    "__sdcccall": "'__sdcccall' is not supported: uc80 has its own "
-                  "calling convention",
+    "__sdcccall": "expected __sdcccall(0) after a function prototype",
     "__preserves_regs": "'__preserves_regs' is not supported",
     "__using": "'__using' is not supported (the Z80 has one bank of "
                "registers in C code)",
@@ -536,6 +537,41 @@ def _noreturn_pass(source: str, found: Found, filename: str = "") -> None:
         k += 1
 
 
+def _stack_signature(words):
+    """Return the function name for the intersection of the two stack ABIs.
+
+    Reject unverified types, especially byte arguments (packed by SDCC,
+    word slots in uc80), hidden result addresses and variadic calls.
+    """
+    if len(words) < 5 or words[-1] != ")" or words.count("(") != 1:
+        return None
+    opening = words.index("(")
+    if opening < 2:
+        return None
+    name = words[opening - 1]
+    result = words[:opening - 1]
+    if result[0] == "extern":
+        result = result[1:]
+    params = " ".join(words[opening + 1:-1]).split(",")
+
+    def compatible(tokens, parameter):
+        tokens = [t for t in tokens if t not in ("const", "volatile", "restrict")]
+        if parameter and len(tokens) > 1 and tokens[-1].isidentifier() and tokens[-1] not in _C_WORDS:
+            tokens.pop()
+        if not tokens:
+            return False
+        if tokens[-1] == "*":
+            return all(t.isidentifier() or t == "*" for t in tokens)
+        return (all(t in ("signed", "unsigned", "short", "int", "long") for t in tokens)
+                and tokens.count("long") <= 1)
+
+    if not name.isidentifier() or (result != ["void"] and not compatible(result, False)):
+        return None
+    if params != ["void"] and not all(compatible(p.split(), True) for p in params):
+        return None
+    return name
+
+
 def prepass(source: str, filename: str, found: Found) -> str:
     """Rewrite ``source`` and add what it declares to ``found``."""
     _noreturn_pass(source, found, filename)
@@ -545,7 +581,7 @@ def prepass(source: str, filename: str, found: Found) -> str:
     source = _naked_pass(source, filename, found)
     if not re.search(r"__interrupt|__critical|__sfr|__at\b|uc80::at|"
                      r"__naked|__banked|__sdcccall|__preserves_regs|"
-                     r"__using", source):
+                     r"__using|__u?int128", source):
         return source
     toks = []          # (kind, text, start, end)
     for m in _TOKEN.finditer(source):
@@ -573,6 +609,22 @@ def prepass(source: str, filename: str, found: Found) -> str:
         kind, tx, st, en = toks[sig[k]]
         if k in consumed:
             k += 1
+            continue
+        if tx in ("__int128", "__int128_t", "__uint128_t"):
+            raise SdccCompatError(filename, line_of(st),
+                                  f"unsupported 128-bit integer type '{tx}'")
+        if tx == "__sdcccall":
+            name = None
+            if (depth == 0 and k + 4 < n and text(k + 4) in (";", "{")
+                    and [text(i) for i in range(k + 1, k + 4)] == ["(", "0", ")"]):
+                name = _stack_signature([text(i) for i in range(decl_start, k)])
+            if name is None:
+                raise SdccCompatError(filename, line_of(st),
+                                      "only __sdcccall(0) on a file-scope function with "
+                                      "explicit word, long or pointer arguments is supported")
+            found.stack_calls.add(name)
+            blank(st, toks[sig[k + 3]][3])
+            k += 4
             continue
         if tx == "{":
             depth += 1

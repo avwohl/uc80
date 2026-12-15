@@ -4,6 +4,10 @@ Back to the [README](../README.md). The tables are in [benchmarks_speed.md](benc
 
 ## Z80 Bench
 
+The [compiler survey](compiler_survey.md) compares the December 14 run
+with independent compiler tests and scripted CP/M applications. It also
+covers disk overlays and banked calls.
+
 These measurements use uc80 0.9.0 and um80 0.4.4 from PyPI with the same
 workload sources, emulator revision, and size accounting as the
 December 11, 2026 run. uc80 passed all 17 Z80 workloads with the default
@@ -99,6 +103,38 @@ The harness uses the `speed` flags for the C probes. To check the probes
 with the size preset, set `z80.speed = ["--opt-code-size"]` and run with
 `-p speed -b cstd`.
 
+### C support checks
+
+The [December 14 run](https://zlfn.github.io/z80-bench/data/runs/2026-12-14.json)
+records **85/85** automated probes for uc80 0.9.1. The site also shows
+19 features marked with an asterisk. Those results come from
+[`cstd/manual.toml`](https://github.com/zlfn/z80-bench/blob/ca6f364/cstd/manual.toml)
+and carry their own compiler version and date. At revision `ca6f364`
+they still described uc80 0.7.0 from October.
+
+Rechecking the same 19 features with uc80 0.9.1 from PyPI gave **19/19**.
+All 16 valid inputs compiled cleanly and all 25 invalid inputs produced
+the expected diagnostics. For the hosted C99 check, `main` calls `value`
+and then loads zero into HL before returning. The combined **104/104**
+covers the features Z80 Bench checks. It excludes the 37 entries marked
+as unchecked.
+
+To repeat both sets of checks, run these commands from the uc80 checkout
+with Python 3.11 or later. Use an unmodified Z80 Bench checkout at
+`ca6f364` to reproduce the published compiler flags.
+
+```bash
+bench=/path/to/z80-bench
+python3 -m venv .venv
+.venv/bin/python -m pip install uc80==0.9.1 uc_core==0.5.0 um80==0.4.4 upeepz80==0.2.8
+.venv/bin/python "$bench/bench.py" --bin "uc80=$PWD/.venv/bin" -c uc80 -t z80 -p speed -b cstd
+.venv/bin/python bench/z80_bench_manual.py "$bench"
+```
+
+The last command compiles each manual source and its `-DCASE=n`
+variants, checks the diagnostics, and inspects the assembly for `main`.
+It reads the benchmark's speed flags and leaves the published marks alone.
+
 ## Speed and Size Summary
 
 The numbers below come from the benchmark harness in `bench/` (see [bench_harness.md](bench_harness.md)). The harness builds 112 programs with 9 compilers and runs 105 of them under `z88dk-ticks`. The other 7 programs are big games that the harness only builds, to see if they fit in 64 KB. The full tables, the compiler versions and the list for each program are in [benchmarks_speed.md](benchmarks_speed.md). `bench/report.py` generates that file, so the file is always the source of the numbers.
@@ -140,7 +176,7 @@ What the data supports:
 
   On the games the uc80 programs are 21 percent smaller than SDCC 4.6.0 and 26 percent smaller than llvm-z80. The mean T-state ratio of 1.00 hides two groups. Most stdio games that use `printf` and `scanf` are faster on uc80 (for example `fuzix-startrek` 40 M against 68 M T-states), because the library is faster. The curses games are 30 to 48 percent slower on uc80 than on SDCC 4.6.0 (`robots`, `worm`, `canfield`, `invaders` and `mille`). `snake` is 9 percent slower. [bench_games_stdio.md](bench_games_stdio.md) and [bench_games_curses.md](bench_games_curses.md) describe these games.
 - **Big games (size only).** `monop` and `mojozork` fit in 64 KB with every compiler that links them (uc80: 41,371 and 39,772 bytes, SDCC 4.6.0: 42,636 and 34,063). `trek` and `adventure` do not fit with any compiler. `battlestar` (120 KB of room data) does not fit with any compiler that links it. Rogue 3.6 builds its objects only with uc80 and llvm-z80. For `battlestar` and Rogue 3.6 the whole-program uc80 link stops at the time limit (BUILD-TIMEOUT). [bench_big_games.md](bench_big_games.md) has the details. The register-convention tree is not smaller on every game: `mojozork` grows from 38,447 to 39,772 bytes (image plus BSS, +1,325) against `c2fcd87` run again with the same harness, and the `monop` image grows by 325 bytes while its BSS falls by 535 (41,581 to 41,371 in all). The cause is the call graph fix: a function that a call through a pointer can reach now keeps its locals on the stack and not in the shared `??AUTO` area, and these two games call through tables of function pointers. The fix is a correctness fix (see CHANGELOG).
-- **Programs that fail on uc80** (1 of 105 that run): `empire-trefonas` prints wrong output. The image is 63,360 bytes, close to the 64 KB limit. All other compilers fail to build this program. Earlier versions of this page named four more failures (`embench-tarfind`, `whetstone`, `whetstone+static` and `coremark-unofficial`). Code generator fixes in the "Unreleased" part of the [CHANGELOG](../CHANGELOG.md) fix these four programs.
+- **Historical failure in this run** (1 of 105 that run). `empire-trefonas` produced wrong output with a 63,360-byte image. The [updated port](bench_games_stdio.md#empire-follow-up) passes with the size preset and with [disk overlays](images.md#empire). Earlier versions of this page named four more failures (`embench-tarfind`, `whetstone`, `whetstone+static` and `coremark-unofficial`). Code generator fixes in the "Unreleased" part of the [CHANGELOG](../CHANGELOG.md) fix these four programs.
 - All numbers are for one version of each compiler on one machine. They are T-states of the Z80 program, not host time, so they do not change from run to run.
 
 How the size changed since the first run (commit 24fdef8, 61 programs that are OK on uc80 and SDCC 4.6.0 in both runs). The "Now" column is recomputed on the integrated tree (same method as the first run: image bytes minus the empty program, T-state region counts, SDCC 4.6.0 size mode). The size-mode means on the 109 programs are in the summary table at the top of this page.

@@ -99,4 +99,6 @@ _lconv_data:
 	DB	127		; p_sign_posn
 	DB	127		; n_sign_posn
 
+	DB	127,127,127,127,127,127	; international fields
+
 	END

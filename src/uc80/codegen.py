@@ -9301,11 +9301,9 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
 
             # Initialize if there's an initializer
             if decl.init:
+                decl.init = self._scalar_initializer(decl.var_type, decl.init)
                 if bitint.width(decl.var_type):
-                    item = decl.init
-                    while isinstance(item, ast.InitializerList):
-                        item = item.values[0] if item.values else make_int_lit(0)
-                    decl.init = ast.Cast(target_type=decl.var_type, expr=item, pos=item.pos)
+                    decl.init = ast.Cast(target_type=decl.var_type, expr=decl.init, pos=decl.init.pos)
                 # Unwrap compound literal if needed
                 init = decl.init
                 init_type = _to_legacy(decl.var_type)
@@ -9640,6 +9638,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                 self._gen_store_member_value(sym, elem_type, offset, val)
                 continue
 
+            val = self._scalar_initializer(elem_type, val)
             # Convert int literal to float if target is float
             if is_float and isinstance(val, ast.IntLiteral):
                 val = _make_synthetic_float_literal(_int_to_f32(int_value(val)))
@@ -10254,8 +10253,8 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                                 values: list, base_offset: int) -> int:
         """Generate code to store struct initializer values. Returns number of values consumed."""
         if self._has_member_designators(values):
-            members = self._get_struct_members(struct_type)
-            return self._gen_struct_init_designated(sym, struct_type, members, values, base_offset)
+            self._gen_designated_local_init(sym, struct_type, values, base_offset)
+            return len(values)
 
         members = self._get_positional_members(struct_type)
         if not members:
@@ -10391,121 +10390,105 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
 
         return value_index
 
-    def _gen_struct_init_designated(self, sym: 'Symbol', struct_type: lt.StructType,
-                                     members: list, values: list, base_offset: int) -> int:
-        """Handle local struct init with member designators (e.g., .a.j = 5).
+    def _init_subobjects(self, aggregate, offset, path, first=None):
+        """Yield the selected subobject and its siblings in declaration order."""
+        if isinstance(aggregate, lt.ArrayType):
+            elem = aggregate.base_type
+            size = self._type_size(elem)
+            count = (aggregate.size if isinstance(aggregate.size, int)
+                     else self._const_array_len(aggregate.size))
+            if first is None:
+                first = 0
+            elif not isinstance(first, int):
+                first = self._eval_const_expr(first)
+            if isinstance(first, int) and first >= 0 and count is not None:
+                for i in range(first, count):
+                    yield elem, offset + i * size, None, (*path, i)
+        elif isinstance(aggregate, lt.StructType):
+            members = (self._designated_members(aggregate) if first is not None
+                       else self._get_positional_members(aggregate))
+            tag = aggregate.name or f"__anon_{id(aggregate)}"
+            for name, typ, delta in members:
+                if first is not None and name != first:
+                    continue
+                first = None
+                yield typ, offset + delta, self.ctx.bitfield_info.get((tag, name)), (*path, name)
+                if aggregate.is_union:
+                    return
 
-        Zero-initializes the entire struct first, then applies designated values.
+    def _designated_values(self, aggregate, values, base_offset):
+        """Resolve each designator chain relative to the enclosing braces.
+
+        Keep the remaining siblings at each level. After .p[1].x, an
+        undesignated value goes to .p[1].y, then to the next array element.
+        Local stores use the offsets. Static images use the resolved paths
+        to group nested initializers under their containing array element.
         """
-        # Zero-initialize the entire struct first
-        struct_size = self._type_size(struct_type)
-        self._gen_zero_init_region(sym, base_offset, struct_size)
+        levels = [self._init_subobjects(aggregate, base_offset, ())]
 
-        # Build member -> value mapping, handling nested designators
-        member_vals = {}  # member_name -> value or list of (nested_designators, value)
-        next_member_idx = 0
-        active_nested_member = None  # Track current member for continuation
-        active_nested_pos = 0  # next sequential index within the nested member
-        active_nested_size = 0  # capacity of the nested member (array size)
+        def advance(value):
+            while levels:
+                item = next(levels[-1], None)
+                if item is not None:
+                    return item
+                levels.pop()
+            raise CodegenError("too many initializers for aggregate", value)
+
+        def resolve(typ, offset, bf, path, value):
+            # With elided braces a scalar starts at the first subobject.
+            while isinstance(typ, (lt.ArrayType, lt.StructType)) and not isinstance(
+                    value, ast.InitializerList):
+                if isinstance(typ, lt.ArrayType) and self._is_char_array(typ):
+                    pieces = value if isinstance(value, list) else [value]
+                    if pieces and all(isinstance(p, ast.StringLiteral) for p in pieces):
+                        break
+                if isinstance(typ, lt.StructType) and is_struct_type(self._get_expr_type(value)):
+                    break
+                levels.append(self._init_subobjects(typ, offset, path))
+                typ, offset, bf, path = advance(value)
+            return typ, offset, bf, path, value
+
+        def designate(typ, offset, prefix, path, value):
+            first, *rest = path
+            # _normalize_designators turns [lo ... hi] into a pair.
+            if isinstance(first, tuple):
+                lo, hi = first
+                if not isinstance(lo, int) or not isinstance(hi, int) or lo > hi:
+                    raise CodegenError("invalid initializer range", value)
+                for i in range(lo, hi + 1):
+                    depth = len(levels)
+                    yield from designate(typ, offset, prefix, [i, *rest], value)
+                    if i != hi:
+                        del levels[depth:]
+                return
+            siblings = self._init_subobjects(typ, offset, prefix, first)
+            item = next(siblings, None)
+            if item is None:
+                raise CodegenError("invalid initializer designator", value)
+            levels.append(siblings)
+            if rest:
+                yield from designate(item[0], item[1], item[3], rest, value)
+            else:
+                yield resolve(*item, value)
 
         for val in values:
-            if isinstance(val, ast.DesignatedInit) and val.designators and isinstance(val.designators[0], str):
-                desig_name = val.designators[0]
-                if len(val.designators) > 1:
-                    # Nested designator like .a[1] = 5 or .a.j = 5
-                    if desig_name not in member_vals or not isinstance(member_vals[desig_name], list):
-                        member_vals[desig_name] = []
-                    member_vals[desig_name].append((val.designators[1:], val.value))
-                    active_nested_member = desig_name
-                    # Track position for continuation
-                    active_nested_size = 0
-                    active_nested_pos = 0
-                    for mname, mtype, moff in members:
-                        if mname == desig_name and isinstance(mtype, lt.ArrayType) and mtype.size is not None:
-                            sz = mtype.size
-                            active_nested_size = int_value(sz) if isinstance(sz, ast.IntLiteral) else (sz if isinstance(sz, int) else 0)
-                            last_desig = val.designators[-1]
-                            if isinstance(last_desig, int):
-                                active_nested_pos = last_desig + 1
-                            elif isinstance(last_desig, ast.IntLiteral):
-                                active_nested_pos = int_value(last_desig) + 1
-                            elif hasattr(last_desig, 'value') and isinstance(last_desig.value, int):
-                                active_nested_pos = last_desig.value + 1
-                            break
-                else:
-                    member_vals[desig_name] = val.value
-                    active_nested_member = None
-                # Update next member index
-                for idx, (mname, mtype, moff) in enumerate(members):
-                    if mname == desig_name:
-                        next_member_idx = idx + 1
-                        break
+            if isinstance(val, ast.DesignatedInit):
+                levels.clear()
+                yield from designate(aggregate, base_offset, (), val.designators, val.value)
             else:
-                actual_val = val.value if isinstance(val, ast.DesignatedInit) else val
-                if active_nested_member is not None:
-                    # Check if we've exceeded the nested member's capacity
-                    if active_nested_size > 0 and active_nested_pos >= active_nested_size:
-                        active_nested_member = None
-                    else:
-                        # Continuation after nested designator - add to same member
-                        # Use None designators to indicate "next sequential element"
-                        member_vals[active_nested_member].append((None, actual_val))
-                        active_nested_pos += 1
-                        continue
-                if active_nested_member is None:
-                    # Non-designated value
-                    if next_member_idx < len(members):
-                        mname = members[next_member_idx][0]
-                        if mname:
-                            member_vals[mname] = actual_val
-                        next_member_idx += 1
+                yield resolve(*advance(val), val)
 
-        # Apply designated values
-        for member_name, member_type, member_offset in members:
-            if member_name not in member_vals:
-                continue  # Already zeroed
-            val = member_vals[member_name]
-            if isinstance(val, list):
-                # Nested designators - list of (designators, value)
-                if isinstance(member_type, lt.ArrayType):
-                    # Build index -> value map for array
-                    elem_type = member_type.base_type
-                    elem_size = self._type_size(elem_type)
-                    next_idx = 0
-                    for sub_desigs, sub_val in val:
-                        if sub_desigs is None:
-                            # Continuation value at next_idx
-                            offset = base_offset + member_offset + next_idx * elem_size
-                            self._gen_store_member_value(sym, elem_type, offset, sub_val)
-                            next_idx += 1
-                        elif len(sub_desigs) == 1 and not isinstance(sub_desigs[0], str):
-                            # Array index designator like [1].  ``_normalize_designators``
-                            # has already reduced most of these to a raw int, which
-                            # ``_eval_const_expr`` (an AST walker) cannot evaluate.
-                            sub_desig = sub_desigs[0]
-                            if isinstance(sub_desig, int):
-                                idx_val = sub_desig
-                            else:
-                                idx_val = self._eval_const_expr(sub_desig)
-                            if idx_val is not None:
-                                offset = base_offset + member_offset + idx_val * elem_size
-                                self._gen_store_member_value(sym, elem_type, offset, sub_val)
-                                next_idx = idx_val + 1
-                elif isinstance(member_type, lt.StructType) and member_type.name and member_type.name in self.ctx.structs:
-                    sub_members = self.ctx.structs[member_type.name]
-                    for sub_desigs, sub_val in val:
-                        if sub_desigs is not None and len(sub_desigs) == 1 and isinstance(sub_desigs[0], str):
-                            # Simple sub-member designator like .j
-                            for smname, smtype, smoffset in sub_members:
-                                if smname == sub_desigs[0]:
-                                    self._gen_store_member_value(sym, smtype,
-                                        base_offset + member_offset + smoffset, sub_val)
-                                    break
-                        # Could handle deeper nesting here if needed
+    def _gen_designated_local_init(self, sym, aggregate, values, base_offset):
+        # Only clear the enclosing object once. Setting a second field of
+        # the same element must preserve the fields already initialized.
+        self._gen_zero_init_region(sym, base_offset, self._type_size(aggregate))
+        for typ, offset, bf, _, value in self._designated_values(aggregate, values, base_offset):
+            if bf is not None:
+                self._gen_bitfield_init_store(sym, offset, bf, value)
+            elif isinstance(typ, lt.ArrayType) and not isinstance(value, ast.InitializerList):
+                self._gen_string_init(sym, typ, value, offset)
             else:
-                self._gen_store_member_value(sym, member_type, base_offset + member_offset, val)
-
-        return len(values)
+                self._gen_store_member_value(sym, typ, offset, value)
 
     def _gen_zero_init_region(self, sym: 'Symbol', offset: int, size: int) -> None:
         """Zero-initialize a region of memory for a local variable."""
@@ -10783,18 +10766,9 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         first. Otherwise the raw source-form (including quotes/escapes)
         was iterated char-by-char into the array.
         """
-        if hasattr(string_lit.value, "text"):
-            string_val = _decode_string_literal(string_lit.value.text) + '\0'
-        else:
-            string_val = string_lit.value + '\0'  # Include null terminator
-        array_size = 1
-        if array_type.size:
-            if isinstance(array_type.size, ast.IntLiteral):
-                array_size = int_value(array_type.size)
-            else:
-                sz = self._eval_const_expr(array_type.size)
-                if sz is not None:
-                    array_size = sz
+        pieces = string_lit if isinstance(string_lit, list) else [string_lit]
+        string_val = "".join(self._string_piece_text(p) for p in pieces) + '\0'
+        array_size = self._type_size(array_type)
 
         for i, ch in enumerate(string_val):
             if i >= array_size:
@@ -10889,9 +10863,19 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             self.ctx.emit_instr("add", "HL,DE")
         self._call_runtime("__store64")
 
+    @staticmethod
+    def _scalar_initializer(typ, value):
+        # Braces around a scalar do not make it an aggregate. Unwrap
+        # before conversion so a braced call still runs exactly once.
+        if isinstance(typ, (lt.BasicType, lt.PointerType, lt.EnumType)):
+            while isinstance(value, ast.InitializerList):
+                value = value.values[0] if value.values else make_int_lit(0)
+        return value
+
     def _gen_store_member_value(self, sym: 'Symbol', member_type: lt.TypeNode,
                                  offset: int, val: ast.Expression) -> None:
         """Store a value at a struct member's location."""
+        val = self._scalar_initializer(member_type, val)
         is_long = self._is_long_type(member_type)
         is_float = self._is_float_type(member_type)
         is_32bit = is_long or is_float
@@ -11114,18 +11098,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             for v in values
         )
         if has_index_designators:
-            # Zero-initialize the entire array first (undesignated elements must be zero per C99)
-            array_size = 1
-            if array_type.size:
-                if isinstance(array_type.size, ast.IntLiteral):
-                    array_size = int_value(array_type.size)
-                else:
-                    sz = self._eval_const_expr(array_type.size)
-                    if sz is not None:
-                        array_size = sz
-            total_size = array_size * elem_size
-            self._gen_zero_init_region(sym, base_offset, total_size)
-            self._gen_designated_array_init_local(sym, array_type, values, base_offset)
+            self._gen_designated_local_init(sym, array_type, values, base_offset)
             return
 
         # Detect flat init: scalar values for aggregate element types
@@ -11216,51 +11189,6 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             tail_off = base_offset + len(values) * elem_size
             tail_bytes = (declared_n - len(values)) * elem_size
             self._gen_zero_init_region(sym, tail_off, tail_bytes)
-
-    def _gen_designated_array_init_local(self, sym: 'Symbol', array_type: lt.ArrayType,
-                                          values: list, base_offset: int) -> None:
-        """Generate code for local array init with designated [index] or [start...end] designators."""
-        elem_type = array_type.base_type
-        elem_size = self._type_size(elem_type)
-        next_index = 0
-
-        for val in values:
-            if isinstance(val, ast.DesignatedInit):
-                actual_val = val.value
-                for desig in val.designators:
-                    if isinstance(desig, ast.RangeDesignator):
-                        start = self._eval_const_expr(desig.start)
-                        end = self._eval_const_expr(desig.end)
-                        if start is not None and end is not None:
-                            for idx in range(start, end + 1):
-                                offset = base_offset + idx * elem_size
-                                self._gen_store_member_value(sym, elem_type, offset, actual_val)
-                            next_index = end + 1
-                    elif isinstance(desig, tuple) and len(desig) == 2:
-                        s, e = desig
-                        if isinstance(s, ast.IntLiteral):
-                            s = int_value(s)
-                        if isinstance(e, ast.IntLiteral):
-                            e = int_value(e)
-                        if isinstance(s, int) and isinstance(e, int):
-                            for idx in range(s, e + 1):
-                                offset = base_offset + idx * elem_size
-                                self._gen_store_member_value(sym, elem_type, offset, actual_val)
-                            next_index = e + 1
-                    elif isinstance(desig, int):
-                        offset = base_offset + desig * elem_size
-                        self._gen_store_member_value(sym, elem_type, offset, actual_val)
-                        next_index = desig + 1
-                    else:
-                        idx = self._eval_const_expr(desig)
-                        if idx is not None:
-                            offset = base_offset + idx * elem_size
-                            self._gen_store_member_value(sym, elem_type, offset, actual_val)
-                            next_index = idx + 1
-            else:
-                offset = base_offset + next_index * elem_size
-                self._gen_store_member_value(sym, elem_type, offset, val)
-                next_index += 1
 
     @contextmanager
     def _vol_region(self, *nodes):
@@ -11626,13 +11554,22 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
 
     def gen_for(self, stmt: ast.ForStmt) -> None:
         """Generate code for for loop."""
-        if self.debug_info and isinstance(stmt.init, ast.Declaration):
-            # -g: a name declared in the init clause is visible in the loop
+        if isinstance(stmt.init, ast.Declaration):
+            # A declaration in the control clause hides outer bindings
+            # only until the end of the loop, including its update.
+            saved_locals = self.ctx.locals.copy()
+            saved_externs = getattr(self.ctx, 'block_externs', set()).copy()
+            depth = len(self._vla_stack)
             self.dbgv_block_push(stmt)
             try:
-                return self._gen_for(stmt)
+                self._gen_for(stmt)
+                self._unwind_vlas(depth)
             finally:
+                del self._vla_stack[depth:]
+                self.ctx.locals = saved_locals
+                self.ctx.block_externs = saved_externs
                 self.dbgv_block_pop()
+            return
         return self._gen_for(stmt)
 
     def _gen_for(self, stmt: ast.ForStmt) -> None:
@@ -12662,6 +12599,8 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             type_operand = isinstance(operand, (ast.TypeName, ast.TypeNameWithDeclarator))
             ctrl_type = (self._resolve_typename(operand) if type_operand
                          else _to_legacy(self._c_expr_type(operand)))
+            if not type_operand and isinstance(ctrl_type, lt.ArrayType):
+                ctrl_type = lt.PointerType(base_type=ctrl_type.base_type)
             default = None
             match = None
             for assoc in expr.assocs or ():
@@ -13831,6 +13770,8 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
     def _gen_64bit_operand(self, expr: ast.Expression, to_tmp: bool) -> None:
         """Generate a 64-bit operand, storing to __acc64 or __tmp64."""
         target = "__tmp64" if to_tmp else "__acc64"
+        if isinstance(expr, ast.GenericSelection):
+            expr = self._select_generic(expr)
 
         # Peel a Cast(long long, <integer-literal>) wrapper so the
         # ``isinstance(expr, IntLiteral)`` fast-path below catches it
@@ -16348,15 +16289,6 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                 self.ctx.emit_instr("push", "IX")
                 self.ctx.emit_instr("pop", "HL")
                 return
-            if expr.func.name.text == '__builtin_ffs':
-                # Find first-set bit (1-indexed) of a 16-bit int operand,
-                # 0 if zero. Routes to runtime helper ``__ffs16``.
-                if expr.args:
-                    self.gen_expr(expr.args[0])
-                else:
-                    self.ctx.emit_instr("ld", "HL,0")
-                self._call_runtime("__ffs16")
-                return
             _BITOP_RUNTIME = {
                 "__builtin_clz":         ("__clz16",       16),
                 "__builtin_ctz":         ("__ctz16",       16),
@@ -16379,6 +16311,10 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             }
             if expr.func.name.text in _BITOP_RUNTIME:
                 helper, width = _BITOP_RUNTIME[expr.func.name.text]
+                # Unsuffixed builtins take unsigned int. Their helpers
+                # return a nonnegative count in HL even on --int=32.
+                if width == 16 and self.type_config.int_size == 4:
+                    helper, width = _BITOP_RUNTIME[expr.func.name.text + "l"]
                 arg = expr.args[0] if expr.args else make_int_lit(0)
                 if width == 64:
                     self.ctx.runtime_used.add("__acc64")
@@ -16396,6 +16332,8 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                     self.ctx.emit_instr("and", "1")
                     self.ctx.emit_instr("ld", "L,A")
                     self.ctx.emit_instr("ld", "H,0")
+                if self.type_config.int_size == 4:
+                    self.ctx.emit_instr("ld", "DE,0")
                 return
             if expr.func.name.text == '__builtin_bswap16':
                 # Reverse the two bytes of a 16-bit value.
@@ -17434,8 +17372,17 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         else:
             self.ctx.emit_instr("ld", "H,0")
 
+    def _index_operands(self, expr):
+        # C defines E1[E2] as *((E1)+(E2)). Put the pointer first so
+        # loads, stores and address-taking use the same stride and type.
+        if (not isinstance(self._get_expr_type(expr.array), (lt.ArrayType, lt.PointerType))
+                and isinstance(self._get_expr_type(expr.index), (lt.ArrayType, lt.PointerType))):
+            return ast.Index(array=expr.index, index=expr.array, pos=expr.pos)
+        return expr
+
     def gen_index(self, expr: ast.Index) -> None:
         """Generate code for array indexing."""
+        expr = self._index_operands(expr)
         # A constant element of a named array is read where it lives.
         loc = self._direct_loc(expr)
         if loc is not None and self._gen_loc_load(
@@ -18733,9 +18680,9 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         elif isinstance(expr, ast.Index):
             # Array indexing: return element type
             array_type = self._get_expr_type(expr.array)
-            if isinstance(array_type, lt.ArrayType):
-                return array_type.base_type
-            elif isinstance(array_type, lt.PointerType):
+            if not isinstance(array_type, (lt.ArrayType, lt.PointerType)):
+                array_type = self._get_expr_type(expr.index)
+            if isinstance(array_type, (lt.ArrayType, lt.PointerType)):
                 return array_type.base_type
         elif isinstance(expr, (ast.Member, ast.ArrowMember)):
             # Member access: return member type
@@ -19242,6 +19189,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
 
         elif isinstance(expr, ast.Index):
             # array[index]: base + index * element_size
+            expr = self._index_operands(expr)
             row = self._get_expr_type(expr)
             if any(vla.bounds(row)):
                 self.gen_expr(expr.index)
@@ -23568,6 +23516,8 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
 
     def _uses_tmp64(self, expr: ast.Expression) -> bool:
         """Check if an expression might use __tmp64 (and thus clobber it)."""
+        if isinstance(expr, ast.GenericSelection):
+            return self._uses_tmp64(self._select_generic(expr))
         if isinstance(expr, ast.SequenceExpr):
             # Both operands are evaluated, so either can clobber __tmp64.
             return self._uses_tmp64(expr.left) or self._uses_tmp64(expr.right)
@@ -25002,6 +24952,19 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         return self.ctx.positional_members.get(
             struct_type.name, self.ctx.structs.get(struct_type.name, []))
 
+    def _designated_members(self, struct_type):
+        """Include fields promoted from anonymous structs in named layouts."""
+        if struct_type.is_union or struct_type.name not in self.ctx.anon_members:
+            return self._get_struct_members(struct_type)
+        members = []
+        for name, typ, offset in self._get_positional_members(struct_type):
+            if name is None and isinstance(typ, lt.StructType) and not typ.is_union:
+                for field, field_type, delta in self._designated_members(typ):
+                    members.append((field, field_type, offset + delta))
+            else:
+                members.append((name, typ, offset))
+        return members
+
     def _emit_positional_aggregate(self, values, struct_type):
         members = self._get_positional_members(struct_type)
         if not members:
@@ -25112,57 +25075,20 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         """
         base_type = array_type.base_type
         base_size = self._type_size(base_type)
-        array_size = 1
-        if array_type.size:
-            if isinstance(array_type.size, ast.IntLiteral):
-                array_size = int_value(array_type.size)
-            else:
-                sz = self._eval_const_expr(array_type.size)
-                if sz is not None:
-                    array_size = sz
-
-        # Build final element array: index -> value (None means zero)
-        elements = [None] * array_size
-        next_index = 0
-
-        for val in init_list.values:
-            if isinstance(val, ast.DesignatedInit):
-                for desig in val.designators:
-                    if isinstance(desig, ast.RangeDesignator):
-                        start = self._eval_const_expr(desig.start)
-                        end = self._eval_const_expr(desig.end)
-                        if start is not None and end is not None:
-                            for idx in range(start, end + 1):
-                                if idx < array_size:
-                                    elements[idx] = val.value
-                            next_index = end + 1
-                    elif isinstance(desig, tuple) and len(desig) == 2:
-                        # Range designator after pre-pass normalisation:
-                        # (start, end) tuple of plain ints / IntLiterals.
-                        s, e = desig
-                        if isinstance(s, ast.IntLiteral):
-                            s = int_value(s)
-                        if isinstance(e, ast.IntLiteral):
-                            e = int_value(e)
-                        if isinstance(s, int) and isinstance(e, int):
-                            for idx in range(s, e + 1):
-                                if idx < array_size:
-                                    elements[idx] = val.value
-                            next_index = e + 1
-                    elif isinstance(desig, int):
-                        if desig < array_size:
-                            elements[desig] = val.value
-                        next_index = desig + 1
-                    else:
-                        idx = self._eval_const_expr(desig)
-                        if idx is not None:
-                            if idx < array_size:
-                                elements[idx] = val.value
-                            next_index = idx + 1
-            else:
-                if next_index < array_size:
-                    elements[next_index] = val
-                next_index += 1
+        array_size = (array_type.size if isinstance(array_type.size, int)
+                      else self._const_array_len(array_type.size))
+        elements = [None] * (array_size or 0)
+        for _, _, _, path, value in self._designated_values(array_type, init_list.values, 0):
+            index, *rest = path
+            if not rest:
+                elements[index] = value
+                continue
+            # Keep [1].x and [1].y together. Reuse the struct/array
+            # emitters on the remaining path, without changing the AST.
+            previous = elements[index]
+            vals = previous.values if isinstance(previous, ast.InitializerList) else []
+            sub = ast.DesignatedInit(designators=rest, value=value, pos=init_list.pos)
+            elements[index] = ast.InitializerList(values=[*vals, sub], pos=init_list.pos)
 
         # Emit elements
         for elem in elements:
@@ -25403,7 +25329,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                     else:
                         self.ctx.emit_instr("ds", str(elem_size))
                     return
-                members = self._get_struct_members(elem_type)
+                members = self._designated_members(elem_type)
                 if members:
                     if elem_type.is_union:
                         # Union: determine which member to initialize
@@ -25473,10 +25399,14 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                             target_value = init.values
 
                         target_size = self._type_size(target_member[1])
+                        # A field name alone can match an unrelated bitfield
+                        # and change the width of this union's image.
+                        owner = target_member[1] if target_sub_members is not None else elem_type
+                        tag = owner.name or f"__anon_{id(owner)}"
                         if target_sub_members is not None:
-                            self._emit_struct_init_flat(target_value, target_sub_members)
+                            self._emit_struct_init_flat(target_value, target_sub_members, struct_name=tag)
                         else:
-                            self._emit_struct_init_flat(target_value, [target_member])
+                            self._emit_struct_init_flat(target_value, [target_member], struct_name=tag)
                         union_size = self._type_size(elem_type)
                         if union_size > target_size:
                             self.ctx.emit_instr("ds", str(union_size - target_size))

@@ -1,0 +1,29 @@
+; Address the arguments before pushing the private return address.
+	.Z80
+	CSEG
+	PUBLIC	_cpm_bdos
+	PUBLIC	_cpm_bdoshl
+_cpm_bdos:
+	LD	HL,2
+	ADD	HL,SP
+	CALL	_cpm_bdos_entry
+	LD	L,A
+	LD	H,0
+	RET
+_cpm_bdoshl:
+	LD	HL,2
+	ADD	HL,SP
+_cpm_bdos_entry:
+	LD	C,(HL)
+	INC	HL
+	INC	HL
+	LD	E,(HL)
+	INC	HL
+	LD	D,(HL)
+	PUSH	IX
+	PUSH	IY
+	CALL	5
+	POP	IY
+	POP	IX
+	RET
+	END

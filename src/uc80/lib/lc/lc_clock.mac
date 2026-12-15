@@ -10,12 +10,12 @@ PRTSTR	EQU	9
 
 ; ============================================================
 ; clock_t clock(void)
-; Return CPU time used (stub - returns 0)
+; Return CPU time used (unavailable on CP/M)
 ; ============================================================
 	PUBLIC	_clock
 _clock:
-	LD	HL,0
-	LD	DE,0
+	LD	HL,-1
+	LD	DE,-1
 	RET
 
 ; ============================================================

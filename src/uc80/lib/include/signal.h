@@ -2,6 +2,8 @@
 #ifndef _SIGNAL_H
 #define _SIGNAL_H
 
+typedef int sig_atomic_t;
+
 /* Signal handler function type */
 typedef void (*sig_handler_t)(int);
 

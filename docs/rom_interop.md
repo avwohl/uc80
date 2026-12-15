@@ -150,9 +150,50 @@ sdcc -mz80 --code-loc 0x200 --data-loc 0xF800 main.rel uc.rel -o prog.ihx
 - `--no-embed-startup` leaves out the crt0 of uc80. `--entry` keeps the functions that the SDCC code calls.
 - The initial data of the uc80 module is in `_INITIALIZER` and `_INITIALIZED`. The SDCC crt0 copies both. The test `test_sdcc_main_with_a_uc80_module` checks this with initial data in both modules.
 - The `_DATA` of the uc80 module (BSS and the shared automatic area) joins the `_DATA` of SDCC. The SDCC crt0 clears `_DATA` (checked with random RAM), so uc80 globals start at zero.
-- Call functions without parameters, and share data with global variables. The convention for calls differs. SDCC 4.6 passes the first parameters in registers. uc80 passes all on the stack. SDCC keeps IX in a callee, and uc80 keeps IX, so a call in each direction is safe.
+- For the default SDCC register convention, restrict the shared interface to functions taking no arguments and returning void. The stack convention below supports arguments and return values.
 - With `sdcc --code-loc 0x100` the code overlaps the crt0 of SDCC. Use 0x200.
 - Link the runtime of uc80 with `-l uc80_rt.lib` when the uc80 module calls it and does not embed it. In whole-program mode the compiler embeds the runtime functions that it needs.
+
+## SDCC stack calls
+
+For functions called in either direction, put
+[`__sdcccall(0)`](https://sdcc.sourceforge.net/doc/sdccman.pdf#page=76)
+after the parameter list on both sides. Use the default uc80 data model
+and `--no-whole-program`. uc80 disables shared automatic storage and
+register argument specialization for the module. This permits a foreign
+function to call back into the module while the original caller is active.
+
+```c
+extern unsigned long external(unsigned short x, unsigned long y) __sdcccall(0);
+
+unsigned short add(unsigned short x, unsigned short *p) __sdcccall(0) {
+    return x + *p;
+}
+
+unsigned long call_peer(unsigned short x) __sdcccall(0) {
+    return external(x, 0x12340000UL);
+}
+```
+
+```sh
+uc80 --target=rom --asm-syntax=sdas --no-whole-program interop.c -o interop.s
+sdasz80 -plosgff interop.rel interop.s
+```
+
+* Use file-scope prototypes and definitions with explicit signed or
+  unsigned short, int, long or ordinary pointer types. A function can
+  return void or use `(void)` for no parameters. Scalar typedefs,
+  function-pointer declarators, byte values, aggregates passed by value,
+  floating point, long long and variadic signatures are outside this subset.
+* The caller pushes arguments from right to left and removes them.
+  Each int, short or pointer takes one word. A long uses two words
+  with the low word at the lower address. Results use HL or DEHL.
+  Do not mix this annotation with register-call pragmas.
+* [The executable fixture](../tests/test_sdcc_stack.py) builds both
+  objects, links with sdldz80 and checks an SDCC callback, the long
+  result 0x1234000c and the restored stack pointer in romrun.
+  This was exercised with SDCC 4.6.0. Use `pytest tests/test_sdcc_stack.py`
+  to check your installation.
 
 ## C code next to nullsound
 

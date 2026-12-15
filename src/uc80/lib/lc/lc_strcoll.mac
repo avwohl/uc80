@@ -1,0 +1,8 @@
+; In the C locale the ordering is exactly strcmp's.
+	.Z80
+	CSEG
+	EXTRN	_strcmp
+	PUBLIC	_strcoll
+_strcoll:
+	JP	_strcmp
+	END

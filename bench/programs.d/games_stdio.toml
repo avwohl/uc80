@@ -330,12 +330,32 @@ files = [
 ]
 edit = [
   { file = "empire.c", old = "#pragma printf = \"%s %d %.2f %10.0f %.1f %.0f\"\n#pragma scanf  = \"%s %d %[\"\n\n#pragma output CLIB_EXIT_STACK_SIZE  = 0\n#pragma output CLIB_MALLOC_HEAP_SIZE = 128\n#pragma output CLIB_STDIO_HEAP_SIZE  = 0\n\n#ifdef __SPECTRUM\n\n#pragma output CRT_ORG_CODE          = 24000\n#pragma output REGISTER_SP           = -1\n#pragma output CRT_ENABLE_EIDI       = 0x21\n\n#include <stropts.h>\n\n#endif\n", new = "" },
-  { file = "empire.c", old = "#include <input.h>\n", new = "#include \"posix_shim.h\"\n#include \"sglue.h\"\n#define __dead\n#define double_t double\n" },
+  { file = "empire.c", old = "#include <input.h>\n", new = "#include \"posix_shim.h\"\n#include \"sglue.h\"\n#define __dead\n#define double_t float\n" },
   { file = "empire.c", old = "   in_wait_nokey();\n   in_pause(p);\n   in_wait_nokey();\n", new = "" },
   { file = "empire.c", old = "void INPUT(char *p, char *fmt, ...)\n{\n   va_list arg;\n   va_start(arg, fmt);\n   \n   printf(\"%s\", p);\n   in_wait_nokey();\n   \n   fflush(stdin);\n   vscanf(fmt, arg);\n}\n", new = "void INPUT(char *p, char *fmt, ...) PX_VA\n{\n   va_list arg;\n   char line[80];\n   char *s, *d;\n   int n, w;\n\n   va_start(arg, fmt);\n   printf(\"%s\", p);\n   fflush(stdout);\n   if (fgets(line, 80, stdin) == 0)\n      exit(0);\n   if (fmt[1] == 'd')\n   {\n      *va_arg(arg, int *) = atoi(line);\n      return;\n   }\n   d = va_arg(arg, char *);\n   w = atoi(fmt + 1);\n   s = line;\n   while (*s == ' ')\n      ++s;\n   n = 0;\n   while (n < w && *s != 0 && *s != '\\n')\n   {\n      if (strchr(fmt, '[') != 0)\n      {\n         if (!((*s >= '0' && *s <= '9') || *s == '.' || *s == '-'))\n            break;\n      }\n      else if (*s == ' ')\n         break;\n      d[n++] = *s++;\n   }\n   if (n > 0)\n      d[n] = 0;\n}\n" },
   { file = "empire.c", old = "void main(void)\n{\n#ifdef __SPECTRUM\n   ioctl(1, IOCTL_OTERM_PAUSE, 0);\n#endif\n", new = "int main(int argc, char **argv)\n{\n   bench_args(&argc, &argv);\n" },
   { file = "empire.c", old = "   in_wait_nokey();\n   for (I=0; !in_test_key(); ++I) ;\n   in_wait_nokey();\n   \n   srand(I);", new = "   srand(4660);" },
   { file = "empire.c", old = "Z[I][0] = strdup(buf);", new = "Z[I][0] = strcpy((char *)malloc(strlen(buf) + 1), buf);" },
+  # Use the target precision in the host build too. C leaves operand order
+  # unspecified, so sequence independent random draws in source order.
+  { file = "empire.c", old = "double_t BA =", new = "double_t rnd_left;\ndouble_t BA =" },
+  { file = "empire.c", old = "I2 = RND(RND(I1)*3) + RND(RND(I1*1.5));", new = "rnd_left = RND(RND(I1)*3);\n      I2 = rnd_left + RND(RND(I1*1.5));" },
+  { file = "empire.c", old = "if (RND(I4) >= RND(I3))", new = "rnd_left = RND(I4);\n      if (rnd_left >= RND(I3))" },
+  { file = "empire.c", old = "I5 += RND(I7*26.0) - RND(I7+5.0);", new = "rnd_left = RND(I7*26.0);\n         I5 += rnd_left - RND(I7+5.0);" },
+  { file = "empire.c", old = "FLAG = RND(DS) > RND(110.0);", new = "rnd_left = RND(DS);\n   FLAG = rnd_left > RND(110.0);" },
+  { file = "empire.c", old = "F1 = pow(A[K][11] * ((A[K][7] + RND(35.0) + RND(35.0)) / (A[K][9] + 1.0) * 12.0 + 5.0), 0.9);", new = "rnd_left = RND(35.0);\n   F1 = pow(A[K][11] * ((A[K][7] + rnd_left + RND(35.0)) / (A[K][9] + 1.0) * 12.0 + 5.0), 0.9);" },
+  { file = "empire.c", old = "\n   FC = DE * (RND(40.0) + RND(40.0))/100.0 * A[K][8];", new = "\n   rnd_left = RND(40.0);\n   FC = DE * (rnd_left + RND(40.0))/100.0 * A[K][8];" },
+  { file = "empire.c", old = "Q2  = floor(Q2 + RND(200.0) - RND(200.0));", new = "rnd_left = RND(200.0);\n      Q2  = floor(Q2 + rnd_left - RND(200.0));" },
+  { file = "empire.c", old = "Q3  = floor(Q3 + RND(1000.0) - RND(1000.0));", new = "rnd_left = RND(1000.0);\n      Q3  = floor(Q3 + rnd_left - RND(1000.0));" },
+  { file = "empire.c", old = "Q4  = Q4 + RND0() - RND0();", new = "rnd_left = RND0();\n      Q4  = Q4 + rnd_left - RND0();" },
+  { file = "empire.c", old = "Q5  = floor(Q5 + RND(1500.0) - RND(1500.0));", new = "rnd_left = RND(1500.0);\n      Q5  = floor(Q5 + rnd_left - RND(1500.0));" },
+  { file = "empire.c", old = "Q6  = floor(Q6 + RND(25.0) - RND(25.0));", new = "rnd_left = RND(25.0);\n      Q6  = floor(Q6 + rnd_left - RND(25.0));" },
+  { file = "empire.c", old = "Q7 = floor(Q7 + RND(4.0) - RND(4.0));", new = "rnd_left = RND(4.0);\n   Q7 = floor(Q7 + rnd_left - RND(4.0));" },
+  { file = "empire.c", old = "Q8 = floor(Q8 + RND(2.0) - RND(2.0));", new = "rnd_left = RND(2.0);\n   Q8 = floor(Q8 + rnd_left - RND(2.0));" },
+  { file = "empire.c", old = "Q9 = floor(Q9 + RND(2.0) - RND(2.0));", new = "rnd_left = RND(2.0);\n      Q9 = floor(Q9 + rnd_left - RND(2.0));" },
+  { file = "empire.c", old = "Q0 = floor(Q0 + RND(2.0) - RND(2.0));", new = "rnd_left = RND(2.0);\n      Q0 = floor(Q0 + rnd_left - RND(2.0));" },
+  { file = "empire.c", old = "QB = floor(QB + RND(2.0) - RND(2.0));", new = "rnd_left = RND(2.0);\n         QB = floor(QB + rnd_left - RND(2.0));" },
+  { file = "empire.c", old = "QC = floor(QC + RND(2.0) - RND(2.0));", new = "rnd_left = RND(2.0);\n         QC = floor(QC + rnd_left - RND(2.0));" },
 ]
 stdin_file = "input.txt"
 timeout = 600

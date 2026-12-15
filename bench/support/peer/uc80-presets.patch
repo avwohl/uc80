@@ -1,0 +1,22 @@
+--- a/compilers.toml
++++ b/compilers.toml
+@@ -130,14 +130,14 @@
+ z80.speed = ["-O"]
+ z80.aggressive = ["-O"]
+
+-# uc80 has a single optimization setting; its switches only turn parts off.
++# uc80 has explicit size and speed presets. Each pair shares a build.
+ [uc80]
+ latest = true
+ toolchain = "uc80"
+-z80.minsize = []
+-z80.size = []
+-z80.speed = []
+-z80.aggressive = []
++z80.minsize = ["--opt-code-size"]
++z80.size = ["--opt-code-size"]
++z80.speed = ["--opt-code-speed"]
++z80.aggressive = ["--opt-code-speed"]
+
+ # dcc has no optimization levels of its own; its peephole optimizer, dccpeep,
+ # rewrites the code for time or for size, and these flags go to it.

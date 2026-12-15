@@ -51,6 +51,7 @@ except rule 3, which keeps the labels where they are.
 
 from __future__ import annotations
 
+from itertools import count
 import re
 from collections import Counter
 
@@ -143,11 +144,13 @@ def _dead_ld(ins) -> str | None:
     return None
 
 
-def optimize(code: str) -> str:
+def optimize(code: str, labels=None) -> str:
     """Apply the rules to ``code`` until nothing changes."""
+    if labels is None:
+        labels = count(1)
     lines = code.split("\n")
     for _ in range(8):
-        lines, changed = _pass(lines)
+        lines, changed = _pass(lines, labels)
         if not changed:
             break
     return "\n".join(lines)
@@ -703,13 +706,12 @@ _SIGN_ONE = (
     ("sbc", ("a", "128")))
 
 
-def _sign_one(lines: list[str]) -> tuple[list[str], bool]:
+def _sign_one(lines: list[str], labels) -> tuple[list[str], bool]:
     """Rule 7."""
     n = len(lines)
     out: list[str] = []
     i = 0
     changed = False
-    counter = 0
     while i < n:
         # collect the eight instructions (comments between are not
         # allowed, ;# debug markers are: they are kept, after the new code)
@@ -739,14 +741,13 @@ def _sign_one(lines: list[str]) -> tuple[list[str], bool]:
                              or (jm == "ret" and len(jo_l) == 1
                                  and jo_l[0] in ("c", "nc")))
                         and _de_a_dead(lines, j - 1)):
-                    counter += 1
                     cc = jo_l[0]
                     if jm == "ret":
                         if cc == "c":
                             new = ["\tld\tA,H", "\tor\tL", "\tret\tz",
                                    "\tbit\t7,H", "\tret\tnz"]
                         else:
-                            skip = f"@SG{i}_{counter}"
+                            skip = f"@SG{next(labels)}"
                             new = ["\tld\tA,H", "\tor\tL", f"\tjr\tz,{skip}",
                                    "\tbit\t7,H", "\tret\tz", f"{skip}:"]
                     else:
@@ -756,7 +757,7 @@ def _sign_one(lines: list[str]) -> tuple[list[str], bool]:
                                    f"\t{jm}\tz,{tgt}", "\tbit\t7,H",
                                    f"\t{jm}\tnz,{tgt}"]
                         else:
-                            skip = f"@SG{i}_{counter}"
+                            skip = f"@SG{next(labels)}"
                             new = ["\tld\tA,H", "\tor\tL", f"\tjr\tz,{skip}",
                                    "\tbit\t7,H", f"\t{jm}\tz,{tgt}",
                                    f"{skip}:"]
@@ -778,7 +779,7 @@ def _de_a_dead(lines: list[str], j: int) -> bool:
     return True
 
 
-def _pass(lines: list[str]) -> tuple[list[str], bool]:
+def _pass(lines: list[str], labels) -> tuple[list[str], bool]:
     reloaded = False
     if RELOAD:
         lines, reloaded = _redundant_reload(lines)
@@ -786,7 +787,7 @@ def _pass(lines: list[str]) -> tuple[list[str], bool]:
         lines, merged = _branch_merge(lines)
         reloaded = reloaded or merged
     if SIGN_ONE:
-        lines, merged = _sign_one(lines)
+        lines, merged = _sign_one(lines, labels)
         reloaded = reloaded or merged
     out = list(lines)
     changed = reloaded

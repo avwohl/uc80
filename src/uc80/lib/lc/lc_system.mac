@@ -14,7 +14,14 @@ PRTSTR	EQU	9
 ; ============================================================
 	PUBLIC	_system
 _system:
-	LD	HL,-1		; Return -1 (failure)
+	LD	HL,2
+	ADD	HL,SP
+	LD	A,(HL)
+	INC	HL
+	OR	(HL)
+	LD	HL,0          ; system(NULL) reports no command processor
+	RET	Z
+	DEC	HL
 	RET
 
 ; ============================================================

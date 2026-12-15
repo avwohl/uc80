@@ -165,4 +165,39 @@ typedef uint64_t uintmax_t;
 #define PTRDIFF_MAX  INT32_MAX
 #endif
 
+/* Constant macros have the promoted type of the corresponding
+ * int_leastN_t or uint_leastN_t. An 8-bit unsigned value promotes to int. */
+#define INT8_C(x)    x
+#define UINT8_C(x)   x
+#define INT16_C(x)   x
+#if __SIZEOF_INT__ == 2
+#define UINT16_C(x)  x##U
+#define INT32_C(x)   x##L
+#define UINT32_C(x)  x##UL
+#else
+#define UINT16_C(x)  x
+#define INT32_C(x)   x
+#define UINT32_C(x)  x##U
+#endif
+#if __SIZEOF_LONG__ == 8
+#define INT64_C(x)   x##L
+#define UINT64_C(x)  x##UL
+#define INTMAX_C(x)  x##L
+#define UINTMAX_C(x) x##UL
+#else
+#define INT64_C(x)   x##LL
+#define UINT64_C(x)  x##ULL
+#define INTMAX_C(x)  x##LL
+#define UINTMAX_C(x) x##ULL
+#endif
+
+#ifndef WCHAR_MIN
+#define WCHAR_MIN INT16_MIN
+#define WCHAR_MAX INT16_MAX
+#endif
+#define WINT_MIN (-__INT_MAX__ - 1)
+#define WINT_MAX __INT_MAX__
+#define SIG_ATOMIC_MIN (-__INT_MAX__ - 1)
+#define SIG_ATOMIC_MAX __INT_MAX__
+
 #endif /* _STDINT_H */

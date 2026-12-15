@@ -393,7 +393,7 @@ __asm ... __endasm;                        inline assembly in sdas syntax
 - `__interrupt(n)` does not make a vector. The compiler sets the vector as for the pragma.
 - An `__asm` block becomes an `asm("...")` statement with MACRO-80 text. [rom_interop.md](rom_interop.md) lists the forms.
 
-The section "Naked functions" describes `__naked`. Every other SDCC form stays an error: `__banked` on a function, `__sdcccall`, `__preserves_regs`, `__using`, a bare `__critical`, `[[gnu::interrupt]]`, `__attribute__((interrupt))`, `__interrupt` before the declarator, and a bare `__fastcall`. The compiler never drops one of them without a message.
+The section "Naked functions" describes `__naked`. [Separate SDCC calls](rom_interop.md#sdcc-stack-calls) support a subset of `__sdcccall(0)`. [Neo Geo bank stubs](images.md#neo-geo-sound-rom) are available through the image builder. The compiler still diagnoses `__banked` on a function, unsupported `__sdcccall` forms, `__preserves_regs`, `__using`, a bare `__critical`, `[[gnu::interrupt]]`, `__attribute__((interrupt))`, `__interrupt` before the declarator, and a bare `__fastcall`. The compiler never drops one of them without a message.
 
 ## Naked functions
 

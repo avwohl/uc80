@@ -14,7 +14,7 @@ Or from source:
 pip install -e .
 ```
 
-uc80 0.9.0 installs the assembler and linker from um80 0.4.4 or later.
+Installing uc80 also installs the um80 assembler and ul80 linker.
 
 ## Quick Start
 
@@ -47,6 +47,9 @@ and `crt0.rel`; see [docs/compiler_options.md](https://github.com/avwohl/uc80/bl
 - Basic inline assembly (`asm("...")`), emitted verbatim and never optimized
 - CP/M console line endings (CR LF by default, `--no-crlf` for raw LF)
 - CP/M target with embedded crt0
+- [CP/M disk overlays and banked Neo Geo sound ROMs](https://github.com/avwohl/uc80/blob/main/docs/images.md) with `uc80-images`
+- [CP/M directory search and clock support](https://github.com/avwohl/uc80/blob/main/docs/cpm_library.md)
+- [SDCC stack calls](https://github.com/avwohl/uc80/blob/main/docs/rom_interop.md#sdcc-stack-calls) for compatible signatures
 - Libraries ship in the wheel and are discoverable (`uc80 --print-lib-dir`, `uc80.lib_dir()`)
 
 ## Binary Size and Tests
@@ -54,8 +57,11 @@ and `crt0.rel`; see [docs/compiler_options.md](https://github.com/avwohl/uc80/bl
 Use `--opt-code-size` to favor smaller binaries or `--opt-code-speed`
 to favor faster code. In local Z80 Bench runs with uc80 0.9.0, each preset
 led all 17 comparisons for its metric against the published December 11
-results. Both passed all 17 workloads, and the speed run passed all 85
-automated C probes. uc80 also passes all 220 c-testsuite programs. [Benchmark results](https://github.com/avwohl/uc80/blob/main/docs/benchmarks.md#z80-bench)
+results. Both passed all 17 workloads. In a separate check, uc80 0.9.1
+passed all 85 automated C probes and all 19 manual checks. uc80 also
+passes all 220 c-testsuite programs. [Benchmark results](https://github.com/avwohl/uc80/blob/main/docs/benchmarks.md#z80-bench)
+
+The [compiler survey](https://github.com/avwohl/uc80/blob/main/docs/compiler_survey.md) covers the December 14 comparison, independent compiler tests and 25 scripted CP/M programs.
 
 ## Documentation
 

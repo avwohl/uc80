@@ -10,7 +10,7 @@ PRTSTR	EQU	9
 
 ; int mblen(const char *s, size_t n)
 ; Determine bytes in multibyte character
-; C locale: always returns 1 for non-null char, 0 for null, -1 if s==NULL
+; C locale: always returns 1 for non-null char, 0 for null, -1 for an incomplete character
 	PUBLIC	_mblen
 _mblen:
 	PUSH	IX
@@ -28,7 +28,7 @@ _mblen:
 	LD	B,(IX+7)	; BC = n
 	LD	A,B
 	OR	C
-	JR	Z,_mblen_zero	; n == 0
+	JR	Z,_mblen_short	; n == 0
 
 	; Check character
 	LD	A,(HL)
@@ -48,6 +48,11 @@ _mblen_null:
 
 _mblen_zero:
 	LD	HL,0
+	POP	IX
+	RET
+
+_mblen_short:
+	LD	HL,-1
 	POP	IX
 	RET
 

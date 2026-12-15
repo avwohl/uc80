@@ -3341,7 +3341,7 @@ Your population gained 46 citizens.
 
 
 State Revenues
-Treasury = 19105.53 francs
+Treasury = 19105.54 francs
 
 Customs duty    Sales tax       Income tax
          20%           5%              35%

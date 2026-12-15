@@ -48,7 +48,7 @@ struct timespec {
 /* Time base values for timespec_get */
 #define TIME_UTC 1
 
-/* Time functions (stubs - return dummy values on CP/M) */
+/* CP/M 3 wall time. With no clock, time and clock return -1. */
 time_t time(time_t *tloc);
 clock_t clock(void);
 double difftime(time_t time1, time_t time0);
