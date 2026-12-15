@@ -136,3 +136,45 @@ def test_huffbench_verify_sees_a_missing_decoder(tmp_path):
     lib.write_text(text.replace(marker, marker + "  free_beebs (comp);\n  return;\n"),
                    encoding="latin-1")
     assert build_and_run(work, srcs) == "FAIL"
+
+
+def test_speed_and_size_use_distinct_uc80_builds(monkeypatch):
+    from compilers import Uc80
+    import report
+
+    monkeypatch.delenv("UC80_BENCH_FLAGS", raising=False)
+    assert Uc80.modes == ("size", "speed")
+    assert Uc80._flags("size") == ["--opt-code-size"]
+    assert Uc80._flags("speed") == ["--opt-code-speed"]
+    assert Uc80._flags("default") == []
+    monkeypatch.setenv("UC80_BENCH_FLAGS", "--no-inlining")
+    assert Uc80._flags("speed") == ["--opt-code-speed", "--no-inlining"]
+    monkeypatch.setenv("UC80_BENCH_FLAGS", "-O0")
+    assert Uc80._flags("speed") == ["-O0"]
+
+    rows = {("test", cc, mode): dict(cycles=str(cycles), status="OK")
+            for cc, mode, cycles in [("uc80", "size", 30), ("uc80", "speed", 10),
+                                     ("sdcc", "size", 20)]}
+    assert report.pairs(rows, "sdcc", "size", "cycles", ["test"], False) == [("test", 10, 20)]
+    del rows[("test", "uc80", "speed")]
+    assert not report.pairs(rows, "sdcc", "size", "cycles", ["test"], False)
+
+
+def test_fastest_peer_checks_timing_boundaries_and_output():
+    import report
+
+    rows = {("sieve", cc, mode): dict(cycles=str(t), timing=timing, status=status)
+            for cc, mode, t, timing, status in [
+                ("uc80", "speed", 95, "region", "OK"),
+                ("uc80", "size", 85, "region", "OK"),
+                ("llvm-z80", "size", 90, "region", "OK"),
+                ("llvm-z80", "speed", 100, "region", "OK"),
+                ("sdcc", "speed", 50, "region", "WRONG"),
+                ("dcc", "speed", 35, "total", "OK")]}
+    assert report.fastest_peers(rows) == [("sieve", "region", 95, 90, "llvm-z80", "size")]
+    output = "\n".join(report.speed_summary(rows))
+    assert "slower on 1" in output
+    assert "| `sieve` | 95 | llvm-z80 | size | 90 | 5.6% |" in output
+    del rows[("sieve", "llvm-z80", "size")]
+    del rows[("sieve", "llvm-z80", "speed")]
+    assert not report.fastest_peers(rows)

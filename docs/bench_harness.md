@@ -65,7 +65,10 @@ Run the commands from the uc80 checkout.
 2. To run some programs, give their names. To select compilers, give
    `-c` one time for each compiler.
 3. To select a mode, give `-m size` or `-m speed`. To select tiers, give
-   `--tier N`.
+   `--tier N`. The uc80 adapter passes `--opt-code-size` or
+   `--opt-code-speed` for both the whole program and individual objects.
+   `UC80_BENCH_FLAGS` can supply additional flags. An explicit preset
+   or `-O0` in that variable takes precedence over the selected mode.
 4. To make the report again, run `python3 bench/report.py`.
 
 ```bash
@@ -73,6 +76,11 @@ python3 bench/run.py sieve sieve+static -c uc80 -c sdcc
 python3 bench/run.py --tier 2 -c z88dk-zsdcc -m size
 python3 bench/report.py
 ```
+
+The Stanford Queens port now checks all eight positions in the first
+solution from the deterministic search. The check build and timed build
+both print an error on an invalid board. The previous sum of pass
+numbers could still equal 55 when a build produced an invalid board.
 
 Each finished cell replaces its row in `results.csv` at once. Rows of
 other cells stay. Thus you can run different compilers in parallel

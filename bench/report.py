@@ -91,6 +91,54 @@ def fmt(v):
     return "-" if v is None else f"{v:.2f}"
 
 
+def fastest_peers(by):
+    """Compare each working speed build with the quickest verified peer.
+
+    A whole-program time cannot compete against a region time. Include
+    size-tuned peer builds when those happen to be quicker.
+    """
+    peers = defaultdict(list)
+    own = {}
+    for (program, compiler, mode), row in by.items():
+        cycles = num(row.get("cycles"))
+        if (program == "empty" or row["status"] != "OK" or not cycles or cycles < 0
+                or row.get("timing") not in ("region", "total")):
+            continue
+        key = program, row["timing"]
+        if compiler != "uc80":
+            peers[key].append((cycles, compiler, mode))
+        elif mode == "speed":
+            own[key] = cycles
+    return [(program, timing, cycles, *min(peers[program, timing]))
+            for (program, timing), cycles in sorted(own.items()) if peers[program, timing]]
+
+
+def speed_summary(by):
+    out = ["## Fastest successful peer on each program", "",
+           "The uc80 speed build competes against the best successful time "
+           "from either preset of every other compiler. Each program needs "
+           "matching timing boundaries and a verified run on both sides. "
+           "The empty control is excluded. The tables above retain failures.", ""]
+    rows = fastest_peers(by)
+    for timing, name in (("region", "Timed regions"), ("total", "Whole programs")):
+        selected = [r for r in rows if r[1] == timing]
+        if not selected:
+            continue
+        wins = sum(r[2] < r[3] for r in selected)
+        ties = sum(r[2] == r[3] for r in selected)
+        out += [f"- {name} had {len(selected)} comparisons. uc80 was faster "
+                f"on {wins}, tied on {ties} and slower on {len(selected) - wins - ties}."]
+    slower = sorted((r for r in rows if r[2] > r[3]), key=lambda r: r[3] / r[2])
+    if slower:
+        out += ["", "### Programs where another compiler was faster", "",
+                "| Program | uc80 T-states | Fastest peer | Preset | Peer T-states | uc80 overhead |",
+                "|---|---:|---|---|---:|---:|"]
+        for program, _, cycles, best, compiler, preset in slower:
+            out.append(f"| `{program}` | {cycles:,} | {compiler} | {preset} "
+                       f"| {best:,} | {(cycles / best - 1):.1%} |")
+    return out + [""]
+
+
 def summary(by, progs, comps):
     """Markdown lines: uc80 against each other compiler."""
     ok = [p for p in progs if p != "empty"]
@@ -101,7 +149,8 @@ def summary(by, progs, comps):
            "geometric mean over the programs that are OK on both "
            "compilers. Wins is the number of programs where uc80 is "
            "better, losses where uc80 is worse or equal. The uc80 column "
-           "uses the size preset for bytes and the speed preset for cycles. The `sort-*` programs time the library "
+           "uses the size preset for bytes and the speed preset for cycles. "
+           "The `sort-*` programs time the library "
            "`qsort()` of each compiler, not the code that the compiler "
            "makes. The `qsort()` of SDCC is far slower than the one of "
            "uc80 on some inputs, so the T-state means are also shown "
@@ -148,11 +197,12 @@ def summary(by, progs, comps):
         tr = f"{ca / cb:.2f}" if both and ca and cb else "-"
         out.append(f"| {p} | {sa:,} | {sb:,} | {sa / sb:.2f} | {ca:,} | "
                    f"{cb:,} | {tr} |")
-    bad = [p for p in ok
-           if (p, "uc80", "size") in by
-           and by[(p, "uc80", "size")]["status"] != "OK"]
-    out += ["", "### Programs that fail on uc80", ""]
-    out += [f"- {p}: {by[(p, 'uc80', 'size')]['status']}" for p in bad]
+    bad = [(p, mode, by[p, "uc80", mode]["status"])
+           for p in ok for mode in ("size", "speed")
+           if (p, "uc80", mode) in by and by[p, "uc80", mode]["status"] != "OK"]
+    if bad:
+        out += ["", "### Programs that fail on uc80", ""]
+        out += [f"- `{p}` ({mode}) returned **{status}**" for p, mode, status in bad]
     out.append("")
     return out
 
@@ -200,8 +250,7 @@ def size_only_tables(by, man, comps, names):
                 "| Program | " + " | ".join(comps) + " |",
                 "|---|" + "---|" * len(comps)]
         for prog in names:
-            cells = [size_only_cell(by.get((prog, c, mode if (prog, c, mode)
-                                                  in by else "size")), "fit")
+            cells = [size_only_cell(by.get((prog, c, mode)), "fit")
                      for c in comps]
             out.append(f"| {label(man.get(prog, {}), prog)} | "
                        + " | ".join(cells) + " |")
@@ -215,8 +264,7 @@ def size_only_tables(by, man, comps, names):
                 "| Program | " + " | ".join(comps) + " |",
                 "|---|" + "---|" * len(comps)]
         for prog in names:
-            cells = [size_only_cell(by.get((prog, c, mode if (prog, c, mode)
-                                                  in by else "size")), "obj")
+            cells = [size_only_cell(by.get((prog, c, mode)), "obj")
                      for c in comps]
             out.append(f"| {label(man.get(prog, {}), prog)} | "
                        + " | ".join(cells) + " |")
@@ -241,7 +289,7 @@ def main() -> int:
     run_rows = [r for r in rows if r["program"] not in sizeonly]
     versions = {}
     for r in rows:
-        versions.setdefault(r["compiler"], r["version"])
+        versions.setdefault(r["compiler"], set()).add(r["version"])
     # Size of each compiler's empty program, per mode.
     base = {(r["compiler"], r["mode"]): num(r["image"])
             for r in rows if r["program"] == "empty" and r["status"] == "OK"}
@@ -312,6 +360,7 @@ def main() -> int:
                 out.append(f"| {name} | " + " | ".join(cells) + " |")
             out.append("")
 
+    out += speed_summary(by)
     out += summary(by, list(dict.fromkeys(r["program"] for r in run_rows)),
                    comps)
     if sizeonly:
@@ -323,7 +372,7 @@ def main() -> int:
                    f"{p.get('about', '')} |")
     out += ["", "## Compiler versions", ""]
     for c in comps:
-        out.append(f"- **{c}**: {versions[c]}")
+        out.append(f"- **{c}** uses {', '.join(sorted(versions[c]))}")
     out.append("")
     DOC.write_text("\n".join(out))
     print(f"wrote {DOC}")
