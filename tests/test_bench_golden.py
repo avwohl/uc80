@@ -178,3 +178,26 @@ def test_fastest_peer_checks_timing_boundaries_and_output():
     del rows[("sieve", "llvm-z80", "size")]
     del rows[("sieve", "llvm-z80", "speed")]
     assert not report.fastest_peers(rows)
+
+
+def test_meet_or_beat_requires_passing_results(capsys):
+    import check_timings
+    expected = {"fast", "equal", "solo"}
+    results = {"fast": (10, 11), "equal": (12, 12), "solo": (5, None)}
+    assert check_timings.score("example", results, expected, min_pairs=2)
+    assert "wins 1 ties 1 losses 0" in " ".join(capsys.readouterr().out.split())
+    assert not check_timings.score("example", results, expected)
+    results["solo"] = (None, None)
+    assert not check_timings.score("example", results, expected, min_pairs=2)
+    results["solo"] = (8, 7)
+    assert not check_timings.score("example", results, expected)
+
+
+def test_z80_comparison_refuses_mismatched_runs(tmp_path):
+    import check_timings
+    a = {"commit": "one", "ticks": {"commit": "clock"}}
+    table = tmp_path / "scores.csv"
+    for b in (dict(a, commit="two"), dict(a, ticks={"commit": "new"})):
+        with pytest.raises(ValueError, match="Different harness"):
+            check_timings.refresh_z80(a, b, table)
+    assert not table.exists()
