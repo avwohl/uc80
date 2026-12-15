@@ -218,10 +218,15 @@ A z88dk build still wins on `charbench`, `intbench`, `listbench`, `m4doors`,
 
 The existing 25 runnable tier-3 programs include games, a curses demo,
 chess and Unix utilities. Each build must reproduce both golden transcripts.
-With speed settings, uc80 passed 24, sccz80 16 and 80cc 14.
+With speed settings, uc80 0.10.1 passed 24, sccz80 16 and 80cc 14.
+Compared with the [previous uc80 results](https://github.com/avwohl/uc80/blob/v0.10.0/bench/results/peer_tests.csv),
+18 of the 24 passing applications ran faster and six had identical cycle
+counts. Twelve speed builds grew in size. For example, Robots went from
+461,367,481 to 452,204,456 T-states and grew by 256 bytes.
+
 **18** had a passing uc80 build and at least one passing z88dk build.
 uc80 took fewer T-states and had a smaller image on all 18. For example,
-Fuzix Star Trek took 35,065,146 T-states with uc80 and 65,688,239 with
+Fuzix Star Trek took 34,858,269 T-states with uc80 and 65,688,239 with
 80cc. These are scripted sessions in an emulator with a 45-second limit
 per execution. They do not cover every path or predict native disk I/O.
 The complete comparison here covers two z88dk backends. I stopped the
