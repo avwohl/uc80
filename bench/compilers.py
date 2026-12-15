@@ -185,8 +185,14 @@ class Compiler:
 class Uc80(Compiler):
     """uc80 -> um80 -> ul80, whole-program mode."""
     name = "uc80"
-    # uc80 has one optimization setting; both modes build the same way.
-    modes = ("size",)
+
+    @staticmethod
+    def _flags(mode):
+        extra = os.environ.get("UC80_BENCH_FLAGS", "").split()
+        if mode in ("size", "speed") and not any(
+                f in ("--opt-code-size", "--opt-code-speed", "-O0") for f in extra):
+            extra.insert(0, "--opt-code-" + mode)
+        return extra
 
     def available(self) -> bool:
         return all(shutil.which(t) for t in ("uc80", "um80", "ul80"))
@@ -204,9 +210,7 @@ class Uc80(Compiler):
 
     def build(self, sources, defines, includes, work, mode):
         lib = Path(_run(["uc80", "--print-lib-dir"], work)[1].strip())
-        # UC80_BENCH_FLAGS: extra uc80 options for an A/B run, for example
-        # UC80_BENCH_FLAGS=--no-register-cc
-        extra = os.environ.get("UC80_BENCH_FLAGS", "").split()
+        extra = self._flags(mode)
         cc = (["uc80"] + [str(s) for s in sources]
               + [f"-I{i}" for i in includes] + [f"-D{d}" for d in defines]
               + extra + ["-o", "prog.mac"])
@@ -246,6 +250,7 @@ class Uc80(Compiler):
             stem = Path(src).stem
             rc, out = _run(["uc80", str(src), "--no-whole-program",
                             "--no-embed-runtime", "--no-embed-startup"]
+                           + self._flags(mode)
                            + [f"-I{i}" for i in includes]
                            + [f"-D{d}" for d in defines]
                            + ["-o", f"{stem}.mac"], work)

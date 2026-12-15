@@ -573,6 +573,32 @@ def _branch_merge_one(lines: list[str], start: int):
         # The remaining XOR and the flags on both paths are unchanged.
         mask = _prev_non_comment(lines, jc)
         load = _prev_non_comment(lines, mask) if mask is not None else None
+        if (FAST_STACK_COPIES and load is not None and target.startswith("@")
+                and ins[jc][1][0].lower() == "z" and _norm(ins[mask]) == ("and", ("128",))):
+            # Copy propagation can leave the saved byte in a register and
+            # use ADD A,r for the doubling. In either arm A == r on entry
+            # to the ADD. The carry is exactly the original top bit.
+            saved = _norm(ins[load])
+            if (len(ne) == 2 and len(nt) == 3 and nt[:2] == ne
+                    and ne[0][0] == "ld" and len(ne[0][1]) == 2
+                    and ne[0][1][0] == "a" and ne[0][1][1] in ("b", "c", "d", "e", "h", "l")
+                    and saved in (ne[0], ("ld", (ne[0][1][1], "a")))
+                    and ne[1] in (("add", ("a", "a")), ("add", ne[0][1]))
+                    and nt[2][0] == "xor" and _alu_a_imm(ins[t_ins[2]])):
+                marks = [ln for ln in lines[mask:end_idx] if is_marker(ln)]
+                return (lines[:mask] + ["\tadd\tA,A", f"\tjr\tnc,{end_name}",
+                                        lines[t_ins[2]]] + marks + lines[end_idx:], mask)
+            # For the word form the low arm leaves A=0 and Z set. XOR A
+            # reproduces this, and ADD HL,HL preserves S, Z and P/V. The
+            # high arm must overwrite A and all flags before using them.
+            if (saved == ("ld", ("a", "h")) and ne == [("add", ("hl", "hl"))]
+                    and 3 <= len(nt) <= 10 and nt[0] == ne[0]
+                    and nt[1] in (("ld", ("a", "l")), ("ld", ("a", "h")))
+                    and nt[2][0] in ("xor", "or", "and") and _alu_a_imm(ins[t_ins[2]])
+                    and all(op in ("ld", "xor", "or", "and") for op, _ in nt[3:])):
+                marks = [ln for ln in lines[load:end_idx] if is_marker(ln)]
+                return (lines[:load] + ["\txor\tA", "\tadd\tHL,HL", f"\tjr\tnc,{end_name}"]
+                        + [lines[j] for j in t_ins[1:]] + marks + lines[end_idx:], load)
         if (load is not None and ins[load] is not None and len(ne) >= 2
                 and target.startswith("@")
                 and _norm(ins[mask]) == ("and", ("128",))

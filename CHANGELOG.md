@@ -4,6 +4,16 @@ All notable changes to uc80 are recorded here. Versions follow
 `major.minor.patch`: the minor number is raised when a release changes the
 observable behaviour of a program uc80 compiles.
 
+## 0.10.2 — 2026-12-15
+
+- Speed up array copies and exchanges, bit tests, conditional counters,
+  structure access and pointer loops under `--opt-code-speed`.
+- Reuse division remainders in `div` and `ldiv` and reduce the cost of
+  allocating and freeing blocks on CP/M.
+- Run both uc80 optimization presets in the CP/M benchmark harness.
+  Check the actual Stanford Queens board and declare the CP/M exit
+  routine for standalone SDCC.
+
 ## 0.10.1 — 2026-12-15
 
 - Speed up 64-bit multiplication for operands that fit unsigned words

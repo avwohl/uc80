@@ -171,6 +171,9 @@ edit = [
   { file = "Queens.c", old = "struct complex    z[fftsize+1], w[fftsize+1], e[fftsize2+1];\n", new = "" },
   { file = "Queens.c", old = "\t printf(\"%d\\n\", run + 1);", new = "#ifdef TIMER\n\t bench_sink = run + 1;\n#else\n\t printf(\"%d\\n\", run + 1);\n#endif" },
   { file = "Queens.c", old = "\tfor (i = 0; i < 100; i++) Queens(i);", new = "\tbench_timer_start();\n\tfor (i = 0; i < 10; i++) Queens(i);  /* bench port: LLVM runs 100 passes */\n\tbench_timer_stop();" },
+  # The search visits columns in order. Check its deterministic first
+  # solution in both builds. A true q alone can hide an invalid board.
+  { file = "Queens.c", old = "if ( !q )", new = "if (!q || x[1]!=1 || x[2]!=5 || x[3]!=8 || x[4]!=6 || x[5]!=3 || x[6]!=7 || x[7]!=2 || x[8]!=4)" },
   # self-check of the time build (docs/bench_harness.md): the program loops for ever when a result is wrong
   { file = "Queens.c", old = "volatile long bench_sink;\n", new = "volatile long bench_sink;\nlong bench_sum;\n" },
   { file = "Queens.c", old = "bench_sink = ", new = "bench_sum += bench_sink = " },

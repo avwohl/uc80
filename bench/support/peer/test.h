@@ -3,6 +3,10 @@
  * require an explicit completion message and at least one check. */
 #include <stdio.h>
 #include <stdlib.h>
+#ifdef __SDCC
+/* The CP/M startup in bench/crt/sdcc supplies exit. */
+void exit(int status);
+#endif
 
 static unsigned int checks;
 static int failed;

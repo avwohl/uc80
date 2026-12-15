@@ -27,7 +27,8 @@ PAIRS16 = [(4425, 3), (3, 4425), (-251, 48), (251, -48), (-251, -48), (0, 7),
            (7, 7), (-32768, 3), (-32768, -3), (-32767, -1)]
 PAIRS32 = [(100000, 7), (-100000, 7), (100000, -7), (7, 100000),
            (2147483647, 1), (2147483647, -2147483647), (-2147483647, 65536),
-           (123456789, 1000), (-5, 3), (5, -3)]
+           (123456789, 1000), (-5, 3), (5, -3), (-100000, -7),
+           (-2147483647, -65537), (-2147483647, 65537), (0, -1234567)]
 
 
 def tdiv(a, b):
@@ -40,7 +41,8 @@ def lit(v, suffix):
     return "(%d%s)" % (v, suffix)
 
 
-def test_div_and_ldiv(tmp_path):
+@pytest.mark.parametrize("flags", [(), ("--opt-code-size",), ("--opt-code-speed",)])
+def test_div_and_ldiv(tmp_path, flags):
     lines = []
     for a, b in PAIRS16:
         lines.append('{ div_t d = div(%s, %s); printf("%%d %%d\\n", d.quot, d.rem); }'
@@ -53,7 +55,7 @@ def test_div_and_ldiv(tmp_path):
     c_file = tmp_path / "d.c"
     c_file.write_text(src)
     mac, rel, com = (tmp_path / ("d" + e) for e in (".mac", ".rel", ".com"))
-    r = subprocess.run([sys.executable, "-m", "uc80.main", str(c_file), "-o", str(mac)],
+    r = subprocess.run([sys.executable, "-m", "uc80.main", str(c_file), "-o", str(mac), *flags],
                        capture_output=True, text=True, cwd=str(REPO))
     assert r.returncode == 0, r.stderr
     subprocess.run(["um80", str(mac), "-o", str(rel)], check=True, capture_output=True)

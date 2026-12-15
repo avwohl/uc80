@@ -2856,6 +2856,7 @@ def main() -> int:
             peep_local.RET_JMP = not args.no_ret_jump
             peep_local.CP_ZERO = not args.no_cp_zero
             peep_local.FAST_STACK_COPIES = gen.optimize_code_speed and not args.runtime_lib
+            peep_flow.FAST_PAIRS = gen.optimize_code_speed and not args.runtime_lib
             peep_flow.ENABLED = not args.no_flow_opt
             peep_flow.CMP_MEM = not args.no_cmp_mem
             peep_flow.A_MEM = not args.no_a_mem
@@ -2902,7 +2903,8 @@ def main() -> int:
             code = "\n".join(ln for ln in code.split("\n")
                              if ln.strip() not in (BARRIER_BEGIN, BARRIER_END))
         if not args.no_loop_rotate and not args.no_optimize and not optimize_code_size:
-            code = optnone_module.guard(looprot.rotate, code)
+            code = optnone_module.guard(
+                lambda c: looprot.rotate(c, speed=gen.optimize_code_speed and not args.runtime_lib), code)
 
         # Drop EXTRNs nothing uses: ul80 links the library module for each
         # one.  Done last, so appended .mac files count as uses and names

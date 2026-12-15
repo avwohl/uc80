@@ -59,15 +59,16 @@ def pairs(by, other, omode, field, prog_ok, delta, region=False):
     region: keep only programs where both counts are TIMER-region counts.
     """
     out = []
+    preset = "speed" if field == "cycles" else "size"
     for prog in prog_ok:
-        a, b = by.get((prog, "uc80", "size")), by.get((prog, other, omode))
+        a, b = by.get((prog, "uc80", preset)), by.get((prog, other, omode))
         if not a or not b or a["status"] != "OK" or b["status"] != "OK":
             continue
         if region and (a["timing"] != "region" or b["timing"] != "region"):
             continue
         x, y = num(a[field]), num(b[field])
         if delta:
-            ea = by.get(("empty", "uc80", "size"))
+            ea = by.get(("empty", "uc80", preset))
             eb = by.get(("empty", other, omode))
             if not ea or not eb:
                 continue
@@ -99,8 +100,8 @@ def summary(by, progs, comps):
            "below 1.00 means uc80 is smaller or faster. The mean is the "
            "geometric mean over the programs that are OK on both "
            "compilers. Wins is the number of programs where uc80 is "
-           "better, losses where uc80 is worse or equal. uc80 always uses "
-           "its only mode. The `sort-*` programs time the library "
+           "better, losses where uc80 is worse or equal. The uc80 column "
+           "uses the size preset for bytes and the speed preset for cycles. The `sort-*` programs time the library "
            "`qsort()` of each compiler, not the code that the compiler "
            "makes. The `qsort()` of SDCC is far slower than the one of "
            "uc80 on some inputs, so the T-state means are also shown "
@@ -279,8 +280,8 @@ def main() -> int:
            "- Every compiler compiles the same source with the same "
            "defines. A program variant such as `sieve+static` adds a define "
            "for every compiler.",
-           "- Each compiler has a \"size\" mode and a \"speed\" mode. uc80 "
-           "has one mode only.",
+           "- Size and speed use separate builds. An empty entry means "
+           "the selected mode has no recorded build.",
            "- Games (tier 3) read a script from standard input and have no "
            "TIMER labels (`timing = total` in the manifest). Their "
            "T-states are the count of the whole run, so they all have the "
@@ -294,9 +295,6 @@ def main() -> int:
     for mode in ("size", "speed"):
         heads = comps
         out += [f"## {mode.capitalize()} mode", ""]
-        if mode == "speed":
-            out += ["uc80 has no speed mode, so its column repeats the size "
-                    "mode result.", ""]
         tiers = defaultdict(list)
         for prog in dict.fromkeys(r["program"] for r in run_rows):
             tiers[int(man.get(prog, {}).get("tier", 1))].append(prog)
@@ -307,9 +305,8 @@ def main() -> int:
             for prog in sorted(tiers[tier]):
                 cells = []
                 for c in heads:
-                    m = mode if (prog, c, mode) in by else "size"
-                    r = by.get((prog, c, m))
-                    b = base.get((c, m)) if prog != "empty" else None
+                    r = by.get((prog, c, mode))
+                    b = base.get((c, mode)) if prog != "empty" else None
                     cells.append(cell(r, b))
                 name = label(man.get(prog, {}), prog)
                 out.append(f"| {name} | " + " | ".join(cells) + " |")

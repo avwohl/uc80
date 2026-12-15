@@ -358,6 +358,184 @@ def try_emit_store(gen, stmt):
     return True
 
 
+def _word_type(gen, t):
+    return (isinstance(t, lt.BasicType) and t.name in ("short", "int")
+            and gen._type_size(t) == 2 and not gen._is_volatile_type(t))
+
+
+def _array_element(gen, node, index):
+    """A directly named global array of ordinary bytes or words."""
+    if not isinstance(node, ast.Index) or _identifier(node.index) != index:
+        return None
+    name = _identifier(node.array)
+    if not name or name in gen._vol_names:
+        return None
+    sym = gen.ctx.lookup(name)
+    if (not sym or not sym.is_global or not isinstance(sym.sym_type, lt.ArrayType)
+            or sym.label().startswith("___abs") or gen._is_volatile_type(sym.sym_type)):
+        return None
+    t = sym.sym_type.base_type
+    if (not isinstance(t, lt.BasicType) or t.is_const or gen._is_volatile_type(t)
+            or not (t.name == "char" or _word_type(gen, t))):
+        return None
+    return sym, (t.name, gen._is_signed_type(t), gen._type_size(t))
+
+
+def _exchange(gen, body, index):
+    """Recognize a local temporary used only to exchange two elements."""
+    from .codegen import decl_storage_class, iter_var_decls
+    decl, *address, store, back = body
+    store, back = _expression(store), _expression(back)
+    if (not isinstance(decl, ast.Declaration) or len(decl.declarators or []) != 1
+            or decl_storage_class(decl.decl_specs) not in (None, "auto", "register")
+            or not _binary(store, "=") or not _binary(back, "=")):
+        return None
+    temp, typ, first, fn = next(iter_var_decls(decl), (None, None, None, False))
+    if not temp or fn or _identifier(back.right) != temp or gen.ctx.lookup(temp):
+        return None
+    dest = _array_element(gen, first, index)
+    if not dest or dest != _array_element(gen, store.left, index):
+        return None
+    t = gen._to_legacy_type(typ)
+    if (not isinstance(t, lt.BasicType) or gen._is_volatile_type(t)
+            or (t.name, gen._is_signed_type(t), gen._type_size(t)) != dest[1]):
+        return None
+    # The second cursor walks backwards from a loop-invariant index.
+    rhs, lhs = store.right, back.left
+    if address:
+        # Address CSE may already have shared the second subscript.
+        alias = address[0]
+        if not isinstance(alias, ast.Declaration) or len(alias.declarators or []) != 1:
+            return None
+        item = alias.declarators[0]
+        if not isinstance(item, ast.InitDeclaratorWithInit) or not getattr(item.init, "_acse", False):
+            return None
+        if not all(isinstance(ref, ast.UnaryOp) and _op(ref) == "*"
+                   and _identifier(ref.operand) == item.declarator.name.text for ref in (rhs, lhs)):
+            return None
+        rhs = lhs = item.init.operand
+    if not isinstance(rhs, ast.Index) or not _binary(rhs.index, "-"):
+        return None
+    top = _identifier(rhs.index.left)
+    if top:
+        bound = _local(gen, top)
+        if (not bound or top == index or top in gen._byte_loop_address_taken
+                or top in gen._vol_names or not _word_type(gen, bound.sym_type)
+                or not _offsets_fit(bound)):
+            return None
+    else:
+        bound = gen._const_int_operand(rhs.index.left)
+        if bound is None or not 0 <= bound <= 65535:
+            return None
+    for node in (rhs, lhs):
+        if (not isinstance(node, ast.Index) or not _binary(node.index, "-")
+                or _identifier(node.index.left) != top or _identifier(node.index.right) != index
+                or top is None and gen._const_int_operand(node.index.left) != bound):
+            return None
+    # Check the array objects separately from their subscript expressions.
+    src = _array_element(gen, rhs, None)
+    if not src or src[1] != dest[1] or src != _array_element(gen, lhs, None):
+        return None
+    return dest[0], src[0], dest[1][2], bound
+
+
+def try_emit_indexed_move(gen, stmt):
+    """Use forward block moves or two cursors for array copies and swaps."""
+    init, cond, step = _expression(stmt.init), stmt.condition, stmt.update
+    if (not _binary(init, "=") or _integer(init.right) != 0 or not _binary(cond, "<")
+            or gen._has_vla or gen.debug_info):
+        return False
+    index, length = _identifier(init.left), _identifier(cond.right)
+    if (not index or not length or index == length or _identifier(cond.left) != index
+            or {index, length} & gen._byte_loop_address_taken
+            or index in gen._vol_names or length in gen._vol_names):
+        return False
+    if not ((isinstance(step, (ast.UnaryOp, ast.PostfixOp)) and _op(step) == "++"
+             and _identifier(step.operand) == index)
+            or (_binary(step, "+=") and _identifier(step.left) == index and _integer(step.right) == 1)):
+        return False
+    i, n = gen.ctx.lookup(index), _local(gen, length)
+    if (not i or not n or (i.is_global and not i.is_static)
+            or not _word_type(gen, i.sym_type) or not _word_type(gen, n.sym_type)
+            or gen._is_signed_type(i.sym_type) != gen._is_signed_type(n.sym_type)
+            or not _offsets_fit(n) or not i.is_global and not _offsets_fit(i)):
+        return False
+    body = _body(stmt.body)
+    if len(body) == 1 and _binary(_expression(body[0]), "="):
+        assign = _expression(body[0])
+        left = _array_element(gen, assign.left, index)
+        right = _array_element(gen, assign.right, index)
+        if not left or not right or left[1] != right[1]:
+            return False
+        dest, src, size, top = left[0], right[0], left[1][2], None
+    elif len(body) in (3, 4):
+        swap = _exchange(gen, body, index)
+        if not swap:
+            return False
+        dest, src, size, top = swap
+    else:
+        return False
+
+    emit, mark = gen.ctx.emit_instr, gen.ctx.emit_label
+    done = gen.ctx.new_label("MOVEDONE")
+    _load_pair(emit, "HL", n)
+    if gen._is_signed_type(n.sym_type):
+        positive = gen.ctx.new_label("MOVECOUNT")
+        emit("bit", "7,H")
+        emit("jr", f"Z,{positive}")
+        emit("ld", "HL,0")
+        mark(positive)
+    # No body access aliases the nonvolatile counter. Leave its final
+    # value even on the zero-trip path, and never enter LDIR with BC=0.
+    if i.is_global:
+        emit("ld", f"({i.label()}),HL")
+    else:
+        _store_pair(emit, "HL", i)
+    if top is None and size == 2:
+        emit("add", "HL,HL")
+    emit("ld", "A,H")
+    emit("or", "L")
+    emit("jr", f"Z,{done}")
+    emit("ld", "B,H")
+    emit("ld", "C,L")
+    emit("ld", f"DE,{dest.label()}")
+    if top is None:
+        emit("ld", f"HL,{src.label()}")
+        emit("ldir")
+    else:
+        if isinstance(top, int):
+            emit("ld", f"HL,{src.label()}+{top * size}")
+        else:
+            _load_pair(emit, "HL", top)
+            if size == 2:
+                emit("add", "HL,HL")
+            emit("push", "BC")
+            emit("ld", f"BC,{src.label()}")
+            emit("add", "HL,BC")
+            emit("pop", "BC")
+        loop = gen.ctx.new_label("SWAP")
+        mark(loop)
+        emit("push", "BC")
+        for byte in range(size):
+            if byte:
+                emit("inc", "HL")
+            emit("ld", "C,(HL)")
+            emit("ld", "A,(DE)")
+            emit("ld", "(HL),A")
+            emit("ld", "A,C")
+            emit("ld", "(DE),A")
+            emit("inc", "DE")
+        for _ in range(size * 2 - 1):
+            emit("dec", "HL")
+        emit("pop", "BC")
+        emit("dec", "BC")
+        emit("ld", "A,B")
+        emit("or", "C")
+        emit("jp", f"NZ,{loop}")
+    mark(done)
+    return True
+
+
 def try_emit_copy(gen, stmt):
     """Lower a forward byte-copy loop, including overlapping ranges."""
     length_name = _postfix(stmt.condition, "--")

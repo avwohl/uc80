@@ -35,16 +35,13 @@ PRTSTR	EQU	9
 ; ============================================================
 	PUBLIC	_malloc
 _malloc:
-	PUSH	IX
-	LD	IX,0
-	ADD	IX,SP
-	LD	E,(IX+4)
-	LD	D,(IX+5)	; DE = size
-	CALL	__malloc_de
-	POP	IX
-	RET
+	; Read the first argument and restore the caller's stack layout.
+	POP	HL
+	POP	DE
+	PUSH	DE
+	PUSH	HL
 
-; Allocate DE bytes.  Returns HL = payload or 0.  Clobbers AF, BC, DE, IX.
+; Allocate DE bytes. Returns HL = payload or 0. Clobbers AF, BC, DE.
 __malloc_de:
 	LD	A,D
 	OR	A
@@ -54,24 +51,17 @@ __malloc_de:
 	JR	NC,_mde_sized
 	LD	DE,2		; smallest payload holds the free-list link
 _mde_sized:
-	LD	HL,(_heap_ptr)
-	LD	A,H
-	OR	L
-	JR	NZ,_mde_init
-	LD	HL,__END__
-	LD	(_heap_ptr),HL
-_mde_init:
 	LD	BC,_free_head	; BC = address of the link that points at HL
 	LD	HL,(_free_head)
 _mde_scan:
 	LD	A,H
 	OR	L
 	JR	Z,_mde_grow
-	PUSH	HL
-	POP	IX		; IX = candidate block
-	LD	L,(IX+0)
-	LD	H,(IX+1)	; HL = its size
-	OR	A
+	PUSH	HL		; candidate header
+	LD	A,(HL)
+	INC	HL
+	LD	H,(HL)
+	LD	L,A		; HL = its size, carry still clear from OR L
 	SBC	HL,DE		; HL = size - request
 	JR	C,_mde_next
 	LD	A,H
@@ -83,12 +73,13 @@ _mde_scan:
 _mde_split:
 	DEC	HL
 	DEC	HL		; HL = size of what is left free
-	LD	(IX+0),L
-	LD	(IX+1),H
-	PUSH	IX
 	POP	BC
+	LD	A,L
+	LD	(BC),A
+	INC	BC
+	LD	A,H
+	LD	(BC),A
 	ADD	HL,BC
-	INC	HL
 	INC	HL		; HL = header of the new block, at the end
 	LD	(HL),E
 	INC	HL
@@ -96,29 +87,36 @@ _mde_split:
 	INC	HL		; HL = payload
 	RET
 _mde_whole:
-	LD	L,(IX+2)
-	LD	H,(IX+3)	; HL = next free block
-	LD	A,L
-	LD	(BC),A		; unlink the candidate
-	INC	BC
-	LD	A,H
-	LD	(BC),A
-	PUSH	IX
 	POP	HL
 	INC	HL
-	INC	HL		; HL = payload
+	INC	HL		; HL = payload, also the link to the next block
+	LD	A,(HL)
+	LD	(BC),A
+	INC	HL
+	INC	BC
+	LD	A,(HL)
+	LD	(BC),A
+	DEC	HL
 	RET
 _mde_next:
-	PUSH	IX
-	POP	BC
-	INC	BC
-	INC	BC		; BC = &candidate.next
-	LD	L,(IX+2)
-	LD	H,(IX+3)
+	POP	HL
+	INC	HL
+	INC	HL
+	LD	B,H
+	LD	C,L		; BC = &candidate.next
+	LD	A,(HL)
+	INC	HL
+	LD	H,(HL)
+	LD	L,A
 	JR	_mde_scan
 
 _mde_grow:
 	LD	HL,(_heap_ptr)
+	LD	A,H
+	OR	L
+	JR	NZ,_mde_init
+	LD	HL,__END__
+_mde_init:
 	PUSH	HL		; header of the new block
 	INC	HL
 	INC	HL
@@ -126,13 +124,8 @@ _mde_grow:
 	JR	C,_mde_oom
 	LD	B,H
 	LD	C,L		; BC = new top
-	LD	HL,0
-	ADD	HL,SP
-	PUSH	DE
-	LD	DE,255
-	OR	A
-	SBC	HL,DE		; HL = SP - 255
-	POP	DE
+	LD	HL,-255
+	ADD	HL,SP		; HL = SP - 255
 	OR	A
 	SBC	HL,BC		; carry if the new top is above SP - 255
 	JR	C,_mde_oom

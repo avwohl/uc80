@@ -7,7 +7,7 @@ CONIN	EQU	1
 PRTSTR	EQU	9
 
 	EXTRN	__sdiv16
-	EXTRN	__smod16
+	EXTRN	__divrem
 
 	CSEG
 
@@ -30,16 +30,20 @@ _div:
 	LD	L,(IX+6)	; HL = denom
 	LD	H,(IX+7)
 
-	; Compute quotient
-	PUSH	HL
-	PUSH	DE
+	; __sdiv16 leaves the magnitude of the remainder in __divrem.
+	; Its sign in C is the sign of the original numerator.
 	CALL	__sdiv16
 	LD	(_div_result),HL
-	POP	DE
-	POP	HL
-
-	; Compute remainder
-	CALL	__smod16
+	LD	HL,(__divrem)
+	BIT	7,(IX+5)
+	JR	Z,_div_store
+	XOR	A
+	SUB	L
+	LD	L,A
+	SBC	A,A
+	SUB	H
+	LD	H,A
+_div_store:
 	LD	(_div_result+2),HL
 
 	LD	HL,_div_result

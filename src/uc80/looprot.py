@@ -40,9 +40,10 @@ It rotates a loop when
   labels and the ``ret``.
 
 Only hot loops are rotated, and only while the copies fit in a budget of
-2 percent of the code (at least 32 bytes), deepest loops first: an outer
+3 percent of the code (at least 32 bytes), deepest loops first: an outer
 loop needs a body of at most 32 bytes without a call, a loop inside another
-loop a body of at most 100 bytes without a call.
+loop a body of at most 100 bytes without a call. Speed mode raises the
+budget to 8 percent (at least 128 bytes) and the limits to 100 and 140 bytes.
 
 A test that holds a call is copied as it is.  A test that is a short
 ``&&`` chain is rotated at its first jump only: the copy ends at the first
@@ -180,7 +181,7 @@ _JR_BACK = re.compile(
     r"^\t(jr)\s+(nz|z|nc|c|po|pe|p|m),\s*(@FORB\d+)\s*(?:;.*)?$", re.I)
 
 
-def fast_bottom_tests(code: str) -> str:
+def fast_bottom_tests(code: str, limit: int = NESTED_BYTES) -> str:
     """The bottom test of a counted ``for`` loop (``--no-for-entry`` turns
     the shape off) jumps back with ``jr cc`` (12 T-states when taken).
     Rotation uses ``jp cc`` (10).  A hot loop, without a call and with a
@@ -201,23 +202,32 @@ def fast_bottom_tests(code: str) -> str:
         body = [x for x in lines[pos[m.group(3)] + 1:k] if _is_instruction(x)]
         if any(_CALL.match(x) for x in body):
             continue
-        if sum(_bytes(x) for x in body) > NESTED_BYTES:
+        if sum(_bytes(x) for x in body) > limit:
             continue
         lines[k] = f"\tjp\t{m.group(2)},{m.group(3)}"
     return "\n".join(lines)
 
 
-def rotate(code: str) -> str:
+def rotate(code: str, *, speed: bool = False) -> str:
     """Rotate the loops of the program text ``code``."""
+    # Larger bodies still benefit from avoiding a jump per iteration.
+    # Keep the tuning overrides available for comparisons in both modes.
+    def limit(key, normal, fast):
+        return fast if speed and "UC80_ROT_" + key not in os.environ else normal
+
+    nested = limit("NESTED", NESTED_BYTES, 140)
     if HARDEN:
-        code = fast_bottom_tests(code)
-    return _rotate(code)
+        code = fast_bottom_tests(code, nested)
+    return _rotate(code, nested, limit("BODY", BODY_BYTES, 100),
+                   limit("OUTER", OUTER_BYTES, 14), limit("MIN", MIN_BUDGET, 128),
+                   limit("PERCENT", BUDGET_PERCENT, 8))
 
 
 HARDEN = True
 
 
-def _rotate(code: str) -> str:
+def _rotate(code: str, nested_limit: int, body_limit: int, outer_limit: int,
+            minimum: int, percent: int) -> str:
     if "@FOR" not in code and "@WHILE" not in code:
         return code
     lines = code.split("\n")
@@ -342,16 +352,16 @@ def _rotate(code: str) -> str:
         if any(_HEAD.match(lines[x]) for x in range(test_end + 1, k)):
             # a loop inside: only a short test pays
             if INNERMOST and sum(_bytes(x) for x in lines[i + 1:test_end]
-                                 if _is_instruction(x)) > OUTER_BYTES:
+                                 if _is_instruction(x)) > outer_limit:
                 continue
         body_bytes = sum(_bytes(x) for x in lines[test_end + 1:k]
                          if _is_instruction(x))
         has_call = any(_CALL.match(x) for x in lines[test_end + 1:k])
         nested = any(a < i and k < b for a, b in spans)
         if nested:
-            ok = body_bytes <= NESTED_BYTES and (CALLS_OK or not has_call)
+            ok = body_bytes <= nested_limit and (CALLS_OK or not has_call)
         else:
-            ok = body_bytes <= BODY_BYTES and (CALLS_OK or not has_call)
+            ok = body_bytes <= body_limit and (CALLS_OK or not has_call)
         if not ok:
             continue
         body_label = f"@RB{count}"
@@ -369,10 +379,9 @@ def _rotate(code: str) -> str:
         cost = sum(_bytes(x) for x in copy if _is_instruction(x)) + 1
         cands.append((-depth, body_bytes, k, test_end, copy, body_label, cost))
         reserved.update((k, test_end))
-    # Budget: the deepest loops with the shortest bodies first, until the
-    # copies have used about 1.5 percent of the code of the program.
-    budget = max(MIN_BUDGET, sum(_bytes(x) for x in lines
-                                 if _is_code(x)) * BUDGET_PERCENT // 100)
+    # Prefer the deepest loops with the shortest bodies.
+    budget = max(minimum, sum(_bytes(x) for x in lines
+                                 if _is_code(x)) * percent // 100)
     cands.sort(key=lambda c: c[:2])
     for _d, _bb, k, test_end, copy, body_label, cost in cands:
         if cost > budget:

@@ -7,7 +7,8 @@ CONIN	EQU	1
 PRTSTR	EQU	9
 
 	EXTRN	__sdiv32
-	EXTRN	__smod32
+	EXTRN	__rem32
+	EXTRN	__neg32
 	EXTRN	__tmp32
 
 	CSEG
@@ -42,21 +43,15 @@ _ldiv:
 	LD	E,(IX+6)
 	LD	D,(IX+7)
 
-	; Save numer for mod computation
-	PUSH	DE
-	PUSH	HL
-
-	; Compute quotient: DEHL / __tmp32
+	; __sdiv32 leaves the unsigned remainder of the absolute operands.
+	; Restore only the numerator's sign, including for a negative divisor.
 	CALL	__sdiv32
 	LD	(_ldiv_result),HL
 	LD	(_ldiv_result+2),DE
-
-	; Restore numer
-	POP	HL
-	POP	DE
-
-	; Compute remainder: DEHL % __tmp32 (denom still in __tmp32)
-	CALL	__smod32
+	LD	HL,(__rem32)
+	LD	DE,(__rem32+2)
+	BIT	7,(IX+7)
+	CALL	NZ,__neg32
 	LD	(_ldiv_result+4),HL
 	LD	(_ldiv_result+6),DE
 

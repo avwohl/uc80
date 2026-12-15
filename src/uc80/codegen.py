@@ -11636,7 +11636,8 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         if self._fill_try(stmt):
             return
         if (self.optimize_code_speed and self._byte_loop_address_taken is not None
-                and byte_loops.try_emit_reflected_crc(self, stmt)):
+                and (byte_loops.try_emit_reflected_crc(self, stmt)
+                     or self.enable_blockops and byte_loops.try_emit_indexed_move(self, stmt))):
             self._byte_loop_lowered = True
             return
         if (self._byte_loop_address_taken is not None
@@ -14043,6 +14044,15 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                     self.ctx.emit_instr("ld", f"DE,{bits >> 16}")
                     return
         if self.optimize_code_speed and not self._optnone_now and op == "*":
+            # Conversion of an integer produces a normal float or zero.
+            # Multiplication by +1 is exact for those values. Arbitrary
+            # floats can include subnormals, which __fmul flushes.
+            for factor, value in ((expr.left, expr.right), (expr.right, expr.left)):
+                if isinstance(factor, ast.Cast) and self._is_float_expr(factor):
+                    factor = factor.expr
+                if self._normal_float_literal(factor) == 1 and not self._is_float_expr(value):
+                    self._gen_float_operand(value)
+                    return
             if isinstance(expr.left, ast.FloatLiteral) and float_value(expr.left) == 2.0:
                 self._gen_float_double(expr.right)
                 return
@@ -14891,6 +14901,27 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         if self._expr_has_side_effects(expr.left):
             self._gen_compound_assignment_safe(expr, op)
             return
+        # A boolean contributes either zero or one. Branch around the
+        # whole update when it contributes zero. Keep an observable
+        # read and write for volatile objects even on the zero path.
+        if (self.optimize_code_speed and not self._optnone_now and expr is self._discard_expr
+                and op in ("+", "-") and isinstance(expr.left, ast.Identifier)
+                and ((isinstance(expr.right, ast.UnaryOp) and self._op_of(expr.right) == "!")
+                     or (isinstance(expr.right, ast.BinaryOp)
+                         and (self._op_of(expr.right) in ("==", "!=", "<", "<=", ">", ">=", "&&", "||")
+                              or self._op_of(expr.right) == "&"
+                              and self._const_int_operand(expr.right.right) == 1)))):
+            sym = self._simple_sym(expr.left)
+            t = _to_legacy(sym.sym_type) if sym else None
+            if (isinstance(t, lt.BasicType) and self._scalar16_type(t)
+                    and not self._is_volatile_type(t) and not bitint.width(t)
+                    and not self._node_touches_volatile(expr.left)):
+                done = self.ctx.new_label("SKIP")
+                self._gen_cond_false_jump(expr.right, done)
+                self.gen_expr_discard(ast.UnaryOp(op="++" if op == "+" else "--",
+                                                  operand=expr.left, pos=expr.pos))
+                self.ctx.emit_label(done)
+                return
         # A 16-bit *p, a[i] or s.m with a constant or simple right side:
         # address once, update in HL, store through DE.
         if self._gen_compound16_inplace(expr, op):
