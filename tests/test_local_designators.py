@@ -1,4 +1,7 @@
 """Exercise nested automatic initializers found via dcc's tc99init."""
+import subprocess
+import sys
+
 import pytest
 
 from .test_struct_return_abi import build_and_run, pytestmark  # noqa: F401
@@ -86,3 +89,37 @@ int main(void) {
 }
 """
     assert "1 7 8 7 7 8 -7 100000 0" in build_and_run(tmp_path, source, flags)
+
+
+@pytest.mark.parametrize("flags", [(), ("--no-shared-storage",), ("--int=32",)])
+def test_unsized_array_follows_designated_element(tmp_path, flags):
+    source = r"""
+#include <stdio.h>
+struct Point { int x, y; };
+int a[] = {5, [2] = 2, 3};
+struct Point b[] = {[2].x = 7, 8, 9, 10};
+int c[] = {[1] = 1, [1] = 2, [0] = 3};
+int main(void) {
+    int d[] = {[2 ... 4] = 6, 7};
+    if (sizeof a != 4 * sizeof(int) || a[0] != 5 || a[1] || a[2] != 2 || a[3] != 3)
+        return 1;
+    if (sizeof b != 4 * sizeof(struct Point) || b[2].x != 7 || b[2].y != 8 ||
+        b[3].x != 9 || b[3].y != 10) return 2;
+    if (sizeof c != 2 * sizeof(int) || c[0] != 3 || c[1] != 2) return 3;
+    if (sizeof d != 6 * sizeof(int) || d[2] != 6 || d[4] != 6 || d[5] != 7)
+        return 4;
+    puts("bounds ok");
+    return 0;
+}
+"""
+    assert "bounds ok" in build_and_run(tmp_path, source, flags)
+
+
+def test_empty_array_element_rejects_scalar(tmp_path):
+    src = tmp_path / "empty.c"
+    src.write_text("int a[][0] = { [2] = 3 };")
+    result = subprocess.run(
+        [sys.executable, "-m", "uc80.main", "--no-whole-program", str(src),
+         "-o", str(tmp_path / "empty.mac")],
+        capture_output=True, text=True, timeout=30)
+    assert result.returncode != 0 and "no scalar subobject" in result.stderr

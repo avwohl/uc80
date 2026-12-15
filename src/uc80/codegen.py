@@ -9,6 +9,7 @@ import copy
 import dataclasses
 from dataclasses import dataclass, field
 from enum import Enum, auto
+import itertools
 import os
 import re
 import struct
@@ -4344,21 +4345,13 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                 size=make_int_lit(array_size)
             )
 
-        # Check for designated initializers with array index - size = max_index + 1
-        max_desig_index = -1
-        for v in init.values:
-            if isinstance(v, ast.DesignatedInit) and v.designators:
-                d = v.designators[0]
-                if isinstance(d, int):
-                    max_desig_index = max(max_desig_index, d)
-                elif isinstance(d, ast.IntLiteral):
-                    max_desig_index = max(max_desig_index, int_value(d))
-                elif isinstance(d, tuple) and len(d) == 2:
-                    # Range designator [start...end]
-                    _, end = d
-                    end_val = int_value(end) if isinstance(end, ast.IntLiteral) else end
-                    if isinstance(end_val, int):
-                        max_desig_index = max(max_desig_index, end_val)
+        # The last index written can be beyond the last designator, as
+        # in {5, [2] = 2, 3}. Follow the same subobjects as the emitter
+        # so nested fields, ranges and repeated indices also agree.
+        if any(isinstance(v, ast.DesignatedInit) for v in init.values):
+            last = max(path[0] for _, _, _, path, _ in
+                       self._designated_values(var_type, init.values, 0))
+            return lt.ArrayType(base_type=base_type, size=make_int_lit(last + 1))
 
         # Count elements in initializer
         if isinstance(base_type, lt.StructType):
@@ -4375,10 +4368,6 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                     array_size = len(init.values)
         else:
             array_size = len(init.values)
-
-        # Ensure size accounts for designated indices
-        if max_desig_index >= 0:
-            array_size = max(array_size, max_desig_index + 1)
 
         # Create new ArrayType with inferred size
         return lt.ArrayType(
@@ -10401,9 +10390,18 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                 first = 0
             elif not isinstance(first, int):
                 first = self._eval_const_expr(first)
-            if isinstance(first, int) and first >= 0 and count is not None:
-                for i in range(first, count):
-                    yield elem, offset + i * size, None, (*path, i)
+            if not isinstance(first, int) or first < 0:
+                return
+            # During bound inference only the outer array is open-ended.
+            # The number of initializer values limits iteration in that case.
+            if aggregate.size is None and not path:
+                indices = itertools.count(first)
+            elif count is not None:
+                indices = range(first, count)
+            else:
+                return
+            for i in indices:
+                yield elem, offset + i * size, None, (*path, i)
         elif isinstance(aggregate, lt.StructType):
             members = (self._designated_members(aggregate) if first is not None
                        else self._get_positional_members(aggregate))
@@ -10444,8 +10442,14 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                         break
                 if isinstance(typ, lt.StructType) and is_struct_type(self._get_expr_type(value)):
                     break
-                levels.append(self._init_subobjects(typ, offset, path))
-                typ, offset, bf, path = advance(value)
+                children = self._init_subobjects(typ, offset, path)
+                child = next(children, None)
+                if child is None:
+                    # An open-ended array of empty aggregates has no
+                    # scalar leaf. Advancing to its next element loops.
+                    raise CodegenError("no scalar subobject for initializer", value)
+                levels.append(children)
+                typ, offset, bf, path = child
             return typ, offset, bf, path, value
 
         def designate(typ, offset, prefix, path, value):
