@@ -610,21 +610,25 @@ def _table_float_product() -> tuple[str, str]:
 def load_runtime_library(shortcuts: bool = True,
                          compact_div16: bool = True,
                          compact_arithmetic: bool = False,
-                         fast_arithmetic: bool = False) -> RuntimeLibrary:
+                         fast_arithmetic: bool = False,
+                         fast_div16: bool = True) -> RuntimeLibrary:
     """Load the default runtime library.  Without ``shortcuts`` the lines
     tagged ``;@rt-shortcut`` are left out.  Without ``compact_div16`` the
     functions of lib/rt_alt/*.mac (the older __div16, with __dv8w for a
     divisor of 256 or more) replace the ones of the same name. Compact
     arithmetic replaces integer multiply and divide and selected
     binary32 operations. Fast arithmetic uses page-aligned multiply
-    tables and specialized integer and binary32 routines."""
+    tables and specialized integer and binary32 routines. With
+    fast_div16 off, the explicit legacy divider choice takes priority."""
     lib = RuntimeLibrary()
     runtime_path = lib_file("runtime.mac")
     if runtime_path.exists():
         lib.load_file(runtime_path,
                       None if shortcuts else RT_SHORTCUT_TAG)
         alternatives = []
-        if not compact_div16:
+        if fast_arithmetic and fast_div16:
+            alternatives.append("rt_div16_fast.mac")
+        elif not compact_div16:
             alternatives.append("rt_div16.mac")
         if compact_arithmetic:
             alternatives.extend(("rt_mul32.mac", "rt_div32.mac", "rt_sdivmod32.mac",
@@ -633,6 +637,19 @@ def load_runtime_library(shortcuts: bool = True,
         if fast_arithmetic:
             alternatives.extend(("rt_funpack.mac", "rt_smul16_32.mac", "rt_mul16_small.mac",
                                  "rt_u8tof.mac", "rt_fcmp_constant.mac", "rt_fsub_fast.mac"))
+            mul64 = lib.get_function("__mul64")
+            if mul64:
+                # Both operands fit in 16 bits on the short path. The high
+                # 32 bits of the accumulator are already clear in this case.
+                first, word, rest = mul64.source.partition("\n__mul64_word:\n")
+                _, full, tail = rest.partition("\n__mul64_full:\n")
+                copy, marker, loop = tail.partition("\tLDIR\n\tLD\tB,A")
+                if word and full and marker:
+                    fast = lib_file("rt_alt/rt_mul64_word.mac").read_text().rstrip()
+                    mul64.source = (first + word + fast + full + copy
+                                    + "\tLDIR\n__mul64_copied:\n\tLD\tB,A" + loop)
+                    mul64.dependencies.add("__mul16_32")
+                    mul64.externs.add("__mul16_32")
             fdiv = lib.get_function("__fdiv")
             if fdiv:
                 before, start, rest = fdiv.source.partition("\n__fdiv_man:\n")

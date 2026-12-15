@@ -7000,7 +7000,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         from . import divmod_pair
         self.divmod_pairs = divmod_pair.run(
             unit, int_size=self.type_config.int_size, name_of=function_name,
-            params_of=function_params, skip=self.optnone)
+            params_of=function_params, skip=self.optnone, wide=self.fast_embedded_runtime)
         self._dm_pending = getattr(unit, "_dm_pending", {})
 
     def _gen_divmod_first(self, expr) -> None:
@@ -7037,6 +7037,42 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         else:
             self._store_local(cap["sym"], 2)
             e("ex", "DE,HL")
+        cap["done"] = True
+        return True
+
+    def _dm_call64(self, expr, op: str) -> bool:
+        """Keep the second result of a wide divide in the pair's local."""
+        cap = self._dm_capture
+        if cap is None or cap["node"] is not expr or cap["done"]:
+            return False
+        sym = cap["sym"]
+        unsigned = self._binop_is_unsigned(expr)
+        if (sym is None or self._type_size(sym.sym_type) != 8
+                or unsigned != self._bunsigned(sym.sym_type)):
+            return False
+        e = self.ctx.emit_instr
+        if not unsigned:
+            # __sdiv64 corrects the quotient only. The remainder has
+            # the sign of the original dividend, independent of the divisor.
+            e("ld", "A,(__acc64+7)")
+            e("push", "AF")
+        self._call_runtime("__div64" if unsigned else "__sdiv64")
+        if op == "%":
+            self._store_local_64(sym)
+        else:
+            self._call_runtime("__mov64")  # save quotient in __tmp64
+        self.ctx.runtime_used.add("__rem64")
+        e("ld", "HL,__rem64")
+        self._call_runtime("__load64")
+        if not unsigned:
+            e("pop", "AF")
+            e("bit", "7,A")
+            self.ctx.runtime_used.add("__neg64")
+            e("call", "NZ,__neg64")
+        if op == "/":
+            self._store_local_64(sym)
+            e("ld", "HL,__tmp64")
+            self._call_runtime("__load64")
         cap["done"] = True
         return True
 
@@ -8537,6 +8573,8 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                     offset=param_offset,
                     is_param=True,
                 )
+                if size == 4 and self.optimize_code_speed:
+                    self._rl_note(self.ctx.locals[p_name])
                 self.dbgv_param(p_name, p_dbg_type,
                                 self.ctx.locals[p_name], False, p)
                 if any(vla.bounds(p_array, through_pointers=True)):
@@ -8914,6 +8952,14 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                 return False
         return True
 
+    def _unsigned_auto_word(self, expr):
+        sym = self._simple_sym(expr)
+        if sym is None or sym.is_global or expr.name.text in self._vol_names:
+            return False
+        t = _to_legacy(sym.sym_type)
+        return (self._bunsigned(t) and self._type_size(t) == 2
+                and not self._is_volatile_type(t) and not bitint.width(t))
+
     def gen_compound_stmt(self, stmt: ast.CompoundStmt) -> None:
         """Generate code for a compound statement (block)."""
         # Save block-scoped extern names for scope restoration
@@ -8932,7 +8978,17 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         items = stmt.items
         i = 0
         self.dbgv_block_push(stmt)
+        fold_words = (self.optimize_code_speed and not self._optnone_now
+                      and self.type_config.int_size == 2 and not self.debug_info)
+        if fold_words:
+            from .unsigned_updates import simplify
         while i < len(items):
+            if fold_words and i + 1 < len(items):
+                folded = simplify(items, i, self._unsigned_auto_word)
+                if folded:
+                    expr, i = folded
+                    self._gen_block_item(ast.ExpressionStmt(expr=expr, pos=expr.pos))
+                    continue
             pair = (self._dm_pair(items[i], items[i + 1])
                     if i + 1 < len(items) else None)
             if pair is None:
@@ -13715,6 +13771,8 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             self._call_runtime("__sub64")
         elif op == "*":
             self._call_runtime("__mul64")
+        elif op in ("/", "%") and self._dm_call64(expr, op):
+            pass
         elif op == "/":
             is_unsigned = self._binop_is_unsigned(expr)
             if is_unsigned:

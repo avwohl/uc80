@@ -1,0 +1,131 @@
+; Unsigned DE / HL. Return quotient in HL, remainder in DE and __divrem.
+; BC, IX and IY are preserved. Keep the runtime's zero-divisor result.
+	.Z80
+	EXTRN	__divrem
+	CSEG
+	PUBLIC	__div16
+__div16:
+	LD	A,H
+	OR	A
+	JR	Z,__div16_byte
+	EX	DE,HL
+	SBC	HL,DE		; OR cleared carry
+	JR	C,__div16_lt
+	JR	Z,__div16_one
+	; A second subtraction separates quotient 1 from larger quotients.
+	SBC	HL,DE
+	JR	C,__div16_restore
+	ADD	HL,DE
+	ADD	HL,DE
+	PUSH	BC
+	; 256 <= divisor <= dividend/2. Quotient fits in a byte, and
+	; doubling a partial remainder cannot overflow a word.
+	LD	A,L
+	LD	L,H
+	LD	H,0
+	LD	B,4
+__div16_step:
+	RLA
+	ADC	HL,HL
+	SBC	HL,DE
+	JR	NC,__div16_next
+	ADD	HL,DE
+__div16_next:
+	RLA
+	ADC	HL,HL
+	SBC	HL,DE
+	JR	NC,__div16_pair
+	ADD	HL,DE
+__div16_pair:
+	DJNZ	__div16_step
+	RLA
+	CPL
+	EX	DE,HL
+	LD	L,A
+	LD	H,0
+	POP	BC
+	LD	(__divrem),DE
+	RET
+
+__div16_byte:
+	LD	A,L
+	OR	A
+	JR	Z,__div16_zero
+	EX	DE,HL
+	LD	A,H
+	OR	A
+	JR	NZ,__div16_nonzero
+	LD	A,L
+	SUB	E
+	JR	C,__div16_small
+	CP	E
+	JR	NC,__div16_start
+	LD	E,A
+	LD	HL,1
+__div16_small_done:
+	LD	(__divrem),DE
+	RET
+__div16_small:
+	EX	DE,HL
+	LD	HL,0
+	JR	__div16_small_done
+__div16_start:
+	XOR	A
+__div16_nonzero:
+	; A is the high byte. If it is below the divisor it is already
+	; the partial remainder and only eight dividend bits remain.
+	PUSH	BC
+	LD	B,4
+	CP	E
+	JR	NC,__div16_full
+	LD	H,L
+	LD	L,0
+	JR	__div16_bits
+__div16_full:
+	LD	B,8
+	XOR	A
+__div16_bits:
+	; Shift two dividend bits per iteration. Carry out of A means
+	; the partial remainder is at least 256, hence at least E.
+	ADD	HL,HL
+	RLA
+	JR	C,__div16_sub1
+	CP	E
+	JR	C,__div16_nextbit
+__div16_sub1:
+	SUB	E
+	INC	L
+__div16_nextbit:
+	ADD	HL,HL
+	RLA
+	JR	C,__div16_sub2
+	CP	E
+	JR	C,__div16_done
+__div16_sub2:
+	SUB	E
+	INC	L
+__div16_done:
+	DJNZ	__div16_bits
+	LD	E,A
+	POP	BC
+	LD	(__divrem),DE
+	RET
+
+__div16_restore:
+	ADD	HL,DE
+__div16_one:
+	EX	DE,HL
+	LD	HL,1
+	LD	(__divrem),DE
+	RET
+__div16_lt:
+	ADD	HL,DE
+	EX	DE,HL
+	LD	HL,0
+	LD	(__divrem),DE
+	RET
+__div16_zero:
+	LD	DE,0
+	LD	(__divrem),DE
+	RET
+	END

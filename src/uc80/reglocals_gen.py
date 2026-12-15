@@ -208,6 +208,7 @@ class RegLocalsMixin:
 
     def _rl_begin(self, name: str, func) -> None:
         self._rl_vars = []
+        self._rl_long_slots = set()
         self._rl_final = {}         # -g: slot key -> register of a local
         self._rl_fn_ok = False
         if not self._rl_on or name in self._rl_skip:
@@ -237,6 +238,11 @@ class RegLocalsMixin:
         except Exception:
             return
         is_ptr = isinstance(t, cg.lt.PointerType)
+        if size == 4 and self.optimize_code_speed and not self.debug_info and not is_ptr:
+            if sym.uses_shared_storage:
+                self._rl_long_slots.add(("auto", sym.shared_offset))
+            elif -128 <= sym.offset <= 124:
+                self._rl_long_slots.add(("ix", sym.offset))
         if size not in (1, 2):
             return
         if sym.uses_shared_storage:
@@ -292,6 +298,9 @@ class RegLocalsMixin:
             gain = igain
         elif res is None:
             return
+        if self._rl_long_slots:
+            from .loop_regs import promote
+            base_lines = promote(base_lines, self._rl_long_slots)
         if self.debug_info:
             self._rl_final = {(v.kind, v.base): v.reg for v in assigned
                               if v.reg and v.reg != "?"}

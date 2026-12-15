@@ -6,6 +6,11 @@ once for the remainder:
     a[n] = x % n;
     x = 10 * a[n - 1] + x / n;
 
+In speed mode adjacent 64-bit assignments can also share a divide.
+Here the second operation may be a compound assignment and the divisor
+may be a pure expression of automatic integers. A temporary holds all
+eight bytes. Both destinations are written in the original order.
+
 The runtime routine that divides leaves both results (__div16 returns the
 quotient in HL and the remainder in DE).  The pass finds such pairs and
 rewrites the first operation to the intrinsic call
@@ -235,7 +240,7 @@ def _deep_name(d):
     return _tok(d.name) if d is not None else None
 
 
-def run(unit, *, int_size=2, name_of=None, params_of=None,
+def run(unit, *, int_size=2, name_of=None, params_of=None, wide=False,
         skip=frozenset()) -> int:
     """``skip``: functions under optnone, which the pass leaves alone."""
     if int_size != 2:
@@ -287,6 +292,7 @@ def run(unit, *, int_size=2, name_of=None, params_of=None,
         if (isinstance(it, ast.FunctionDef) and it.body is not None
                 and name_of(it) not in skip):
             fx = _Func(it, gtypes, gaddr, params_of)
+            fx.wide = wide
             pairs = []
             _block_items_walk(it.body, fx, pairs)
             funcs.append((it, fx, pairs))
@@ -404,7 +410,82 @@ def _item_exprs(item):
     return []
 
 
+_LL = {"long long", "int long long", "long long signed", "int long long signed",
+       "long long unsigned", "int long long unsigned"}
+
+
+def _wide_sig(expr, fx):
+    """A value numbered by syntax, restricted to unaliased automatic integers."""
+    if isinstance(expr, ast.Identifier):
+        name = _tok(expr.name)
+        key = _norm(fx.types.get(name))
+        if (name not in fx.addr and name not in fx.static_names
+                and (key in _LL or key in _SIGNED or key in _UNSIGNED)):
+            return ("var", name)
+    if isinstance(expr, ast.IntLiteral):
+        return ("literal", _tok(expr.value))
+    if isinstance(expr, ast.BinaryOp) and _opt(expr) in ("+", "-", "*", "&", "|", "^"):
+        a, b = _wide_sig(expr.left, fx), _wide_sig(expr.right, fx)
+        if a and b:
+            return (_opt(expr), a, b)
+    return None
+
+
+def _wide_pairs(items, fx, pairs, depth):
+    """Only adjacent, unconditional assignments can participate here."""
+    consumed = None
+    for first, second in zip(items, items[1:]):
+        if (first is consumed or not isinstance(first, ast.ExpressionStmt)
+                or not isinstance(second, ast.ExpressionStmt)):
+            continue
+        a, b = first.expr, second.expr
+        if not (isinstance(a, ast.BinaryOp) and _opt(a) == "="
+                and isinstance(b, ast.BinaryOp) and _opt(b) in ("=", "/=", "%=")
+                and isinstance(b.left, ast.Identifier)):
+            continue
+        x = a.right
+        y = b.right if _opt(b) == "=" else b
+        if not (isinstance(x, ast.BinaryOp) and isinstance(y, ast.BinaryOp)
+                and (y is b or _opt(y) in ("/", "%"))
+                and (_opt(x), _opt(y).rstrip("=")) in (("/", "%"), ("%", "/"))
+                and isinstance(x.left, ast.Identifier)):
+            continue
+        key = _norm(fx.types.get(_tok(x.left.name)))
+        if key not in _LL:
+            continue
+        left, right = _wide_sig(x.left, fx), _wide_sig(x.right, fx)
+        if not left or not right or (left, right) != (
+                _wide_sig(y.left, fx), _wide_sig(y.right, fx)):
+            continue
+        # An indexed store cannot alias these locals. For a direct store,
+        # also exclude assignments to any part of the divisor expression.
+        eff = _Effects()
+        _effects(a, eff)
+        if eff.odd or eff.call or any(node is not a for _, node in eff.mods):
+            continue
+        if isinstance(a.left, ast.Identifier):
+            if _mentions(x, _tok(a.left.name)):
+                continue
+        elif not isinstance(a.left, ast.Index):
+            continue
+        # The type of the saved value must agree with the common type.
+        # A signed dividend and unsigned long long divisor are handled
+        # by checking the actual type again in the generator.
+        kind = "ull" if "unsigned" in key else "ll"
+        pairs.append(((x, a, "right", None, kind), (y, b, "right", None), depth))
+        consumed = second
+
+
+def _mentions(node, name):
+    if isinstance(node, ast.Identifier):
+        return _tok(node.name) == name
+    return isinstance(node, ast.BinaryOp) and (
+        _mentions(node.left, name) or _mentions(node.right, name))
+
+
 def _scan_block(items, fx, pairs, depth=0):
+    if fx.wide:
+        _wide_pairs(items, fx, pairs, depth)
     open_: list = []        # candidates: dict(op, parent, field, idx, kind, names, glob, o)
     for item in items:
         if isinstance(item, ast.EmptyStmt):
@@ -533,11 +614,15 @@ def _apply(func, e1, e2, counter, pending):
     _set(p1, f1, i1, call1)
     # the code generator puts T in place of E2 when E1 has set T
     pending[name] = (op2, p2, f2, i2)
-    kw = "unsigned" if unsigned == "u" else "int"
+    kw = "unsigned" if unsigned in ("u", "ull") else "int"
     spec = ast.BasicTypeSpec(kw=_make_synthetic_token(
         "KW_UNSIGNED" if unsigned == "u" else "KW_INT", kw))
+    specs = [spec]
+    if unsigned in ("ll", "ull"):
+        specs.extend(ast.BasicTypeSpec(kw=_make_synthetic_token("KW_LONG", "long"))
+                     for _ in range(2))
     decl = ast.Declaration(
-        decl_specs=[spec],
+        decl_specs=specs,
         declarators=[ast.InitDeclarator(declarator=ast.Declarator(
             name=_make_synthetic_token("IDENT", name)))])
     func.body.items.insert(0, decl)
@@ -551,6 +636,11 @@ def take_second(pending, name):
     if site is None:
         return False
     op2, parent, field, idx = site
+    if op2 is parent and _opt(op2) in ("/=", "%="):
+        # A simple identifier is evaluated just once in either form.
+        parent.op = "="
+        parent.right = make_identifier(name)
+        return True
     cur = getattr(parent, field)
     if idx is None:
         if cur is not op2:

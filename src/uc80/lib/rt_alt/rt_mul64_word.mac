@@ -1,0 +1,34 @@
+	; __tmp64 fits in a word. Check the other operand.
+	LD	HL,(__acc64+2)
+	LD	A,H
+	OR	L
+	JR	NZ,__mul64_skip
+	LD	HL,(__acc64+4)
+	OR	H
+	OR	L
+	LD	HL,(__acc64+6)
+	OR	H
+	OR	L
+	JR	NZ,__mul64_skip
+	LD	BC,(__tmp64)
+	LD	DE,(__acc64)
+	CALL	__mul16_32
+	LD	(__acc64),HL
+	LD	(__acc64+2),DE
+	POP	IX
+	POP	DE
+	POP	BC
+	RET
+__mul64_skip:
+	; Copy whole words to reduce the cost of the fallback.
+	LD	IX,__tmp64+1
+	LD	HL,(__acc64+0)
+	LD	(__mul64_mcd+0),HL
+	LD	HL,(__acc64+2)
+	LD	(__mul64_mcd+2),HL
+	LD	HL,(__acc64+4)
+	LD	(__mul64_mcd+4),HL
+	LD	HL,(__acc64+6)
+	LD	(__mul64_mcd+6),HL
+	LD	A,2
+	JR	__mul64_copied

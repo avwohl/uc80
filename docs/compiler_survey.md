@@ -23,20 +23,37 @@ locally with `--opt-code-size` and `--opt-code-speed`. Each win below is strictl
 than **every successful non-uc80 Z80 result across all published presets**
 for that workload. The size and cycle columns use separate builds.
 
-| uc80 0.9.1 | Smallest incremental image | Fewest timed T-states |
+| uc80 build | Smallest incremental image | Fewest timed T-states |
 |---|---:|---:|
-| Published defaults | 6/17 | 6/17 |
-| Local size and speed presets | 17/17 | 16/17 |
+| Published 0.9.1 defaults | 6/17 | 6/17 |
+| Local 0.10.0 presets | 17/17 | 16/17 |
+| Local 0.10.1 presets | 17/17 | 17/17 |
 
 The [open preset proposal](https://github.com/zlfn/z80-bench/pull/1) already uses these four flag settings. The [manual-check proposal](https://github.com/zlfn/z80-bench/pull/2) covers uc80 0.9.1.
 
 The [workload results](../bench/results/z80_bench.csv) give the measurements
 and one winning peer configuration per metric when multiple presets tie.
 All 13 scored programs and four extended programs passed under both local
-presets. The exception on speed was extended `pi64`, where zsdcc aggressive
-took 11,262,261 cycles and uc80 took 14,105,917. These results use uc_core
+presets. The default columns are the published results. The preset
+columns are the local 0.10.1 measurements. These results use uc_core
 0.5.0, upeepz80 0.2.8, um80 0.4.4, harness `ca6f364` and ticks `c16b712`.
 The [earlier comparison](benchmarks.md#z80-bench) used December 11 data.
+
+Three speed builds changed from 0.10.0. All size builds were unchanged.
+
+| Program | Previous T-states | New T-states | Previous speed bytes | New speed bytes |
+|---|---:|---:|---:|---:|
+| `pi64` | 14,105,917 | 6,386,897 | 1,677 | 1,869 |
+| `fact64` | 4,911,067 | 2,806,771 | 679 | 870 |
+| `dhrystone` | 9,767,145 | 9,310,145 | 3,114 | 3,094 |
+
+On `pi64`, the published zsdcc aggressive build took 11,262,261 T-states.
+In uc80 0.10.0 the multiply helper spent 7,562,256 T-states in 1,550 calls.
+The new speed runtime uses a full 32-bit product when both inputs fit an
+unsigned word. Otherwise it preserves 64-bit arithmetic. The compiler also
+[shares a divide](family_l.md#one-divide-for-x--y-and-x--y) when adjacent
+assignments need both the quotient and the remainder. The `pi64` size build
+still uses 1,142 incremental bytes.
 
 uc80 passed 85/85 automated C probes and the repository's manual check
 passed 19/19 features in 41 cases. Another 37 entries in the
@@ -155,9 +172,9 @@ They are separate from the site's nightly builds and bare-memory harness.
 | Against | Faster uc80 speed build | Smaller uc80 size build, whole image | Smaller after control subtraction |
 |---|---:|---:|---:|
 | sccz80 | 41/41 | 41/41 | 36/41 |
-| 80cc | 35/41 | 41/41 | 33/41 |
-| zsdcc | 32/39 | 39/39 | 20/39 |
-| Best passing z88dk build per program and metric | 31/41 | 41/41 | 21/41 |
+| 80cc | 36/41 | 41/41 | 33/41 |
+| zsdcc | 34/39 | 39/39 | 20/39 |
+| Best passing z88dk build per program and metric | 33/41 | 41/41 | 21/41 |
 
 zsdcc failed the checks for `bitfieldbench` and `divbench` in both modes.
 Only successful pairs count. Timings include startup, tests, output and
@@ -166,18 +183,36 @@ with sccz80, 5,796 with 80cc and 5,728 with zsdcc. Image means code plus
 initialized data, excluding BSS and disk padding. Subtracting each
 compiler's own control is a sensitivity check. It cannot isolate every
 library routine. Against the best passing z88dk build, the geometric mean
-of uc80's cycle ratios is 0.835 and its adjusted size ratio is 1.011.
+of uc80's cycle ratios is 0.783 and its adjusted size ratio is 1.011.
 Much of the whole-image advantage on small programs comes from fixed costs.
 
-The largest losses deserve profiling. On `m4vcfe` uc80 took 13,483,998
-T-states against 80cc's 2,433,633. On `lshiftbench` it took 17,426,847
-against zsdcc's 10,477,293. I measured function entry through return in romrun with unmodified COM
-bytes. In `m4vcfe`, 10,000 calls to unsigned division took 7,471,386
-T-states (55%). Multiplication took 1,071,953. The entire nested call
-tree took only 18,341. In `lshiftbench`, `crc16_update` accounted for
-15,751,914 of 17,426,463 T-states (90%). Its loop reloads and spills
-the 32-bit value every iteration. This points to general register
-allocation and division costs. No special cases were added for either test.
+Two former losses now run faster with 0.10.1. The figures include the
+test driver. Each comparison uses the same z88dk sources and settings
+as before.
+
+| Program | uc80 0.10.0 | uc80 0.10.1 | Fastest passing z88dk build |
+|---|---:|---:|---|
+| `m4vcfe` | 13,483,998 | 2,190,685 | 80cc, 2,433,633 |
+| `lshiftbench` | 17,426,847 | 9,207,533 | zsdcc, 10,477,293 |
+
+In the original `m4vcfe`, unsigned division took 55% of the time.
+With the new 16-bit divider alone the first prototype still took
+6,982,612 T-states. The larger gain came from simplifying consecutive
+updates to an unsigned local when their result follows from the original
+value. This can eliminate division entirely. A benchmark that repeats
+redundant arithmetic measures how much work a compiler removes.
+
+In `lshiftbench`, 90% of the original runtime was in `crc16_update`.
+The [register pass](../src/uc80/loop_regs.py) keeps a 32-bit value in DEHL
+through eligible counted loops and accesses its bytes directly. It
+excludes volatile variables, unknown memory accesses and extra loop exits.
+[Arithmetic tests](../tests/test_speed_arithmetic.py) compare generated
+programs with host results. [Guard tests](../tests/test_speed_guards.py)
+exercise unsafe loops and unsigned identities independently of these benchmarks.
+
+A z88dk build still wins on `charbench`, `intbench`, `listbench`, `m4doors`,
+`recordbench`, `searchbench`, `strbench` and `structbench`. The
+[per-program results](../bench/results/peer_tests.csv) include failures.
 
 ### Scripted applications
 

@@ -666,7 +666,7 @@ z88dk,localbench,z88dk-sccz80,speed,OK,6779,655,536189410
 z88dk,localbench,z88dk-zsdcc,size,OK,6440,655,241523368
 z88dk,localbench,z88dk-zsdcc,speed,OK,6458,655,232652918
 z88dk,lshiftbench,uc80,size,OK,1212,235,17864097
-z88dk,lshiftbench,uc80,speed,OK,1796,235,17426847
+z88dk,lshiftbench,uc80,speed,OK,1775,235,9207533
 z88dk,lshiftbench,z88dk-80cc,size,OK,7285,783,17926005
 z88dk,lshiftbench,z88dk-80cc,speed,OK,7285,783,17926005
 z88dk,lshiftbench,z88dk-sccz80,size,OK,7192,783,63785282
@@ -698,7 +698,7 @@ z88dk,m4gcd,z88dk-sccz80,speed,OK,6252,656,1188186
 z88dk,m4gcd,z88dk-zsdcc,size,OK,6189,656,625615
 z88dk,m4gcd,z88dk-zsdcc,speed,OK,6194,656,619065
 z88dk,m4josephus,uc80,size,OK,577,20,5158825
-z88dk,m4josephus,uc80,speed,OK,634,20,3767189
+z88dk,m4josephus,uc80,speed,OK,614,20,3069282
 z88dk,m4josephus,z88dk-80cc,size,OK,6145,655,6789684
 z88dk,m4josephus,z88dk-80cc,speed,OK,6145,655,6789684
 z88dk,m4josephus,z88dk-sccz80,size,OK,6102,655,11033610
@@ -730,7 +730,7 @@ z88dk,m4pangram,z88dk-sccz80,speed,OK,6180,656,42223427
 z88dk,m4pangram,z88dk-zsdcc,size,OK,6067,656,25085815
 z88dk,m4pangram,z88dk-zsdcc,speed,OK,6058,656,24578837
 z88dk,m4vcfe,uc80,size,OK,776,21,13898036
-z88dk,m4vcfe,uc80,speed,OK,839,21,13483998
+z88dk,m4vcfe,uc80,speed,OK,463,19,2190685
 z88dk,m4vcfe,z88dk-80cc,size,OK,6072,660,2433633
 z88dk,m4vcfe,z88dk-80cc,speed,OK,6072,660,2433633
 z88dk,m4vcfe,z88dk-sccz80,size,OK,6185,660,24721749
@@ -858,7 +858,7 @@ z88dk,switchbench,z88dk-sccz80,speed,OK,6717,727,33930216
 z88dk,switchbench,z88dk-zsdcc,size,OK,7108,727,58530049
 z88dk,switchbench,z88dk-zsdcc,speed,OK,7120,727,54301277
 z88dk,vecbench,uc80,size,OK,803,1289,12273513
-z88dk,vecbench,uc80,speed,OK,802,1287,8192757
+z88dk,vecbench,uc80,speed,OK,824,1287,8141436
 z88dk,vecbench,z88dk-80cc,size,OK,6262,1855,17164030
 z88dk,vecbench,z88dk-80cc,speed,OK,6262,1855,17164030
 z88dk,vecbench,z88dk-sccz80,size,OK,6216,1855,25924023

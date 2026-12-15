@@ -4,6 +4,15 @@ All notable changes to uc80 are recorded here. Versions follow
 `major.minor.patch`: the minor number is raised when a release changes the
 observable behaviour of a program uc80 compiles.
 
+## 0.10.1 — 2026-12-15
+
+- Speed up 64-bit multiplication for operands that fit unsigned words
+  and reuse the quotient and remainder of eligible 64-bit divisions.
+- Shorten 16-bit division for small quotients, simplify redundant unsigned
+  updates and keep 32-bit values in registers across eligible counted loops.
+- Add [measurements and tradeoffs](docs/compiler_survey.md) for both
+  optimization presets and the separate z88dk comparison.
+
 ## 0.10.0 — 2026-12-15
 
 - Build [CP/M disk overlays and banked Neo Geo ROMs](docs/images.md)

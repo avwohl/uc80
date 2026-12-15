@@ -113,7 +113,8 @@ def pairs32():
     return out
 
 
-def test_16bit_mul_div_mod_shift(tmp_path):
+@pytest.mark.parametrize("extra", [(), ("--opt-code-speed",)])
+def test_16bit_mul_div_mod_shift(tmp_path, extra):
     ps = pairs16()
     table = ",\n".join(f"{{{a}u,{b}u}}" for a, b in ps)
     src = f"""
@@ -137,7 +138,7 @@ int main(void)
     return 0;
 }}
 """
-    out = build_and_run(tmp_path, src).splitlines()
+    out = build_and_run(tmp_path, src, extra=extra).splitlines()
     out = [l for l in out if l and l[0] in "0123456789abcdef"]
     assert len(out) == len(ps)
     for (a, b), line in zip(ps, out):
@@ -214,7 +215,7 @@ int main(void)
     assert want in out, out
 
 
-@pytest.mark.parametrize("extra", [(), ("--no-embed-runtime",), ("--opt-code-size",)])
+@pytest.mark.parametrize("extra", [(), ("--no-embed-runtime",), ("--opt-code-size",), ("--opt-code-speed",)])
 def test_64bit_multiply_divide_and_remainder(tmp_path, extra):
     mask = (1 << 64) - 1
     wide = 0xFEDCBA9876543210
@@ -360,3 +361,30 @@ int main(void)
 """
     out = build_and_run(tmp_path, src)
     assert "fails=0" in out, out
+
+
+@pytest.mark.parametrize("preset", ["--opt-code-speed", "--opt-code-size"])
+def test_mul64_operand_widths(tmp_path, preset):
+    # Cross each boundary in both operand positions. Include values with
+    # zero bits 16..31 but a nonzero upper word and check wrapping products.
+    vals = [0, 1, 255, 256, 32768, 65535, 65536, 1 << 32, 1 << 48,
+            (1 << 63) + 1, (1 << 64) - 1]
+    init = ", ".join(f"0x{v:x}ULL" for v in vals)
+    src = r"""
+#include <stdio.h>
+static volatile unsigned long long vals[] = { VALS };
+int main(void) {
+    unsigned i, j;
+    for (i = 0; i < sizeof vals / sizeof vals[0]; ++i)
+        for (j = 0; j < sizeof vals / sizeof vals[0]; ++j) {
+            unsigned long long p = vals[i] * vals[j];
+            printf("%lu %lu\n", (unsigned long)(p >> 32), (unsigned long)p);
+        }
+    return 0;
+}
+""".replace("VALS", init)
+    out = build_and_run(tmp_path, src, extra=(preset,))
+    products = [(x * y) % (1 << 64) for x in vals for y in vals]
+    assert out == "".join(f"{p >> 32} {p & 0xffffffff}\n" for p in products)
+    asm = (tmp_path / "prog.mac").read_text()
+    assert ("__mul64_copied:" in asm) == (preset == "--opt-code-speed")

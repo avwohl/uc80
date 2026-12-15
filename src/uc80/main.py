@@ -2397,7 +2397,8 @@ def main() -> int:
                     compact_div16=(gen.compact_div16
                                    and not args.no_div16_compact),
                     compact_arithmetic=optimize_code_size,
-                    fast_arithmetic=gen.fast_embedded_runtime)
+                    fast_arithmetic=gen.fast_embedded_runtime,
+                    fast_div16=not args.no_div16_compact)
 
             # Get required functions from codegen AND from EXTRN references
             needed = set(gen.ctx.runtime_used)

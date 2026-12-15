@@ -108,6 +108,16 @@ The compiler finds a pair of operations when the operands are variables of 16 bi
 - Between the two statements there is no label, no loop, no `if` and no other control statement.
 - For signed values, the pair needs two conditions. The program has no other division or remainder that can call `__sdiv16` or `__smod16`. The pair is in a loop or in a function other than `main`. Else the two routines of family K (or the shared body) are smaller than `__sdivmod16`, and the pair stays as two operations. Unsigned pairs never make the image bigger.
 
+With `--opt-code-speed` and the standard embedded runtime, the 16-bit
+int configuration also handles adjacent assignments of 64-bit quotient
+and remainder, including a second `/=` or `%=` on the dividend.
+The operands must be unaliased, nonvolatile automatic integers or
+constants. A divisor expression may combine these with `+`, `-`, `*`,
+`&`, `|` and `^`. The signed path saves the dividend sign to correct the
+remainder after division. The unused result goes into an eight-byte
+temporary so both stores still take place in source order.
+`--no-divmod-pair` disables this optimization.
+
 The operands can have a typedef name (`uint16_t`, `int16_t`, `typedef unsigned UT;`) when the typedef names a plain 16-bit integer type.
 
 If the first operation does not end in a divide call (a constant divisor that is a power of two, for example), the compiler computes the second operation after the first. The result is correct in all cases.
