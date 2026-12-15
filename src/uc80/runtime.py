@@ -592,8 +592,19 @@ def _table_float_product() -> tuple[str, str]:
         tables += [f"{label}:", f"\tld\tA,({scale}+2)", "\tcp\t128", f"\tjr\tNZ,{label}_product",
                    # An exact power of two only changes the exponent.
                    f"\tld\tHL,({other})", f"\tld\tA,({other}+2)", "\tld\tE,A",
-                   "\tjp\t__fmul_man_store", f"{label}_product:",
-                   *product_columns(narrow=f"narrow_{side}"), "\tjp\t__fmul_man_norm"]
+                   "\tjp\t__fmul_man_store", f"{label}_product:"]
+        if side == "left":
+            # Two short significands have an exact 16-bit product. Its
+            # bottom 32 bits are zero, so no rounding is needed.
+            tables += ["\tld\tHL,(__fman2)", "\tld\tA,H", "\tor\tL",
+                       "\tjp\tZ,@fmul_bytes"]
+        tables += [*product_columns(narrow=f"narrow_{side}"), "\tjp\t__fmul_man_norm"]
+    tables += ["@fmul_bytes:", "\tld\tA,(__fman2+2)", "\tld\tC,A",
+               "\tld\tA,(__fman1+2)", *inline_byte_product(False, "@fmul_short"),
+               "\tbit\t7,H", "\tjr\tZ,@fmul_short_shift", "\tcall\t__fmul_expinc",
+               "\tjr\t@fmul_short_store", "@fmul_short_shift:", "\tadd\tHL,HL",
+               "@fmul_short_store:", "\tld\tE,H", "\tld\tH,L", "\tld\tL,0",
+               "\tjp\t__fmul_man_store"]
     tables += [ROM_DATA_MARKER, "\tcseg", "\t.align\t256"]
     for label, values in (("sum", range(512)),
                           ("diff", (*range(256), *range(-256, 0)))):
@@ -635,7 +646,8 @@ def load_runtime_library(shortcuts: bool = True,
                                  "rt_mul64.mac", "rt_div64.mac", "rt_fcmp.mac",
                                  "rt_u8tof.mac"))
         if fast_arithmetic:
-            alternatives.extend(("rt_funpack.mac", "rt_smul16_32.mac", "rt_mul16_small.mac",
+            alternatives.extend(("rt_int_to_float.mac", "rt_funpack.mac",
+                                 "rt_smul16_32.mac", "rt_mul16_small.mac",
                                  "rt_u8tof.mac", "rt_fcmp_constant.mac", "rt_fsub_fast.mac"))
             mul64 = lib.get_function("__mul64")
             if mul64:

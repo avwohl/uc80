@@ -48,14 +48,14 @@ from .multi_unit import (file_scope_names, uniquify_enumerators, uniquify_static
                          uniquify_types)
 
 from . import peep_local
-from . import peep_flow
+from . import peep_flow, speed_flow
 from . import ixrange, looprot, varinfo
 from . import iyptr, reglocals
 
 # Import peephole optimizer from upeepz80 library
 from upeepz80 import PeepholeOptimizer
 
-from .ast_opt import Uc80ASTOptimizer
+from .ast_opt import Uc80ASTOptimizer, large_program
 
 # Target-specific predefined macros supplied to the shared uc_core preprocessor.
 # __UC80_VERSION__ tracks uc80 (the driver), not uc_core.
@@ -246,7 +246,8 @@ class _Peephole:
     """upeepz80, then the few rules of peep_local (``stats`` is
     upeepz80's)."""
 
-    def __init__(self, inner):
+    def __init__(self, inner, *, inline=True):
+        self.inline = inline
         self.inner = inner
         # All passes and regions separated by inline asm share one namespace.
         self.labels = count(1)
@@ -260,6 +261,8 @@ class _Peephole:
         flowed = peep_flow.optimize(text)
         if flowed is not text:
             text = peep_local.optimize(flowed, self.labels)
+        if peep_flow.FAST_PAIRS and peep_flow.ENABLED:
+            return speed_flow.optimize(text, inline=self.inline)
         return text
 
 
@@ -1978,6 +1981,11 @@ def main() -> int:
                     print(f"  Deleted {n_empty} call(s) of empty functions")
                 merged_ast = ast_opt.optimize(merged_ast)
                 merged_ast._enum_fixed_types = enum_fixed
+        if (enable_inlining and args.opt_code_speed and not args.no_optimize
+                and whole_program and not rom and large_program(merged_ast)):
+            enable_inlining = False
+            if args.verbose:
+                print("  Limiting inline expansion for a large CP/M program")
         gen = CodeGenerator(module_name, enable_shared_storage, enable_dead_elimination,
                            enable_inlining, enable_const_propagation, whole_program,
                            embed_runtime=embed_runtime,
@@ -2869,7 +2877,7 @@ def main() -> int:
             peep_flow.DEAD_ALU = not args.no_dead_alu
             peep_flow.POP_CLEAN = not args.no_pop_cleanup
             peep_flow.GLOBAL_COPY = not args.no_cmp_mem
-            peephole = _Peephole(PeepholeOptimizer())
+            peephole = _Peephole(PeepholeOptimizer(), inline=enable_inlining)
             # Not peephole.optimize(code): inline asm is an optimization
             # barrier and its bytes are never rewritten.
             # Volatile accesses are fenced with labels the matcher cannot

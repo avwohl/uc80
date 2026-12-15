@@ -222,7 +222,8 @@ class _Func:
                 glob = True
             if key is None or nm in self.addr or nm in self.gaddr:
                 return None
-            if key in _SIGNED:
+            # Both signed and unsigned bytes promote to signed int.
+            if key in _SIGNED or (self.wide and key in ("char", "char signed", "char unsigned")):
                 return ("s", frozenset((nm,)), glob)
             if key in _UNSIGNED:
                 return ("u", frozenset((nm,)), glob)
@@ -308,7 +309,7 @@ def run(unit, *, int_size=2, name_of=None, params_of=None, wide=False,
     lone_signed = _program_has_lone_signed(unit, funcs, keep)
     for (it, fx, _pairs), pairs in zip(funcs, keep):
         for (e1, e2, depth) in pairs:
-            if e1[4] == "s" and lone_signed:
+            if not wide and e1[4] == "s" and lone_signed:
                 continue
             _apply(it, e1, e2, counter, pending)
             total += 1

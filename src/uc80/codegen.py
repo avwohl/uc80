@@ -26,7 +26,7 @@ from uc_core.volatility import VolatileInfo, declared_names
 from uc_core.volatility import children as _children
 from .volatile_fence import VOL_BEGIN, VOL_END
 from . import absaddr
-from . import byte_loops
+from . import byte_loops, word_updates
 from . import bitint
 from . import ptrabs
 from . import regcc
@@ -4292,6 +4292,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         self.optimize_compact_crc = True
         self.fold_float_division = True
         self._crc_tables = {}
+        self._mul_pages = {}
         self._byte_loop_address_taken = None
         self._byte_loop_body = None
         self._byte_loop_return = None
@@ -5483,11 +5484,18 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                 emit_compound_literals(ram_cls)
             self.ctx.compound_literals = []
 
-        if self._crc_tables:
+        if self._crc_tables or self._mul_pages:
             if not in_dseg:
                 self.ctx.emit("\tdseg")
                 in_dseg = True
             byte_loops.emit_tables(self)
+            for factor, label in self._mul_pages.items():
+                self._emit_aligned_label(label, 256)
+                for shift in (0, 8):
+                    for start in range(0, 256, 16):
+                        row = (str(((x * factor) >> shift) & 255)
+                               for x in range(start, start + 16))
+                        self.ctx.emit_instr("db", ",".join(row))
 
         # Data segment with string literals (emitted after globals so that
         # strings created during global initializer emission are included,
@@ -11562,6 +11570,10 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             self._byte_loop_lowered = True
             return
         if (self.optimize_code_speed and self._byte_loop_address_taken is not None
+                and byte_loops.try_emit_difference(self, stmt)):
+            self._byte_loop_lowered = True
+            return
+        if (self.optimize_code_speed and self._byte_loop_address_taken is not None
                 and byte_loops.try_emit_reader_copy(self, stmt)):
             return
         start_label = self.ctx.new_label("WHILE")
@@ -11586,6 +11598,10 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
 
     def gen_do_while(self, stmt: ast.DoWhileStmt) -> None:
         """Generate code for do-while loop."""
+        if (self.optimize_code_speed and self._byte_loop_address_taken is not None
+                and byte_loops.try_emit_stride(self, stmt)):
+            self._byte_loop_lowered = True
+            return
         start_label = self.ctx.new_label("DO")
         cond_label = self.ctx.new_label("DOCOND")
         end_label = self.ctx.new_label("ENDDO")
@@ -11636,7 +11652,10 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         if self._fill_try(stmt):
             return
         if (self.optimize_code_speed and self._byte_loop_address_taken is not None
-                and (byte_loops.try_emit_reflected_crc(self, stmt)
+                and (self.enable_blockops and byte_loops.try_emit_byte_range(self, stmt)
+                     or byte_loops.try_emit_stride(self, stmt)
+                     or word_updates.emit(self, stmt)
+                     or byte_loops.try_emit_reflected_crc(self, stmt)
                      or self.enable_blockops and byte_loops.try_emit_indexed_move(self, stmt))):
             self._byte_loop_lowered = True
             return
@@ -11673,6 +11692,11 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             else:
                 with self._vol_region(stmt.init):
                     self.gen_expr_discard(stmt.init)
+
+        if (self.optimize_code_speed and self.enable_blockops
+                and self._byte_loop_address_taken is not None
+                and byte_loops.try_skip_equal_prefix(self, stmt)):
+            self._byte_loop_lowered = True
 
         # The range holds after the init clause has stored the counter, not
         # inside the init clause (which can read the old value).
@@ -17859,6 +17883,37 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                 e("ld", f"HL,{result_hl(v)}")
             return True
 
+        if (self.optimize_code_speed and not used and d and d[0] == "label"
+                and not self._node_touches_volatile(expr)):
+            # An addition to the top field wraps at the byte boundary.
+            # Scale just the increment. Its low zero bits preserve every
+            # neighboring field, without extracting the original value.
+            def same(x):
+                return (isinstance(x, ast.Member) and isinstance(x.obj, ast.Identifier)
+                        and x.obj.name.text == m.obj.name.text and x.member.text == m.member.text)
+
+            x = self._peel_int_casts(rhs)
+            if (isinstance(x, ast.BinaryOp) and self._op_of(x) == "&"
+                    and self._const_int_operand(x.right) == mask):
+                x = self._peel_int_casts(x.left)
+            if (w == 1 and isinstance(x, ast.UnaryOp)
+                    and self._op_of(x) == "!" and same(x.operand)):
+                e("ld", f"A,({d[1]})")
+                e("xor", str(fmask))
+                e("ld", f"({d[1]}),A")
+                return True
+            if (k+w == 8 and isinstance(x, ast.BinaryOp)
+                    and self._op_of(x) == "+" and same(x.left)
+                    and self._int_scalar_expr(x.right)
+                    and self._type_size(_to_legacy(self._get_expr_type(x.right))) <= 4):
+                self._gen_expr_a(x.right)
+                for _ in range(k):
+                    e("add", "A,A")
+                e("ld", f"HL,{d[1]}")
+                e("add", "A,(HL)")
+                e("ld", "(HL),A")
+                return True
+
         # rhs in A, rotated into place and masked to the field
         self._gen_expr_a(rhs)
         # A trailing ``and K`` with K inside the field already masks.
@@ -19627,7 +19682,27 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             return
         digits = min(self._mul_digit_forms(n, 16),
                      key=self._mul16_chain_cost)
-        if self._mul16_chain_cost(digits)[1] > self._MUL16_INLINE_BYTES:
+        cycles, size = self._mul16_chain_cost(digits)
+        if (self.fast_embedded_runtime and not self._optnone_now and
+                (n in self._mul_pages or
+                 (not self._mul_pages and len(self._loop_stmts) >= 2 and cycles >= 160))):
+            # One shared two-page table per program, only for an expensive
+            # product in a nested loop. Split x into bytes. The high byte
+            # of n*x is hi(n*L) + lo(n*H) modulo 256.
+            if n not in self._mul_pages:
+                self._mul_pages[n] = self.ctx.new_label("MULPAGE")
+            e("ld", "D,H")
+            e("ld", f"H,HIGH({self._mul_pages[n]})")
+            e("ld", "E,(HL)")
+            e("inc", "H")
+            e("ld", "A,(HL)")
+            e("dec", "H")
+            e("ld", "L,D")
+            e("add", "A,(HL)")
+            e("ld", "H,A")
+            e("ld", "L,E")
+            return
+        if size > self._MUL16_INLINE_BYTES:
             e("ld", f"DE,{n}")
             self._call_runtime("__mul16")
             return

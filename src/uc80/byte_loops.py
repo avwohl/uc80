@@ -230,6 +230,74 @@ def _invariant_bound(gen, expr, index):
             and _invariant_bound(gen, expr.right, index))
 
 
+def try_skip_equal_prefix(gen, stmt):
+    """Skip the initial matching bytes of a counted verification loop.
+
+    The normal loop handles the first mismatch and all later iterations.
+    This preserves arbitrary error handling, including changes of the bound.
+    """
+    init, cond, step = _expression(stmt.init), stmt.condition, stmt.update
+    items = _body(stmt.body)
+    if (len(items) != 2 or not isinstance(items[0], ast.IfStmt) or getattr(items[0], "else_branch", None)
+            or not _binary(init, "=") or _integer(init.right) != 0
+            or not _binary(cond, "<") or not _binary(items[0].condition, "!=")):
+        return False
+    idx, bound = _identifier(init.left), _identifier(cond.right)
+    check = items[0].condition
+    read, expected = check.left, check.right
+    if isinstance(read, ast.Identifier):
+        read, expected = expected, read
+    if (not idx or _identifier(cond.left) != idx or not isinstance(step, (ast.UnaryOp, ast.PostfixOp))
+            or _op(step) != "++" or _identifier(step.operand) != idx
+            or not isinstance(read, ast.UnaryOp) or _op(read) != "*"):
+        return False
+    ptr = _identifier(read.operand)
+    value = _identifier(expected)
+    names = idx, bound, ptr, value
+    if (None in names or len(set(names)) != 4 or set(names) & gen._byte_loop_address_taken
+            or _postfix(_expression(items[1]), "++") != ptr):
+        return False
+    syms = [_local(gen, name) for name in names]
+    if None in syms or not _offsets_fit(*syms):
+        return False
+    counter, length, pointer, byte = syms
+    t = pointer.sym_type
+    if (not isinstance(t, lt.PointerType) or gen._type_size(t) != 2
+            or gen._is_volatile_type(t.base_type)
+            or _unsigned_width(gen, t.base_type) != 1
+            or _unsigned_width(gen, byte.sym_type) != 1
+            or _unsigned_width(gen, length.sym_type) != 2
+            or _unsigned_width(gen, counter.sym_type) != 2):
+        return False
+    emit = gen.ctx.emit_instr
+    loop, miss, save, done = (gen.ctx.new_label(k) for k in
+                              ("SCAN", "SCANMISS", "SCANSAVE", "SCANDONE"))
+    _load_pair(emit, "BC", length)
+    emit("ld", "A,B")
+    emit("or", "C")
+    emit("jr", f"Z,{done}")
+    emit("ld", "D,B")
+    emit("ld", "E,C")
+    _load_pair(emit, "HL", pointer)
+    emit("ld", f"A,{_byte(byte)}")
+    gen.ctx.emit_label(loop)
+    emit("cpi")
+    emit("jp", f"NZ,{miss}")
+    emit("jp", f"PE,{loop}")
+    emit("jr", save)
+    gen.ctx.emit_label(miss)
+    emit("dec", "HL")
+    emit("inc", "BC")
+    gen.ctx.emit_label(save)
+    _store_pair(emit, "HL", pointer)
+    emit("ex", "DE,HL")
+    emit("or", "A")
+    emit("sbc", "HL,BC")
+    _store_pair(emit, "HL", counter)
+    gen.ctx.emit_label(done)
+    return True
+
+
 def try_emit_store(gen, stmt):
     """Lower an indexed byte store with a local bound and invariant step."""
     init = _expression(stmt.init)
@@ -941,7 +1009,83 @@ def _emit_compact_crc(gen, width, poly, crc, ptr, length, index, live):
         _finish_length(emit, length)
 
 
+def try_emit_unrolled_crc(gen, stmt):
+    """Use the existing byte table for eight explicit shift/XOR rounds."""
+    body, cond = _body(stmt.body), stmt.condition
+    if len(body) != 9 or not _binary(cond, "<"):
+        return False
+    ptr, limit = _identifier(cond.left), _identifier(cond.right)
+    mix = _expression(body[0])
+    if not _binary(mix, "^=") or not isinstance(mix.right, ast.UnaryOp):
+        return False
+    crc = _identifier(mix.left)
+    names = {ptr, limit, crc}
+    if (None in names or len(names) != 3 or names & gen._byte_loop_address_taken
+            or _op(mix.right) != "*" or _postfix(mix.right.operand, "++") != ptr):
+        return False
+    src, end, result = (_local(gen, n) for n in (ptr, limit, crc))
+    if (not src or not end or not result or not _offsets_fit(src, end, result)
+            or _unsigned_width(gen, result.sym_type) != 1):
+        return False
+    for t in (src.sym_type, end.sym_type):
+        if (not isinstance(t, lt.PointerType) or gen._type_size(t) != 2
+                or _unsigned_width(gen, t.base_type) != 1
+                or gen._is_volatile_type(t.base_type)):
+            return False
+    poly = None
+    for item in body[1:]:
+        step = _expression(item)
+        if (not _binary(step, "=") or _identifier(step.left) != crc
+                or not isinstance(step.right, ast.TernaryOp)):
+            return False
+        test, then = step.right.condition, step.right.true_expr
+        if (not _binary(test, "&") or _identifier(test.left) != crc
+                or _integer(test.right) != 128 or not _binary(then, "^")):
+            return False
+        k = _integer(then.right)
+        if k is None or not 0 <= k <= 255 or (poly is not None and k != poly):
+            return False
+        poly = k
+        for val in (then.left, step.right.false_expr):
+            shift = _strip_cast(gen, val, 1)
+            if (not _binary(shift, "<<") or _identifier(shift.left) != crc
+                    or _integer(shift.right) != 1):
+                return False
+    emit = gen.ctx.emit_instr
+    loop, done = gen.ctx.new_label("CRCLOOP"), gen.ctx.new_label("CRCDONE")
+    if (1, poly) not in gen._crc_tables:
+        gen._crc_tables[1, poly] = gen.ctx.new_label("CRCTAB")
+    _load_pair(emit, "BC", end)
+    _load_pair(emit, "HL", src)
+    emit("ld", "A,L")
+    emit("sub", "C")
+    emit("ld", "A,H")
+    emit("sbc", "A,B")
+    emit("jr", f"NC,{done}")
+    emit("ld", f"D,HIGH({gen._crc_tables[1, poly]})")
+    emit("ld", f"A,{_byte(result)}")
+    gen.ctx.emit_label(loop)
+    emit("xor", "(HL)")
+    emit("inc", "HL")
+    emit("ld", "E,A")
+    emit("ld", "A,L")
+    emit("xor", "C")
+    emit("jr", f"NZ,{loop}L")
+    emit("ld", "A,H")
+    emit("xor", "B")
+    gen.ctx.emit_label(loop + "L")
+    emit("ld", "A,(DE)")
+    emit("jr", f"NZ,{loop}")
+    emit("ld", f"{_byte(result)},A")
+    _store_pair(emit, "HL", src)
+    gen.ctx.emit_label(done)
+    return True
+
+
 def try_emit_crc(gen, stmt):
+    if (gen.optimize_code_speed and gen._byte_loop_address_taken is not None
+            and try_emit_unrolled_crc(gen, stmt)):
+        return True
     match = _match(gen, stmt)
     if match is None or not _offsets_fit(*match[2:]):
         return False
@@ -966,4 +1110,298 @@ def try_emit_crc(gen, stmt):
         else:
             live = {sym.name for sym in match[2:]}
         _emit_compact_crc(gen, *match, live)
+    return True
+
+
+def _private_uint(gen, name):
+    if not name or name in gen._byte_loop_address_taken:
+        return None
+    sym = _local(gen, name)
+    if (sym and _offsets_fit(sym) and _word_type(gen, sym.sym_type)
+            and sym.sym_type.is_signed is False and not sym.sym_type.is_const):
+        return sym
+
+
+def _swap_difference(stmt):
+    """The swap form leaves the smaller value in a and the difference in b."""
+    from uc_core.ast_optimizer import _decl_type_key
+
+    body = _body(stmt.body)
+    if (len(body) != 2 or not isinstance(body[0], ast.IfStmt)
+            or getattr(body[0], "else_branch", None)):
+        return
+    cmp, sub = body[0].condition, _expression(body[1])
+    if not _binary(cmp, ">") or not _binary(sub, "-="):
+        return
+    a, b = _identifier(cmp.left), _identifier(cmp.right)
+    if (not a or not b or a == b or _identifier(stmt.condition) != b
+            or _identifier(sub.left) != b or _identifier(sub.right) != a):
+        return
+    swap = _body(body[0].then_branch)
+    if len(swap) != 3 or not isinstance(swap[0], ast.Declaration):
+        return
+    decl = swap[0]
+    if (len(decl.declarators or []) != 1
+            or any(isinstance(s, ast.StorageClass) for s in decl.decl_specs)):
+        return
+    tmp = decl.declarators[0]
+    if (_decl_type_key(decl.decl_specs, tmp.declarator) not in ("int unsigned", "unsigned")
+            or _identifier(tmp.init) != a):
+        return
+    t = tmp.declarator.name.text
+    if t in (a, b):
+        return
+    for item, x, y in ((swap[1], a, b), (swap[2], b, t)):
+        move = _expression(item)
+        if not (_binary(move, "=") and _identifier(move.left) == x and _identifier(move.right) == y):
+            return
+    return a, b
+
+
+def _two_way_difference(stmt):
+    cond = stmt.condition
+    body = _body(stmt.body)
+    if not _binary(cond, "!=") or len(body) != 1 or not isinstance(body[0], ast.IfStmtElse):
+        return
+    branch = body[0]
+    cmp = branch.condition
+    if not (_binary(cmp, ">") or _binary(cmp, "<")):
+        return
+    a, b = _identifier(cmp.left), _identifier(cmp.right)
+    if not a or not b or a == b or {_identifier(cond.left), _identifier(cond.right)} != {a, b}:
+        return
+    if _op(cmp) == "<":
+        a, b = b, a
+    for arm, x, y in ((branch.then_branch, a, b), (branch.else_branch, b, a)):
+        items = _body(arm)
+        if len(items) != 1:
+            return
+        sub = _expression(items[0])
+        if not (_binary(sub, "-=") and _identifier(sub.left) == x and _identifier(sub.right) == y):
+            return
+    return a, b
+
+
+def try_emit_difference(gen, stmt):
+    """Reuse an unsigned comparison for a two-way subtract-until-equal loop.
+
+    At convergence DE holds the common value, HL holds zero. The swap
+    form leaves the second variable zero. On borrow restore HL and
+    exchange the operands before retrying the symmetric subtraction.
+    """
+    swap = _swap_difference(stmt)
+    names = swap or _two_way_difference(stmt)
+    if not names:
+        return False
+    a, b = names
+    lhs, rhs = _private_uint(gen, a), _private_uint(gen, b)
+    if not lhs or not rhs:
+        return False
+    e = gen.ctx.emit_instr
+    loop, end = gen.ctx.new_label("DIFF"), gen.ctx.new_label("EQUAL")
+    _load_pair(e, "HL", rhs)
+    _load_pair(e, "DE", lhs)
+    if swap:
+        e("ld", "A,H")
+        e("or", "L")
+        e("jp", f"Z,{end}")
+    gen.ctx.emit_label(loop)
+    e("or", "A")
+    e("sbc", "HL,DE")
+    e("jp", f"Z,{end}")
+    e("jp", f"NC,{loop}")
+    e("add", "HL,DE")
+    e("ex", "DE,HL")
+    e("jp", loop)
+    gen.ctx.emit_label(end)
+    _store_pair(e, "DE", lhs)
+    _store_pair(e, "HL" if swap else "DE", rhs)
+    return True
+
+
+def try_emit_byte_range(gen, stmt):
+    """Inclusive constant-start byte fills and sums over a local array.
+
+    At each defined access the counter is a valid subscript of this
+    fixed array. The inclusive trip count therefore fits a word. Keep
+    the end index separately so the final value of the iterator is exact,
+    including the zero-trip case.
+    """
+    init, cond, inc = _expression(stmt.init), stmt.condition, stmt.update
+    body = _body(stmt.body)
+    if not (_binary(init, "=") and _binary(cond, "<=") and len(body) == 1
+            and isinstance(inc, (ast.PostfixOp, ast.UnaryOp)) and _op(inc) == "++"):
+        return False
+    idx, bound = _identifier(init.left), _identifier(cond.right)
+    start = _integer(init.right)
+    if (not idx or idx == bound or _identifier(cond.left) != idx
+            or _identifier(inc.operand) != idx or start is None or not 0 <= start <= 32767):
+        return False
+    counter, limit = _private_uint(gen, idx), _private_uint(gen, bound)
+    if not counter or not limit:
+        return False
+    st = _expression(body[0])
+    acc = None
+    if _binary(st, "=") and _integer(st.right) is not None:
+        ref, value = st.left, _integer(st.right) & 255
+    elif _binary(st, "+="):
+        name, ref = _identifier(st.left), st.right
+        acc = _private_uint(gen, name)
+        if not acc or name in (idx, bound):
+            return False
+    else:
+        return False
+    if not isinstance(ref, ast.Index) or _identifier(ref.index) != idx:
+        return False
+    name = _identifier(ref.array)
+    arr = _local(gen, name) if name else None
+    if (not arr or not arr.uses_shared_storage or not isinstance(arr.sym_type, lt.ArrayType)
+            or name in gen._vol_names):
+        return False
+    typ = arr.sym_type.base_type
+    if (not isinstance(typ, lt.BasicType) or typ.name != "char" or typ.is_const
+            or gen._is_volatile_type(typ) or gen._is_signed_type(typ)
+            or start >= gen._type_size(arr.sym_type)):
+        return False
+    e, label, new = gen.ctx.emit_instr, gen.ctx.emit_label, gen.ctx.new_label
+    end = new("RANGEEND")
+    _load_pair(e, "HL", limit)
+    if start:
+        e("ld", f"BC,{start}")
+        _store_pair(e, "BC", counter)
+        e("or", "A")
+        e("sbc", "HL,BC")
+        e("jp", f"C,{end}")
+    e("ld", "B,H")
+    e("ld", "C,L")
+    e("ld", f"HL,??AUTO+{arr.shared_offset+start}")
+    if acc:
+        loop, skip = new("BYTESUM"), new("NOCARRY")
+        _load_pair(e, "DE", acc)
+        e("inc", "BC")
+        label(loop)
+        e("ld", "A,(HL)")
+        e("add", "A,E")
+        e("ld", "E,A")
+        e("jp", f"NC,{skip}")
+        e("inc", "D")
+        label(skip)
+        e("inc", "HL")
+        e("dec", "BC")
+        e("ld", "A,B")
+        e("or", "C")
+        e("jp", f"NZ,{loop}")
+        _store_pair(e, "DE", acc)
+    else:
+        done = new("FILLED")
+        e("ld", f"(HL),{value}")
+        e("ld", "A,B")
+        e("or", "C")
+        e("jp", f"Z,{done}")
+        e("ld", "D,H")
+        e("ld", "E,L")
+        e("inc", "DE")
+        e("ldir")
+        label(done)
+    _load_pair(e, "HL", limit)
+    e("inc", "HL")
+    _store_pair(e, "HL", counter)
+    label(end)
+    return True
+
+
+def try_emit_stride(gen, stmt):
+    """Register-resident induction for strided byte operations.
+
+    Only the pointer, limit and step are cached. The target byte is always
+    read and written through the original address. For the subscript form,
+    wrap the index before comparing it, never an end address.
+    """
+    body = _body(stmt.body)
+    pointer = isinstance(stmt, ast.DoWhileStmt)
+    cond = stmt.condition
+    if len(body) != (2 if pointer else 1) or not _binary(cond, "<" if pointer else "<="):
+        return False
+    move = _expression(body[0])
+    update = _expression(body[1]) if pointer else stmt.update
+    if not (_binary(update, "+=") and isinstance(move, ast.BinaryOp)
+            and _op(move) in ("^=", "|=", "&=", "+=", "-=") and _integer(move.right) is not None):
+        return False
+    name, bound = _identifier(cond.left), _identifier(cond.right)
+    delta = _identifier(update.right)
+    if not (name and bound and delta and _identifier(update.left) == name
+            and name not in (delta, bound)):
+        return False
+    step = _private_uint(gen, delta)
+    if not step:
+        return False
+    ref = move.left
+    if pointer:
+        if (not isinstance(ref, ast.UnaryOp) or _op(ref) != "*" or _identifier(ref.operand) != name
+                or {name, bound} & gen._byte_loop_address_taken):
+            return False
+        index, limit = _local(gen, name), _local(gen, bound)
+        if not index or not limit or not _offsets_fit(index, limit):
+            return False
+        for sym in (index, limit):
+            t = sym.sym_type
+            if (not isinstance(t, lt.PointerType) or gen._type_size(t) != 2
+                    or not isinstance(t.base_type, lt.BasicType) or t.base_type.name != "char"):
+                return False
+        typ = index.sym_type.base_type
+    else:
+        init = _expression(stmt.init)
+        if (not _binary(init, "=") or _identifier(init.left) != name
+                or _identifier(init.right) != delta or not isinstance(ref, ast.Index)
+                or _identifier(ref.index) != name or not _identifier(ref.array)):
+            return False
+        index, limit = _private_uint(gen, name), _private_uint(gen, bound)
+        arr = _local(gen, _identifier(ref.array))
+        if (not index or not limit or not arr or not arr.uses_shared_storage
+                or not isinstance(arr.sym_type, lt.ArrayType) or _identifier(ref.array) in gen._vol_names):
+            return False
+        typ = arr.sym_type.base_type
+    if (not isinstance(typ, lt.BasicType) or typ.name != "char" or typ.is_const
+            or gen._is_volatile_type(typ) or gen._is_signed_type(typ)):
+        return False
+    e, label, new = gen.ctx.emit_instr, gen.ctx.emit_label, gen.ctx.new_label
+    loop, end = new("STRIDE"), new("ENDSTRIDE")
+    _load_pair(e, "DE", limit)
+    if pointer:
+        _load_pair(e, "HL", index)
+        _load_pair(e, "BC", step)
+    else:
+        _load_pair(e, "BC", step)
+        e("ld", "A,E")
+        e("sub", "C")
+        e("ld", "A,D")
+        e("sbc", "A,B")
+        e("jp", f"C,{end}")
+    label(loop)
+    if not pointer:
+        e("ld", f"HL,??AUTO+{arr.shared_offset}")
+        e("add", "HL,BC")
+    e("ld", "A,(HL)")
+    op = {"^=": "xor", "|=": "or", "&=": "and", "+=": "add", "-=": "sub"}[_op(move)]
+    e(op, ("A," if op == "add" else "") + str(_integer(move.right) & 255))
+    e("ld", "(HL),A")
+    if not pointer:
+        _load_pair(e, "HL", step)
+    e("add", "HL,BC")
+    if pointer:
+        e("ld", "A,L")
+        e("sub", "E")
+        e("ld", "A,H")
+        e("sbc", "A,D")
+        e("jp", f"C,{loop}")
+    else:
+        e("ld", "B,H")
+        e("ld", "C,L")
+        e("ld", "A,E")
+        e("sub", "C")
+        e("ld", "A,D")
+        e("sbc", "A,B")
+        e("jp", f"NC,{loop}")
+    label(end)
+    _store_pair(e, "HL" if pointer else "BC", index)
     return True

@@ -1,8 +1,10 @@
 __fdiv_man:
-	LD	IX,__fman2
 	LD	BC,(__fman2)
 	LD	HL,(__fman1)
-	LD	DE,(__fman1+2)
+	LD	A,(__fman1+2)
+	LD	E,A
+	LD	A,(__fman2+2)
+	LD	D,A
 	EXX
 	LD	HL,0
 	LD	DE,0
@@ -13,18 +15,15 @@ __fdiv_man:
 	EXX
 	ADD	HL,HL
 	RL	E
-	RL	D
+	; EHL holds the remainder, DBC holds the divisor. Bit 24 of
+	; twice the remainder guarantees a successful subtraction.
+	JR	C,@fdiv_fast_sub
 @fdiv_fast_trial:
-	; The shifted remainder is below twice the divisor. If its high
-	; byte is nonzero, the 24-bit divisor certainly fits.
-	LD	A,D
-	OR	A
-	JR	NZ,@fdiv_fast_sub
 	LD	A,E
-	CP	(IX+2)
+	CP	D
 	JR	C,@fdiv_fast_zero
 	JR	NZ,@fdiv_fast_sub
-	; Equal top bytes: test and subtract the low words in one step.
+	; Equal high bytes, so compare the low words by subtraction.
 	SBC	HL,BC
 	JR	NC,@fdiv_fast_equal
 	ADD	HL,BC
@@ -35,14 +34,11 @@ __fdiv_man:
 	LD	E,0
 	JR	@fdiv_fast_one
 @fdiv_fast_sub:
+	LD	A,E
 	OR	A
 	SBC	HL,BC
-	LD	A,E
-	SBC	A,(IX+2)
+	SBC	A,D
 	LD	E,A
-	LD	A,D
-	SBC	A,0
-	LD	D,A
 @fdiv_fast_one:
 	SCF
 @fdiv_fast_quotient:
@@ -52,3 +48,4 @@ __fdiv_man:
 	RL	D
 	DJNZ	@fdiv_fast_digit
 	EXX
+	LD	D,0

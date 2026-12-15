@@ -63,14 +63,17 @@ __fadd:
 	EXX
 
 @fa_register_align:
-	; Main bank = smaller packed operand, alternate bank = larger.
-	; C is the larger exponent; AF' remembers its sign and sign parity.
+	; Use bit 31 for the hidden bit. The entire low byte is available
+	; for rounding, and only the addition itself can overflow.
 	POP	AF
 	LD	B,0
 	PUSH	BC
 	LD	B,A
-	CALL	@fa_register_mantissa
-	LD	A,B
+	SET	7,E
+	LD	D,E
+	LD	E,H
+	LD	H,L
+	LD	L,0
 	OR	A
 	JR	Z,@fa_register_combine
 	LD	C,0
@@ -91,16 +94,28 @@ __fadd:
 	CP	8
 	JR	NC,@fa_register_bytes
 @fa_register_bits:
+	; C accumulates the sticky bit. After a whole-byte shift the
+	; upper byte is zero, but L can lose significant bits.
+	LD	A,D
+	OR	A
 	LD	A,L
+	JR	Z,@fa_register_short
 @fa_register_shift:
 	SRL	D
 	RR	E
 	RR	H
 	RRA
+	DJNZ	@fa_register_shift
+	LD	L,A
+	JR	@fa_register_combine
+@fa_register_short:
+	SRL	E
+	RR	H
+	RRA
 	JR	NC,@fa_register_next
 	SET	0,C
 @fa_register_next:
-	DJNZ	@fa_register_shift
+	DJNZ	@fa_register_short
 	LD	L,A
 @fa_register_sticky:
 	LD	A,C
@@ -112,7 +127,11 @@ __fadd:
 	PUSH	DE
 	PUSH	HL
 	EXX
-	CALL	@fa_register_mantissa
+	SET	7,E
+	LD	D,E
+	LD	E,H
+	LD	H,L
+	LD	L,0
 	EX	AF,AF'
 	JP	M,@fa_register_sub
 	EX	AF,AF'
@@ -122,7 +141,17 @@ __fadd:
 	POP	BC
 	ADC	HL,BC
 	EX	DE,HL
-	JR	@fa_register_sign
+	POP	BC
+	JR	NC,@fa_register_round
+	RR	D
+	RR	E
+	RR	H
+	RR	L
+	JR	NC,@fa_register_carried
+	SET	0,L
+@fa_register_carried:
+	INC	BC
+	JR	@fa_register_round
 
 @fa_register_sub:
 	EX	AF,AF'
@@ -133,39 +162,66 @@ __fadd:
 	POP	BC
 	SBC	HL,BC
 	EX	DE,HL
-	JR	NC,@fa_register_sign
+	JR	NC,@fa_register_positive
 	; A negative magnitude is possible only when the exponents tie.
 	CALL	__neg32
 	EX	AF,AF'
 	XOR	80H
-	JR	@fa_register_normalize
-@fa_register_sign:
 	EX	AF,AF'
-@fa_register_normalize:
+@fa_register_positive:
 	POP	BC
-	AND	80H
-	LD	(__fa_s),A
+	BIT	7,D
+	JR	NZ,@fa_register_round
 	LD	A,D
 	OR	E
 	OR	H
 	OR	L
-	JP	NZ,@fa_exponent_ready
-	LD	DE,0
-	LD	HL,0
+	JP	Z,_fa_done
+@fa_register_left:
+	ADD	HL,HL
+	RL	E
+	RL	D
+	DEC	BC
+	JP	P,@fa_register_left
+@fa_register_round:
+	LD	A,L
+	ADD	A,A
+	JR	NC,@fa_register_pack
+	JR	NZ,@fa_register_up
+	BIT	0,H
+	JR	Z,@fa_register_pack
+@fa_register_up:
+	INC	H
+	JR	NZ,@fa_register_pack
+	INC	E
+	JR	NZ,@fa_register_pack
+	INC	D
+	JR	NZ,@fa_register_pack
+	INC	BC
+	LD	D,80H
+@fa_register_pack:
+	LD	L,H
+	LD	H,E
+	LD	E,D
+	EX	AF,AF'
+	AND	80H
+	LD	D,A
+	BIT	7,B
+	JP	NZ,_fa_under
+	LD	A,C
+	OR	A
+	JP	Z,_fa_under
+	CP	255
+	JP	Z,_fa_over
+	SRL	C
+	LD	A,E
+	RLA
+	RRCA
+	LD	E,A
+	LD	A,C
+	OR	D
+	LD	D,A
 	JP	_fa_done
-
-@fa_register_mantissa:
-	SET	7,E
-	LD	D,E
-	LD	E,H
-	LD	H,L
-	XOR	A
-	SRL	D
-	RR	E
-	RR	H
-	RRA
-	LD	L,A
-	RET
 @fa_register_ret:
 	POP	BC
 	RET

@@ -26,7 +26,7 @@ from __future__ import annotations
 import copy
 
 from uc_core import ast
-from uc_core.ast_optimizer import (ASTOptimizer, _binop, _idname, _iv, _op,
+from uc_core.ast_optimizer import (ASTOptimizer, _binop, _decl_type_key, _idname, _iv, _op,
                                    make_identifier)
 from uc_core._const import int_flags, int_value, make_int_lit
 from uc_core.volatility import children
@@ -137,6 +137,17 @@ def _cost(node) -> int:
     if name in ("BinaryOp", "UnaryOp", "PostfixOp", "TernaryOp", "Cast"):
         total += 2
     return total
+
+
+def large_program(unit):
+    """Reserve space for runtime, data and stack in a CP/M program.
+
+    The expression cost omits addressing, operand preservation, branches
+    and the runtime. Allow about four machine bytes per unit plus 16 KiB
+    of headroom before forgoing optional function expansion.
+    """
+    return sum(_cost(fn.body) for fn in unit.items
+               if isinstance(fn, ast.FunctionDef)) >= 12 * 1024
 
 
 def _size_of_tree(node) -> tuple[int, bool]:
@@ -251,7 +262,6 @@ class Uc80ASTOptimizer(ASTOptimizer):
     def optimize(self, tu):
         """Record the plain scalar types of the file-scope objects (the
         loop fold must know the type of a global counter)."""
-        from uc_core.ast_optimizer import _decl_type_key
         gt = {}
         aliases = {}
         local_typedefs = set()
@@ -401,10 +411,10 @@ class Uc80ASTOptimizer(ASTOptimizer):
             return None
         end = _iv(cond.right)
         if (isinstance(upd, (ast.UnaryOp, ast.PostfixOp))
-                and _op(upd) == "++"
+                and _op(upd) in ("++", "--")
                 and isinstance(upd.operand, ast.Identifier)
                 and _idname(upd.operand) == name):
-            step = 1
+            step = 1 if _op(upd) == "++" else -1
         elif (isinstance(upd, ast.BinaryOp) and _op(upd) == "+="
                 and isinstance(upd.left, ast.Identifier)
                 and _idname(upd.left) == name
@@ -412,7 +422,9 @@ class Uc80ASTOptimizer(ASTOptimizer):
             step = _iv(upd.right)
         else:
             return None
-        if step is None or step <= 0 or not (0 <= start <= 32767
+        down = (self.speed_unroll and step == -1 and _op(upd) == "--"
+                and _op(cond) in (">=", ">") and not int_flags(cond.right)[2])
+        if step is None or (step <= 0 and not down) or not (0 <= start <= 32767
                                              and 0 <= end <= 32767):
             return None
         if name in self._address_taken_vars:
@@ -422,7 +434,9 @@ class Uc80ASTOptimizer(ASTOptimizer):
         if name in self._get_modified_vars_in_stmt(stmt.body):
             return None
         cmp_op = _op(cond)
-        if cmp_op == "<":
+        if down:
+            n = start - end + int(cmp_op == ">=")
+        elif cmp_op == "<":
             n = max(0, (end - start + step - 1) // step)
         elif cmp_op == "<=":
             n = max(0, (end - start + step) // step)
@@ -436,19 +450,64 @@ class Uc80ASTOptimizer(ASTOptimizer):
             return None
         body = stmt.body
         stmts = self._get_flat_stmts(body)
-        if (stmts is None or len(stmts) > 40
-                or self._contains_flow_control(body)
-                or _has_declaration(body)):
+        scoped = stmts is None and self.speed_unroll and isinstance(body, ast.CompoundStmt)
+        if scoped:
+            # Keep the block around each iteration so initialized scalar
+            # temporaries have their original lifetime and scope.
+            stmts = body.items
+            for st in stmts:
+                if not isinstance(st, ast.Declaration):
+                    if not isinstance(st, ast.ExpressionStmt) or _has_declaration(st):
+                        return None
+                    continue
+                if any(isinstance(x, ast.StorageClass) for x in st.decl_specs):
+                    return None
+                for d in st.declarators or []:
+                    dd = d.declarator
+                    var = getattr(getattr(dd, "name", None), "text", None)
+                    if (not var or var == name or var in self._address_taken_vars
+                            or _decl_type_key(st.decl_specs, dd) not in
+                            ("int", "short", "unsigned", "int unsigned", "char unsigned")
+                            or getattr(d, "init", None) is None):
+                        return None
+        if (stmts is None or len(stmts) > 40 or self._contains_flow_control(body)
+                or not scoped and _has_declaration(body)):
             return None
-        if n > 4 and any(not isinstance(st, ast.ExpressionStmt) for st in stmts):
-            return None
+        if n > 4 and not scoped:
+            for st in stmts:
+                if isinstance(st, ast.ExpressionStmt):
+                    continue
+                if not isinstance(st, (ast.IfStmt, ast.IfStmtElse)):
+                    return None
+                # Replicate a branch only if the induction constant can
+                # simplify its predicate. Preserve register-resident loops
+                # whose condition only depends on a running result.
+                pending = [st.condition]
+                while pending:
+                    x = pending.pop()
+                    if isinstance(x, ast.Identifier) and _idname(x) == name:
+                        break
+                    pending.extend(children(x))
+                else:
+                    return None
+        if scoped:
+            stmts = [body]
         # an inner short loop is unrolled first: the size of the outer
         # decision then counts the folded inner copies
         stmts = [self._try_loop_unroll(x) or x
                  if isinstance(x, ast.ForStmt) else x for x in stmts]
         nodes, calls = _size_of_tree(stmts)
         if n > 1 and calls:
-            return None
+            if not self.speed_unroll or n > 8:
+                return None
+            # Inline assembly, statement expressions and opaque counters
+            # cannot be cloned safely. Only ordinary C calls are eligible.
+            pending = list(stmts)
+            while pending:
+                node = pending.pop()
+                if type(node).__name__ in ("AsmStmt", "AsmDeclaration", "StmtExpr"):
+                    return None
+                pending.extend(children(node))
         type_key = self._var_types.get(name)
         if self.speed_unroll:
             seen = set()
@@ -459,9 +518,11 @@ class Uc80ASTOptimizer(ASTOptimizer):
                 "unsigned": "u", "int unsigned": "u",
                 "char unsigned": "c"}.get(type_key)
         final = start + n * step
+        if down and kind != "s":
+            return None
         if kind == "c" and final > 255 or kind == "s" and final > 32767:
             return None
-        if self.speed_unroll and kind is None:
+        if self.speed_unroll and (kind is None or calls and name in self._global_types):
             return None
         if kind is not None and _has_type_use(stmts):
             kind = None         # sizeof(v), _Generic(v): the type matters
@@ -482,14 +543,13 @@ class Uc80ASTOptimizer(ASTOptimizer):
         items.append(ast.ExpressionStmt(expr=_binop(
             "=", make_identifier(name), make_int_lit(final))))
         result = ast.CompoundStmt(items=items)
-        # The unrolled copies must not be bigger than the loop: fold them
-        # (a counter that is a constant gives a constant index) and count
-        # the nodes.
+        # Fold constant indices and compare the resulting size with
+        # the expansion budget for the selected optimization mode.
         snap = self._snapshot()
         self._optimize_stmt(result)
         slack = UNROLL_SLACK
         if self.speed_unroll and kind is not None:
-            slack = 440 if n <= 4 else 260
+            slack = 1300
         if _DEBUG:
             import sys
             print(f"unroll {name} kind={kind}: cost {_cost(result)} against "
@@ -553,12 +613,32 @@ class Uc80ASTOptimizer(ASTOptimizer):
             return self._known_pure(e.obj)
         return False
 
+    def _never_entered(self, stmt):
+        """Discard zero-trip statements before expanding the body to assembly.
+
+        Retain possible side entries, declarations, calls and opaque assembly.
+        A for initializer must still execute, so require an empty one.
+        """
+        if not self.speed_unroll:
+            return False
+        if (isinstance(stmt, ast.ForStmt)
+                and (stmt.init is None or isinstance(stmt.init, ast.EmptyStmt))):
+            code = [stmt.body, stmt.update]
+        elif isinstance(stmt, ast.IfStmt) and not getattr(stmt, "else_branch", None):
+            code = stmt.then_branch
+        else:
+            return False
+        return (isinstance(stmt.condition, ast.IntLiteral) and _iv(stmt.condition) == 0
+                and not self._contains_flow_control(code) and not _has_declaration(code)
+                and not _size_of_tree(code)[1])
+
     def _optimize_stmt(self, stmt) -> None:
         super()._optimize_stmt(stmt)
         if not self.dead_test:
             return
         if isinstance(stmt, ast.CompoundStmt):
-            keep = [i for i in stmt.items or [] if not self._dead_if(i)]
+            keep = [i for i in stmt.items or []
+                    if not self._dead_if(i) and not self._never_entered(i)]
             if len(keep) != len(stmt.items or []):
                 stmt.items = keep
                 self._stat("dead_test")

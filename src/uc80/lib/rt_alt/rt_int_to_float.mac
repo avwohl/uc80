@@ -1,0 +1,92 @@
+; Integer in DEHL to binary32. Keep all 32 bits until the final rounding.
+	.Z80
+	CSEG
+	PUBLIC	__ltof
+__ltof:
+	JP	__itof
+	PUBLIC	__itof
+__itof:
+	EXTRN	__neg32
+	PUSH	BC
+	LD	A,D
+	AND	80H
+	LD	C,A
+	JP	Z,__pack_uint
+	CALL	__neg32
+	JP	__pack_uint
+
+	PUBLIC	__uitof
+__uitof:
+	PUSH	BC
+	LD	C,0
+	JP	__pack_uint
+
+; C contains the sign bit, BC saved by caller. Skip whole zero bytes.
+	PUBLIC	__pack_uint
+__pack_uint:
+	LD	B,158
+	LD	A,D
+	OR	A
+	JR	NZ,@i2f_top
+	LD	A,E
+	OR	A
+	JR	NZ,@i2f_byte
+	LD	A,H
+	OR	L
+	JR	Z,@i2f_done
+	EX	DE,HL
+	LD	B,142
+	LD	A,D
+	OR	A
+	JR	NZ,@i2f_top
+@i2f_byte:
+	LD	A,B
+	SUB	8
+	LD	B,A
+	LD	A,E
+	LD	E,H
+	LD	H,L
+	LD	L,0
+	OR	A
+@i2f_top:
+	JP	M,@i2f_round
+@i2f_shift:
+	DEC	B
+	ADD	HL,HL
+	RL	E
+	RLA
+	OR	A
+	JP	P,@i2f_shift
+@i2f_round:
+	; AEH holds the significand, L holds all discarded bits.
+	LD	D,A
+	LD	A,L
+	ADD	A,A
+	JR	NC,@i2f_pack
+	JR	NZ,@i2f_up
+	BIT	0,H
+	JR	Z,@i2f_pack
+@i2f_up:
+	INC	H
+	JR	NZ,@i2f_pack
+	INC	E
+	JR	NZ,@i2f_pack
+	INC	D
+	JR	NZ,@i2f_pack
+	INC	B
+	LD	D,80H
+@i2f_pack:
+	LD	L,H
+	LD	H,E
+	LD	A,D
+	SRL	B
+	RLA
+	RRCA
+	LD	E,A
+	LD	A,B
+	OR	C
+	LD	D,A
+@i2f_done:
+	POP	BC
+	RET
+	END

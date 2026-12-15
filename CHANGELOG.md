@@ -4,6 +4,16 @@ All notable changes to uc80 are recorded here. Versions follow
 `major.minor.patch`: the minor number is raised when a release changes the
 observable behaviour of a program uc80 compiles.
 
+## 0.10.3 — 2026-12-15
+
+- Speed up floating-point arithmetic and conversion from 32-bit integers.
+- Improve register use for array indexing, byte scans, strided loops,
+  repeated differences, structure updates and bit-field operations.
+- Reuse word addresses and avoid unnecessary stack frames in small functions.
+- Limit inline expansion for large CP/M programs and discard unreachable
+  constant-false loops before emitting code. Empire now fits in the CP/M
+  application area with the standard speed preset.
+
 ## 0.10.2 — 2026-12-15
 
 - Speed up array copies and exchanges, bit tests, conditional counters,

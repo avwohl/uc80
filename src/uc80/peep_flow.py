@@ -202,6 +202,9 @@ def _parse(lines: list[str]) -> list[_R]:
             continue
         parts = text.split(None, 1)
         r.op = parts[0].lower()
+        if FAST_PAIRS and r.op == ".align":
+            r.kind = "other"
+            continue
         if r.op in ("db", "dw", "dd", "defb", "defw", "ds", "defs", "equ",
                     "public", "extrn", "cseg", "dseg", "common", "aseg",
                     "end", "org", "name", "title", ".z80", "if", "else",
@@ -1671,6 +1674,49 @@ def _fast_pairs(rs: list[_R]) -> bool:
 
     while i < len(rs):
         op = words[i]
+        if (op in ("ld h,b", "ld h,d") and i+3 < len(rs)
+                and words[i+1] == ("ld l,c" if op == "ld h,b" else "ld l,e")):
+            pair = "BC" if op == "ld h,b" else "DE"
+            if words[i+2] == "push hl" and not live[i+2] & _mask("hl"):
+                replace(3, "push " + pair)
+                continue
+            if pair == "DE" and words[i+2] == "ex de,hl" and not live[i+2] & _mask("hl"):
+                replace(3)
+                continue
+        # If a word in DE survived arithmetic on HL, don't fetch it a
+        # second time through the same saved pointer. Both reads are
+        # inside one straight-line, unfenced run without memory writes.
+        if (op.startswith("ld hl,(??auto") and re.fullmatch(r"ld hl,\(\?\?auto(?:\+\d+)?\)", op)
+                and words[i+1:i+4] == ["ld e,(hl)", "inc hl", "ld d,(hl)"]):
+            start = i
+            j = i+4
+            while j < len(rs) and j-i < 32:
+                r = rs[j]
+                if (words[j] == op and words[j+1:j+5] ==
+                        ["ld e,(hl)", "inc hl", "ld d,(hl)", "ex de,hl"]
+                        and not live[j+4] & _mask("de")):
+                    i = j
+                    replace(5, "ld H,D", "ld L,E")
+                    break
+                if (r.kind != "ins" or r.wr & _mask("de") or r.op not in
+                        ("ld", "sub", "add", "sbc", "adc", "and", "or", "xor",
+                         "push", "pop") or words[j].startswith("ld (")):
+                    break
+                j += 1
+            if i != start:
+                continue
+        if op in ("push de", "push bc"):
+            pair = op[5:]
+            if (i+4 < len(rs) and words[i+1].startswith("ld hl,(")
+                    and _label_addr(rs[i+1].ops[1])
+                    and words[i+2] in ("inc hl", "dec hl")
+                    and words[i+3] == "ld " + words[i+1][6:] + ",hl"
+                    and words[i+4] == "pop " + pair):
+                if _allow():
+                    rs[i].dead = rs[i+4].dead = True
+                    changed = True
+                i += 5
+                continue
         if op == "push hl" and i+2 < len(rs) and words[i+1] in ("pop ix", "pop iy"):
             # Immediately after copying HL into an index register, an
             # offset-zero byte access can still use faster (HL).
