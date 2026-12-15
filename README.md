@@ -54,19 +54,22 @@ and `crt0.rel`; see [docs/compiler_options.md](https://github.com/avwohl/uc80/bl
 
 ## Binary Size and Tests
 
-In a local run of Z80 Bench, uc80 0.10.2 produced the smallest
-incremental image on all 17 workloads with `--opt-code-size` and the
-fewest timed T-states on all 17 with `--opt-code-speed`. Each comparison
-uses the best successful competing preset from the published December 14,
-2026 run. The two presets produce separate binaries.
+In local runs, uc80 0.10.3 produced the smallest incremental image on
+all 17 Z80 Bench workloads with `--opt-code-size` and the fewest timed
+T-states on all 17 with `--opt-code-speed`. The comparison uses the best
+successful competing preset from the December 15, 2026 run. Each preset
+builds a separate binary.
 
-uc80 passed all 85 automated C feature probes, 19 manual checks and
-220 c-testsuite programs. See the [benchmark results](https://github.com/avwohl/uc80/blob/main/docs/benchmarks.md#z80-bench).
-On 41 separate CP/M programs from z88dk, the uc80 speed preset beat the
-fastest passing z88dk build on all 41. Against the fastest passing build
-from all eight comparison configurations, uc80 won 32, LLVM-Z80 won
-seven and SDCC won two. See the [compiler survey](https://github.com/avwohl/uc80/blob/main/docs/compiler_survey.md)
-for results on more programs, failed checks and the remaining speed gaps.
+The speed preset also beat the fastest passing peer on 41 of 41 z88dk
+comparison programs, 79 of 79 timed CP/M regions and 23 of 23 comparable
+scripted applications. All 25 applications passed, including Empire.
+Two had no passing peer time.
+
+uc80 passed all 85 automated C feature probes, 19 manual feature checks
+and 220 c-testsuite programs. Both presets passed 215 of 260 imported
+tests at the original revisions. The [compiler survey](https://github.com/avwohl/uc80/blob/main/docs/compiler_survey.md)
+documents the tested compilers, timing boundaries, tradeoffs and remaining
+compatibility gaps.
 
 ## Documentation
 

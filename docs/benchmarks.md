@@ -4,8 +4,8 @@ Back to the [README](../README.md). The tables are in [benchmarks_speed.md](benc
 
 ## Z80 Bench
 
-The [uc80 0.10.2 compiler survey](compiler_survey.md) compares local builds
-with the December 14 run, independent compiler tests and scripted CP/M
+The [uc80 0.10.3 compiler survey](compiler_survey.md) compares local builds
+with the December 15 run, independent compiler tests and scripted CP/M
 applications. It also covers disk overlays and banked calls.
 
 ### December 11 comparison with uc80 0.9.0
@@ -140,11 +140,11 @@ It reads the benchmark's speed flags and leaves the published marks alone.
 ## Speed and Size Summary
 
 The [current tables](benchmarks_speed.md#fastest-successful-peer-on-each-program)
-use separate size and speed builds for uc80 0.10.2. The speed comparison
+use separate size and speed builds for uc80 0.10.3. The speed comparison
 selects the fastest passing peer preset for each program and keeps timed
 regions separate from whole-program runs. See the
 [compiler survey](compiler_survey.md#timed-regions-in-the-wider-cpm-suite)
-for the changes since 0.10.1 and the corrected Queens check.
+for the changes since 0.10.2 and the corrected Queens check.
 
 ### Historical measurements with the default preset
 
