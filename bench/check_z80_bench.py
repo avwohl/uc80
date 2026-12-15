@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import sys
@@ -33,6 +34,14 @@ def run_flags(path):
     return config["minsize"], config["speed"]
 
 
+def python_launcher(bindir, executable):
+    # The upstream version probe runs bin/python. A symlink here makes
+    # Python look for pyvenv.cfg in the temporary benchmark directory.
+    launcher = bindir / "python"
+    launcher.write_text(f'#!/bin/sh\nexec {shlex.quote(str(executable))} "$@"\n')
+    launcher.chmod(0o755)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("-j", "--jobs", type=int, default=4)
@@ -56,7 +65,7 @@ def main():
             ap.error(f"review upstream uc80 preset flags {flags}")
         bindir = work / "bin"
         bindir.mkdir()
-        (bindir / "python").symlink_to(sys.executable)
+        python_launcher(bindir, sys.executable)
         for tool in ("uc80", "um80", "ul80"):
             path = shutil.which(tool)
             if not path:

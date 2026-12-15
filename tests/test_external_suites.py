@@ -4,8 +4,10 @@ import hashlib
 import io
 from pathlib import Path
 import re
+import subprocess
 import tarfile
 import tomllib
+import venv
 
 import pytest
 
@@ -71,6 +73,19 @@ def test_bench_incomplete_and_incorrect_results(peer):
     rows.pop()
     with pytest.raises(SystemExit, match="inventory"):
         check(data)
+
+
+def test_bench_version_probe_preserves_virtualenv(tmp_path, peer):
+    from check_z80_bench import python_launcher
+
+    env = tmp_path / "installed compiler"
+    venv.EnvBuilder(with_pip=False).create(env)
+    bindir = tmp_path / "bench" / "bin"
+    bindir.mkdir(parents=True)
+    python_launcher(bindir, env / "bin/python")
+    prefix = subprocess.check_output(
+        [bindir / "python", "-c", "import sys; print(sys.prefix)"], text=True)
+    assert Path(prefix.strip()).samefile(env)
 
 
 def test_sdcc_template_header_and_variants(tmp_path):
