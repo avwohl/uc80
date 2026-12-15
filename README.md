@@ -54,7 +54,7 @@ and `crt0.rel`; see [docs/compiler_options.md](https://github.com/avwohl/uc80/bl
 
 ## Binary Size and Tests
 
-In a local run of Z80 Bench, uc80 0.10.1 produced the smallest
+In a local run of Z80 Bench, uc80 0.10.2 produced the smallest
 incremental image on all 17 workloads with `--opt-code-size` and the
 fewest timed T-states on all 17 with `--opt-code-speed`. Each comparison
 uses the best successful competing preset from the published December 14,
@@ -62,10 +62,11 @@ uses the best successful competing preset from the published December 14,
 
 uc80 passed all 85 automated C feature probes, 19 manual checks and
 220 c-testsuite programs. See the [benchmark results](https://github.com/avwohl/uc80/blob/main/docs/benchmarks.md#z80-bench).
-On a separate set of 41 z88dk programs, uc80 was faster than the fastest
-passing z88dk build on 33. The [compiler survey](https://github.com/avwohl/uc80/blob/main/docs/compiler_survey.md)
-includes the eight remaining losses, library differences, independent
-test results and 25 scripted CP/M applications.
+On 41 separate CP/M programs from z88dk, the uc80 speed preset beat the
+fastest passing z88dk build on all 41. Against the fastest passing build
+from all eight comparison configurations, uc80 won 32, LLVM-Z80 won
+seven and SDCC won two. See the [compiler survey](https://github.com/avwohl/uc80/blob/main/docs/compiler_survey.md)
+for results on more programs, failed checks and the remaining speed gaps.
 
 ## Documentation
 

@@ -4,9 +4,11 @@ Back to the [README](../README.md). The tables are in [benchmarks_speed.md](benc
 
 ## Z80 Bench
 
-The [compiler survey](compiler_survey.md) compares the December 14 run
-with independent compiler tests and scripted CP/M applications. It also
-covers disk overlays and banked calls.
+The [uc80 0.10.2 compiler survey](compiler_survey.md) compares local builds
+with the December 14 run, independent compiler tests and scripted CP/M
+applications. It also covers disk overlays and banked calls.
+
+### December 11 comparison with uc80 0.9.0
 
 These measurements use uc80 0.9.0 and um80 0.4.4 from PyPI with the same
 workload sources, emulator revision, and size accounting as the
@@ -137,9 +139,22 @@ It reads the benchmark's speed flags and leaves the published marks alone.
 
 ## Speed and Size Summary
 
-The numbers below come from the benchmark harness in `bench/` (see [bench_harness.md](bench_harness.md)). The harness builds 112 programs with 9 compilers and runs 105 of them under `z88dk-ticks`. The other 7 programs are big games that the harness only builds, to see if they fit in 64 KB. The full tables, the compiler versions and the list for each program are in [benchmarks_speed.md](benchmarks_speed.md). `bench/report.py` generates that file, so the file is always the source of the numbers.
+The [current tables](benchmarks_speed.md#fastest-successful-peer-on-each-program)
+use separate size and speed builds for uc80 0.10.2. The speed comparison
+selects the fastest passing peer preset for each program and keeps timed
+regions separate from whole-program runs. See the
+[compiler survey](compiler_survey.md#timed-regions-in-the-wider-cpm-suite)
+for the changes since 0.10.1 and the corrected Queens check.
 
-How the means work: a ratio is uc80 divided by the other compiler. A ratio below 1.00 means that uc80 is smaller or faster. The mean is the geometric mean over the programs that are OK on both compilers. This harness uses uc80's default optimization mode.
+### Historical measurements with the default preset
+
+The following historical comparisons used the
+[older results file](https://github.com/avwohl/uc80/blob/v0.10.1/bench/results/results.csv).
+The harness builds 112 programs with nine compiler configurations and
+runs 105 under `z88dk-ticks`. The other seven are large games whose
+linked images are checked against the 64 KB address space.
+
+How the means work: a ratio is uc80 divided by the other compiler. A ratio below 1.00 means that uc80 is smaller or faster. The mean is the geometric mean over the programs that are OK on both compilers. These runs used uc80's default optimization mode.
 
 The size ratio compares with the size mode of the other compiler. The T-state ratio compares with the speed mode.
 

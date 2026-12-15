@@ -2,10 +2,11 @@
 
 15 December 2026 · [Benchmark results](benchmarks.md) · [CP/M harness](bench_harness.md)
 
-**uc80 now runs all 25 scripted CP/M applications with the size preset.**
-The December results support a strong claim about uc80 on the tested workloads.
-They leave room for z88dk to win particular kernels and to be a better fit
-for a machine with a banked cartridge, a particular library or a disk format.
+**uc80 0.10.2 won all 17 local speed comparisons against the published
+Z80 Bench results.** On 41 separate z88dk programs it beat the fastest
+successful z88dk build on all 41. Adding five other configurations
+changed the count to 32 wins. The [CP/M report](benchmarks_speed.md#fastest-successful-peer-on-each-program)
+lists additional workloads where another compiler was faster.
 
 ## Rechecking Z80 Bench
 
@@ -28,6 +29,7 @@ for that workload. The size and cycle columns use separate builds.
 | Published 0.9.1 defaults | 6/17 | 6/17 |
 | Local 0.10.0 presets | 17/17 | 16/17 |
 | Local 0.10.1 presets | 17/17 | 17/17 |
+| Local 0.10.2 presets | 17/17 | 17/17 |
 
 The [open preset proposal](https://github.com/zlfn/z80-bench/pull/1) already uses these four flag settings. The [manual-check proposal](https://github.com/zlfn/z80-bench/pull/2) covers uc80 0.9.1.
 
@@ -35,21 +37,34 @@ The [workload results](../bench/results/z80_bench.csv) give the measurements
 and one winning peer configuration per metric when multiple presets tie.
 All 13 scored programs and four extended programs passed under both local
 presets. The default columns are the published results. The preset
-columns are the local 0.10.1 measurements. These results use uc_core
+columns are the local 0.10.2 measurements. These results use uc_core
 0.5.0, upeepz80 0.2.8, um80 0.4.4, harness `ca6f364` and ticks `c16b712`.
 The [earlier comparison](benchmarks.md#z80-bench) used December 11 data.
 
-Three speed builds changed from 0.10.0. All size builds were unchanged.
+Compared with 0.10.1, 11 workloads ran faster and six tied. All 17 size
+builds kept their previous byte counts. The speed builds trade space for
+time on some programs.
 
-| Program | Previous T-states | New T-states | Previous speed bytes | New speed bytes |
+| Program | 0.10.1 T-states | 0.10.2 T-states | 0.10.1 speed bytes | 0.10.2 speed bytes |
 |---|---:|---:|---:|---:|
-| `pi64` | 14,105,917 | 6,386,897 | 1,677 | 1,869 |
-| `fact64` | 4,911,067 | 2,806,771 | 679 | 870 |
-| `dhrystone` | 9,767,145 | 9,310,145 | 3,114 | 3,094 |
+| `aes256` | 26,129,264 | 25,234,122 | 1,986 | 2,029 |
+| `coremark` | 21,071,585 | 20,974,651 | 13,954 | 13,954 |
+| `crc16` | 536,879 | 536,879 | 815 | 817 |
+| `crc32` | 864,677 | 864,677 | 1,327 | 1,329 |
+| `crc8` | 237,891 | 237,891 | 559 | 561 |
+| `dhrystone` | 9,310,145 | 9,102,129 | 3,094 | 3,149 |
+| `fact64` | 2,806,771 | 2,788,291 | 870 | 884 |
+| `linsolve` | 2,027,613 | 2,026,113 | 7,617 | 7,617 |
+| `pi32` | 63,179,641 | 62,994,649 | 1,257 | 1,248 |
+| `pi64` | 6,386,897 | 6,367,104 | 1,869 | 1,874 |
+| `puff` | 11,629,982 | 11,484,171 | 4,430 | 4,408 |
+| `sieve` | 1,631,008 | 1,528,587 | 147 | 153 |
+| `sieve-bit` | 15,336,767 | 14,536,047 | 230 | 224 |
+| `stdcbench` | 42,144,464 | 41,378,936 | 5,380 | 5,301 |
 
 On `pi64`, the published zsdcc aggressive build took 11,262,261 T-states.
 In uc80 0.10.0 the multiply helper spent 7,562,256 T-states in 1,550 calls.
-The new speed runtime uses a full 32-bit product when both inputs fit an
+Since 0.10.1 the speed runtime uses a full 32-bit product when both inputs fit an
 unsigned word. Otherwise it preserves 64-bit arithmetic. The compiler also
 [shares a divide](family_l.md#one-divide-for-x--y-and-x--y) when adjacent
 assignments need both the quotient and the remainder. The `pi64` size build
@@ -117,8 +132,9 @@ keep build failures, output mismatches and size limits visible.
 | LLVM-Z80 | 60/77 | 60/77 |
 | Total at the original revisions | 215/260 | 214/260 |
 
-The first run gave 209 and 208 passes respectively. After the fixes both
-modes still have 31 build failures and 14 output mismatches. The speed
+The 0.10.2 wheel reproduced the results for both presets at the original
+revisions. The first run gave 209 and 208 passes respectively. After the
+fixes both modes still have 31 build failures and 14 output mismatches. The speed
 build of `bufgrow` is also too large. The
 [newer sccz80 run](../bench/results/sccz80_update.csv) uses
 `0bc82dbed4`, twelve more tests and a changed `designated` test. It gives
@@ -172,9 +188,9 @@ They are separate from the site's nightly builds and bare-memory harness.
 | Against | Faster uc80 speed build | Smaller uc80 size build, whole image | Smaller after control subtraction |
 |---|---:|---:|---:|
 | sccz80 | 41/41 | 41/41 | 36/41 |
-| 80cc | 36/41 | 41/41 | 33/41 |
-| zsdcc | 34/39 | 39/39 | 20/39 |
-| Best passing z88dk build per program and metric | 33/41 | 41/41 | 21/41 |
+| 80cc | 41/41 | 41/41 | 33/41 |
+| zsdcc | 39/39 | 39/39 | 20/39 |
+| Best passing z88dk build per program and metric | 41/41 | 41/41 | 21/41 |
 
 zsdcc failed the checks for `bitfieldbench` and `divbench` in both modes.
 Only successful pairs count. Timings include startup, tests, output and
@@ -183,17 +199,29 @@ with sccz80, 5,796 with 80cc and 5,728 with zsdcc. Image means code plus
 initialized data, excluding BSS and disk padding. Subtracting each
 compiler's own control is a sensitivity check. It cannot isolate every
 library routine. Against the best passing z88dk build, the geometric mean
-of uc80's cycle ratios is 0.783 and its adjusted size ratio is 1.011.
+of uc80's cycle ratios is 0.728 and its adjusted size ratio is 1.011.
 Much of the whole-image advantage on small programs comes from fixed costs.
 
-Two former losses now run faster with 0.10.1. The figures include the
-test driver. Each comparison uses the same z88dk sources and settings
-as before.
+Against the [0.10.1 measurements](https://github.com/avwohl/uc80/blob/v0.10.1/bench/results/peer_tests.csv),
+32 programs ran faster and nine tied. All eight previous z88dk losses
+changed to wins. The figures include the test driver.
 
-| Program | uc80 0.10.0 | uc80 0.10.1 | Fastest passing z88dk build |
+| Program | uc80 0.10.1 | uc80 0.10.2 | Fastest passing z88dk build |
 |---|---:|---:|---|
-| `m4vcfe` | 13,483,998 | 2,190,685 | 80cc, 2,433,633 |
-| `lshiftbench` | 17,426,847 | 9,207,533 | zsdcc, 10,477,293 |
+| `charbench` | 34,122,848 | 22,716,005 | zsdcc, 26,443,135 |
+| `intbench` | 40,104,798 | 31,800,562 | 80cc, 33,784,506 |
+| `listbench` | 33,282,783 | 32,402,766 | 80cc, 33,254,898 |
+| `m4doors` | 795,289 | 712,233 | zsdcc, 730,879 |
+| `recordbench` | 5,505,748 | 4,791,748 | 80cc, 4,969,760 |
+| `searchbench` | 22,096,065 | 19,458,351 | zsdcc, 20,366,527 |
+| `strbench` | 18,774,537 | 14,286,057 | zsdcc, 18,437,229 |
+| `structbench` | 3,584,889 | 2,952,889 | 80cc, 3,117,304 |
+
+The compiler can branch on the carry from a shift, keep operands in
+registers while evaluating an expression, and keep a pointer in HL
+through a loop. The [regression tests](../tests/test_speed_pairs.py)
+exercise other data and check that volatile accesses, live registers,
+flags and alternate loop entries prevent unsafe rewrites.
 
 In the original `m4vcfe`, unsigned division took 55% of the time.
 With the new 16-bit divider alone the first prototype still took
@@ -210,39 +238,136 @@ excludes volatile variables, unknown memory accesses and extra loop exits.
 programs with host results. [Guard tests](../tests/test_speed_guards.py)
 exercise unsafe loops and unsigned identities independently of these benchmarks.
 
-A z88dk build still wins on `charbench`, `intbench`, `listbench`, `m4doors`,
-`recordbench`, `searchbench`, `strbench` and `structbench`. The
-[per-program results](../bench/results/peer_tests.csv) include failures.
+### Other compilers on the same 41 programs
+
+The [complete results](../bench/results/peer_tests.csv) include unsuccessful
+builds. The comparison uses one speed preset per configuration. The additional
+toolchains were LLVM-Z80 23.1.3-r1, SDCC 4.6.0 build 16555, SDCC 4.4.0
+build 14620, DCC 3.6.0 and HI-TECH C 3.09-21.
+The test adapter now declares the `exit` function supplied by the SDCC
+CP/M startup. All configurations run the same program and assertions.
+
+| Configuration | Passed | Fastest |
+|---|---:|---:|
+| uc80 | 41 | 32 |
+| LLVM-Z80 | 40 | 7 |
+| SDCC | 39 | 1 |
+| SDCC 4.4 historical reference | 38 | 1 |
+| z88dk 80cc | 41 | 0 |
+| z88dk sccz80 | 41 | 0 |
+| z88dk zsdcc | 39 | 0 |
+| DCC | 39 | 0 |
+| HI-TECH | 35 | 0 |
+
+uc80 0.10.1 won 21 of these comparisons. LLVM-Z80 still
+leads on `localbench`, `recordbench`, `callbench`, `m4vcfe`, `charbench`,
+`m4doors` and `interpbench`. SDCC leads on `m4gcd` and the older SDCC
+build leads on `widthbench`. These counts cover the available builds,
+including two versions of SDCC. A failed build never counts as a win.
+
+### Timed regions in the wider CP/M suite
+
+The [CP/M harness](bench_harness.md) timed 79 programs and variants,
+excluding the empty startup control. With the same correctness checks,
+**uc80 went from 56 wins in 0.10.1 to 70 in 0.10.2**. The new speed
+build ran faster on 67 and tied on the remaining 12. The geometric
+mean of the new cycle counts divided by the old counts was 0.945.
+
+I rebuilt the fastest previously passing competitor on each program
+and reproduced its recorded time. For Queens, I then repeated both
+presets of every compiler with a stronger check. The
+[full table](benchmarks_speed.md#fastest-successful-peer-on-each-program)
+compares uc80's speed preset with the quickest verified peer from
+either preset, including older measurements where indicated by the
+[recorded versions](../bench/results/results.csv). Variants count
+separately. This suite includes library performance, such as the cost
+of `qsort` and `ldiv`.
+
+The geometric mean of uc80's time divided by the fastest peer's time
+was 0.780. Removing the eight library sorting cases left 62 wins in 71
+comparisons and a ratio of 0.853. The five wins by 80cc came on matrix
+multiplication and both variants of Mandelbrot and spectral norm.
+LLVM-Z80 led on three small integer kernels. DCC led on the allocation
+and memory check program.
+
+| Program | 0.10.1 T-states | 0.10.2 T-states | Reduction | Fastest passing peer |
+|---|---:|---:|---:|---|
+| `fannkuch` | 36,549,674 | 22,975,440 | 37.1% | llvm-z80, 23,422,308 |
+| `sieve` | 2,988,031 | 2,042,896 | 31.6% | z88dk-80cc, 2,183,791 |
+| `pi_ldiv` | 1,808,664,924 | 1,305,485,757 | 27.8% | z88dk-80cc, 1,673,779,684 |
+| `binary-trees` | 146,569,620 | 136,363,204 | 7.0% | z88dk-80cc, 137,346,974 |
+| `fasta` | 126,735,003 | 118,588,639 | 6.4% | z88dk-80cc, 124,317,385 |
+| `micro+copy` | 1,402,839 | 1,233,239 | 12.1% | sdcc-4.4, 1,274,882 |
+
+The [Queens port](../bench/programs.d/published_int.toml) originally checked
+a success flag and the sum of pass numbers. A diagnostic build showed
+that 80cc could satisfy those checks with the board `2 4 2 4 8 2 4 2`.
+The deterministic search should return `1 5 8 6 3 7 2 4`. Both builds
+now verify all eight positions for every solve. All nine configurations
+ran the strengthened check in both modes. Both 80cc builds failed, so
+their former 19,144,126-cycle result is excluded. With the new check,
+uc80 0.10.1 took 245,210,972 T-states, 0.10.2 took
+245,086,472 and the fastest passing competitor, zsdcc, took 279,255,682.
+
+### Where the remaining time goes
+
+I profiled the linked speed images with [romrun](../bench/romrun).
+The profiler reproduced the region totals from z88dk-ticks. In
+`davidly-tm`, 2,500 calls to the program's `chkmem` function accounted
+for 73,145,000 of 101,258,353 T-states (72.2%). The loop checks a buffer
+one byte at a time. Each iteration reloads a 16-bit bound from the
+stack and the expected byte from memory. Keeping these values in
+registers could help other programs with similar scans.
+
+In `davidly-mm`, the floating-point multiply and add routines used
+10,481,728 and 9,201,714 T-states respectively, out of 27,904,136.
+Together they account for 70.5% of the matrix benchmark. Both timings
+include time spent in routines called by the measured functions.
+The same routines used 617,159,253 of 1,255,621,285 T-states (49.2%)
+in `mandelbrot`.
+
+In `spectral-norm`, 400,003 floating-point divisions used 2,271,806,876
+of 5,260,288,999 T-states (43.2%). Converting integers to floating point
+took another 957,822,840 (18.2%). These operations and the byte scan
+above are the next places to look for general speed improvements.
+
+To reproduce the memory check profile from the repository root, run
+
+```sh
+python3 bench/run.py davidly-tm -c uc80 -m speed
+dir=bench/_work/davidly-tm/uc80/speed/time
+python3 bench/romrun --cpm "$dir/prog.com" --sym "$dir/prog.sym" \
+    --measure TIMER_START:TIMER_STOP --measure _CHKMEM --max-t 120000000
+```
 
 ### Scripted applications
 
-The existing 25 runnable tier-3 programs include games, a curses demo,
-chess and Unix utilities. Each build must reproduce both golden transcripts.
-With speed settings, uc80 0.10.1 passed 24, sccz80 16 and 80cc 14.
-Compared with the [previous uc80 results](https://github.com/avwohl/uc80/blob/v0.10.0/bench/results/peer_tests.csv),
-18 of the 24 passing applications ran faster and six had identical cycle
-counts. Twelve speed builds grew in size. For example, Robots went from
-461,367,481 to 452,204,456 T-states and grew by 256 bytes.
+The 25 scripted CP/M programs include games, a curses demo, chess and
+Unix utilities. Each must reproduce both golden transcripts. The 0.10.2
+speed build passed 24 and the size build passed all 25. Compared with
+0.10.1, the speed builds ran faster on 21 and tied on the other three.
+Six speed builds grew and nine shrank. The emulator times include startup and
+I/O during a fixed session. Each execution had a 45-second limit.
 
-**18** had a passing uc80 build and at least one passing z88dk build.
-uc80 took fewer T-states and had a smaller image on all 18. For example,
-Fuzix Star Trek took 34,858,269 T-states with uc80 and 65,688,239 with
-80cc. These are scripted sessions in an emulator with a 45-second limit
-per execution. They do not cover every path or predict native disk I/O.
-The complete comparison here covers two z88dk backends. I stopped the
-much longer zsdcc run after four completed comparisons and excluded it.
+The [two-backend comparison](../bench/results/peer_tests.csv) has 16
+passing sccz80 programs and 14 passing 80cc programs. Across the 18
+programs where at least one of these two speed builds passed, uc80 was
+faster and had a smaller whole image on all 18.
+The [wider table](benchmarks_speed.md#fastest-successful-peer-on-each-program)
+includes zsdcc and all other available configurations, with either peer
+preset. Of 23 comparable sessions, uc80 was fastest on 22. LLVM-Z80
+won `bsd-ppt` with 59,705 T-states to uc80's 86,961. There was no
+successful peer time for `bsd-caesar`.
 
-The **size preset passed 25/25** after the [Empire port fix](bench_games_stdio.md#empire-follow-up).
-C leaves operand evaluation order unspecified. The same two random draws
-entered a subtraction in opposite orders on the host and Z80. The shared
-port now sequences the calls and stores game values at single precision.
-Regenerating the host transcript changed a single price by one cent.
-The size build used 37,959 image bytes and 1,259 BSS bytes. The speed
-preset with `--no-inlining` also passed (47,350 image bytes). With ordinary
-speed settings the 60,918-byte image exceeds the test CP/M application
-area of 58,112 bytes. The transcript still fails in that configuration,
-which remains in the speed results. Both [overlay builds](images.md#empire)
-passed on cpmemu. Their file I/O times are outside this comparison.
+[Empire](bench_games_stdio.md#empire-follow-up) uses a port that sequences
+the two random draws in a subtraction and stores game values at single
+precision. The size build passed with 37,912 image bytes and 1,259 BSS
+bytes. The ordinary speed image occupies 60,871 bytes, beyond the test
+machine's 58,112-byte application area. It failed the transcript check.
+Adding `--no-inlining` to `--opt-code-speed` produced a 47,303-byte image
+that passed in 396,724,163 T-states. The tables retain the failure with
+the standard flags. The [overlay examples](images.md#empire) use disk I/O
+and are measured separately.
 
 ## Gaps by toolchain
 
@@ -334,6 +459,10 @@ do
         -c uc80 -c z88dk-sccz80 -c z88dk-80cc -c z88dk-zsdcc \
         -o "/tmp/z88dk-$preset.csv"
 done
+python3 bench/peer_tests.py --source snapshot control z88dk -m speed \
+    -c llvm-z80 -c sdcc -c sdcc-4.4 -c dcc -c hitech -o /tmp/other-speed.csv
+python3 bench/run.py --tier 0 --tier 1 --tier 2 -c uc80
+python3 bench/report.py
 python3 bench/peer_tests.py games -m speed -c uc80 -c z88dk-sccz80 \
     -c z88dk-80cc -o /tmp/games.csv
 ```
