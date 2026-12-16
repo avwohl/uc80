@@ -1394,6 +1394,10 @@ def main() -> int:
         help="Leave loops with compile-time integer inputs for execution at runtime"
     )
     parser.add_argument(
+        "--no-call-eval", action="store_true",
+        help="Leave direct calls with known integer and array inputs for runtime"
+    )
+    parser.add_argument(
         "--no-known-args", action="store_true",
         help="Keep common arguments of internal functions at their call sites"
     )
@@ -2022,6 +2026,12 @@ def main() -> int:
             from . import loop_eval
             skip = set(optnone_names) | {n for n, _, _ in sdcc_found.naked}
             loop_eval.run(merged_ast, ast_opt, skip)
+            if (not args.no_call_eval and not uses_atomic and type_config.ptr_size == 2
+                    and not args.runtime_lib and not args.embed_lib and not args.isr_safe
+                    and not sdcc_found.absolute and not sdcc_found.stack_calls):
+                from . import call_eval
+                call_eval.run(merged_ast, ast_opt, skip | set(roots.keep)
+                              | set(roots.public) | set(roots.regcall or ()))
         if (ast_opt is not None and whole_program and (args.opt_code_speed or args.opt_code_size)
                 and enable_const_propagation and type_config.int_size == 2
                 and not args.no_known_args and not args.no_optimize and not rom
