@@ -68,6 +68,10 @@ Upstream licenses apply to the original files.
   `0xC9FE`, reserving 2 KiB. The largest baseline image plus BSS was
   20,034 bytes (`ex-say`, speed). The static check does not measure peak
   heap or stack use. All scored cases also completed in the emulator.
+- Pass the same relative filename, `unix.c`, to each build. Three cases
+  (`ex-linked-list`, `ex-yacht`, `ex-zebra-puzzle`) use `assert`, which
+  embeds the source filename. Those builds were repeated to remove a
+  spurious size difference caused by different control directory names.
 - Native `cc -std=c99 -O0 -fno-builtin` supplies the independent reference.
   During selection all 362 modern ports also reproduced their output
   with Clang address and undefined-behavior sanitizers at `-O1` with

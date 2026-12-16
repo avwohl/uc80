@@ -467,7 +467,7 @@ These are complete runs with uc80 `7557374` before the new optimization trials. 
 | [ex-knapsack](https://github.com/exercism/c/blob/ce9c4f741f67e15d05b49df2a53df83587028e18/exercises/practice/knapsack/.meta/example.c) | 33,613,508 | 3,791 | 139 | 34,149,500 | 3,482 | 139 |
 | [ex-largest-series-product](https://github.com/exercism/c/blob/ce9c4f741f67e15d05b49df2a53df83587028e18/exercises/practice/largest-series-product/.meta/example.c) | 568,928 | 2,922 | 143 | 8,024,733 | 2,234 | 126 |
 | [ex-leap](https://github.com/exercism/c/blob/ce9c4f741f67e15d05b49df2a53df83587028e18/exercises/practice/leap/.meta/example.c) | 16,462 | 924 | 75 | 17,219 | 904 | 75 |
-| [ex-linked-list](https://github.com/exercism/c/blob/ce9c4f741f67e15d05b49df2a53df83587028e18/exercises/practice/linked-list/.meta/example.c) | 141,169 | 3,266 | 87 | 147,166 | 3,170 | 87 |
+| [ex-linked-list](https://github.com/exercism/c/blob/ce9c4f741f67e15d05b49df2a53df83587028e18/exercises/practice/linked-list/.meta/example.c) | 141,169 | 3,189 | 87 | 147,166 | 3,094 | 87 |
 | [ex-list-ops](https://github.com/exercism/c/blob/ce9c4f741f67e15d05b49df2a53df83587028e18/exercises/practice/list-ops/.meta/example.c) | 489,764 | 5,316 | 131 | 496,592 | 5,136 | 131 |
 | [ex-luhn](https://github.com/exercism/c/blob/ce9c4f741f67e15d05b49df2a53df83587028e18/exercises/practice/luhn/.meta/example.c) | 115,135 | 1,885 | 84 | 130,766 | 1,868 | 84 |
 | [ex-matching-brackets](https://github.com/exercism/c/blob/ce9c4f741f67e15d05b49df2a53df83587028e18/exercises/practice/matching-brackets/.meta/example.c) | 92,148 | 1,549 | 80 | 90,805 | 1,536 | 80 |
@@ -498,8 +498,8 @@ These are complete runs with uc80 `7557374` before the new optimization trials. 
 | [ex-sublist](https://github.com/exercism/c/blob/ce9c4f741f67e15d05b49df2a53df83587028e18/exercises/practice/sublist/.meta/example.c) | 53,859 | 2,063 | 105 | 61,467 | 1,808 | 109 |
 | [ex-variable-length-quantity](https://github.com/exercism/c/blob/ce9c4f741f67e15d05b49df2a53df83587028e18/exercises/practice/variable-length-quantity/.meta/example.c) | 98,366 | 3,664 | 531 | 104,105 | 3,316 | 531 |
 | [ex-wordy](https://github.com/exercism/c/blob/ce9c4f741f67e15d05b49df2a53df83587028e18/exercises/practice/wordy/.meta/example.c) | 590,429 | 4,706 | 130 | 593,386 | 4,435 | 130 |
-| [ex-yacht](https://github.com/exercism/c/blob/ce9c4f741f67e15d05b49df2a53df83587028e18/exercises/practice/yacht/.meta/example.c) | 133,705 | 5,320 | 233 | 145,676 | 4,638 | 233 |
-| [ex-zebra-puzzle](https://github.com/exercism/c/blob/ce9c4f741f67e15d05b49df2a53df83587028e18/exercises/practice/zebra-puzzle/.meta/example.c) | 365,152,725 | 2,017 | 207 | 411,564,169 | 2,002 | 207 |
+| [ex-yacht](https://github.com/exercism/c/blob/ce9c4f741f67e15d05b49df2a53df83587028e18/exercises/practice/yacht/.meta/example.c) | 133,705 | 5,249 | 233 | 145,676 | 4,568 | 233 |
+| [ex-zebra-puzzle](https://github.com/exercism/c/blob/ce9c4f741f67e15d05b49df2a53df83587028e18/exercises/practice/zebra-puzzle/.meta/example.c) | 365,152,725 | 1,939 | 207 | 411,564,169 | 1,925 | 207 |
 
 ## Embedded Artistry libc (29)
 

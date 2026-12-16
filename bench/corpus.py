@@ -83,9 +83,15 @@ class Compiler(early.LocalUc80):
     def _flags(self, mode):
         return super()._flags(mode) + ([] if self.control == "on" else ["--no-" + self.control])
 
+    def build(self, sources, defines, includes, work, mode):
+        # The assertion handler embeds __FILE__. Neither the length of a
+        # control name nor the checkout path should change measured bytes.
+        names = [source.relative_to(work) for source in sources]
+        return super().build(names, defines, includes, work, mode)
 
-def measure(inputs, controls, workers):
-    prefix = "corpus-" + ("-".join(controls) + "-" if len(controls) > 1 else "")
+
+def measure(inputs, controls, workers, *, label="corpus"):
+    prefix = label + "-" + ("-".join(controls) + "-" if len(controls) > 1 else "")
     jobs = [(case, src, Compiler(key), mode, prefix + key, output)
             for key, modes in controls.items() for mode in modes
             for case, src, output in inputs]
@@ -146,7 +152,7 @@ def main():
     args = ap.parse_args()
     if args.j < 1:
         ap.error("worker count must be positive")
-    if args.disable and (args.host or args.prepare) or args.o and not args.check:
+    if (args.disable and (args.host or args.prepare)) or (args.o and not args.check):
         ap.error("--disable requires --check or --saved, -o requires --check")
     controls = {"on": retention.MODES}
     if args.disable:

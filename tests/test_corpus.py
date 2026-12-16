@@ -54,3 +54,14 @@ def test_measuring_all_inputs_is_mandatory(baseline):
                    [dict(r, output="") if r["name"] == "exp" else r for r in rows]):
         with pytest.raises(ValueError):
             corpus.read(broken, {"on": MODES})
+
+
+def test_assertions_cannot_embed_control_or_checkout_paths(monkeypatch, tmp_path):
+    def record(self, sources, defines, includes, work, mode):
+        return sources
+
+    monkeypatch.setattr(corpus.early.LocalUc80, "build", record)
+    for key in ("on", "scan-loops"):
+        folder = tmp_path / key
+        names = corpus.Compiler(key).build([folder / "unix.c"], [], [], folder, "speed")
+        assert names == [Path("unix.c")]
