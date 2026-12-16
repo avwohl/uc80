@@ -417,6 +417,8 @@ edit = [
   { file = "rip.c", old = "#include <signal.h>", new = "" },
   { file = "rip.c", old = "#include <sys/types.h>", new = "" },
   { file = "rip.c", old = "#include <fcntl.h>", new = "" },
+  # Match the prototype in rogue.h and the definition in rip.c under C23.
+  { file = "rip.c", old = "char\t*killname();", new = "char\t*killname(int monst);" },
   { file = "save.c", old = "#include <sys/types.h>", new = "" },
   { file = "save.c", old = "#include <sys/stat.h>", new = "" },
   { file = "save.c", old = "#include <signal.h>", new = "" },

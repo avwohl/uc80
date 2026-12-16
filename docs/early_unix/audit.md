@@ -2,6 +2,10 @@
 
 [Historical Unix comparison](../early_unix.md) · [CRC controls](crc.md) · [Preset comparisons](optimizations.md)
 
+The [application and compiler checks](validation.md) cover a separate
+set of 260 imported tests, including the z88dk `charbench` slowdown,
+and the CP/M application builds.
+
 The speed gains from 0.10.3 survived the removal of two benchmark-specific
 shortcuts. **All 138 passing Unix inputs took the same number of cycles in
 speed mode on 0.10.4 as on 0.10.3.** The V7 `exp` output differed from the
