@@ -54,7 +54,7 @@ def references():
             for name, r in refs.items()}
 
 
-def read_rows(records, controls, *, supplements=False, inventory=None):
+def read_rows(records, controls, *, supplements=False, inventory=None, prefix="policy-"):
     # Historical archives keep their original denominator. New studies may
     # supply a separately verified inventory of (kind, source, output).
     refs = references() if inventory is None else dict(inventory)
@@ -65,9 +65,9 @@ def read_rows(records, controls, *, supplements=False, inventory=None):
                 for control, modes in controls.items() for mode in modes for case in refs}
     rows = {}
     for r in records:
-        if not r["compiler"].startswith("policy-"):
+        if not r["compiler"].startswith(prefix):
             raise ValueError("unknown compiler label")
-        key = r["compiler"].removeprefix("policy-"), r["mode"], r["name"]
+        key = r["compiler"].removeprefix(prefix), r["mode"], r["name"]
         if key not in expected or key in rows:
             raise ValueError(f"duplicate or unexpected result {key}")
         kind, src, want = refs[key[-1]]
