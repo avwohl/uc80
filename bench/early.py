@@ -30,6 +30,12 @@ FIELDS = ("name", "kind", "compiler", "mode", "status", "image", "bss", "cycles"
 
 # Match the upstream minsize and speed presets for this experiment, leaving
 # historical CP/M adapters and previously published runs unchanged.
+class LocalUc80(Uc80):
+    @staticmethod
+    def _flags(mode):
+        return ["-O0"] if mode == "O0" else Uc80._flags(mode)
+
+
 class LLVM(LlvmZ80):
     def _flags(self, defines, includes, mode):
         return ["-Oz" if x == "-Os" else x for x in super()._flags(defines, includes, mode)]
@@ -117,15 +123,15 @@ def main():
     p.add_argument("-j", type=int, default=6)
     p.add_argument("-c", choices=("uc80", *PEERS), action="append")
     p.add_argument("--label", default="uc80", help="uc80 build identifier")
-    p.add_argument("-m", choices=("size", "speed", "default"), action="append")
+    p.add_argument("-m", choices=("size", "speed", "default", "O0"), action="append")
     p.add_argument("-o", type=Path, default=ROOT / "run.csv")
     args = p.parse_args()
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", args.label):
         p.error("invalid uc80 build label")
     if args.label in PEERS:
         p.error("a uc80 label cannot be a peer name")
-    if args.m and "default" in args.m and args.c != ["uc80"]:
-        p.error("use -c uc80 for historical default builds")
+    if args.m and {"default", "O0"}.intersection(args.m) and args.c != ["uc80"]:
+        p.error("use -c uc80 for default and O0 builds")
     for choices in (args.c, args.m):
         if choices and len(set(choices)) != len(choices):
             p.error("duplicate compiler or mode")
@@ -157,7 +163,7 @@ def main():
         return int(bool(errors))
     if not ticks_path().exists() or os.environ.get("UC80_BENCH_FLAGS"):
         p.error("check ticks path and unset UC80_BENCH_FLAGS")
-    tools = {c.name: c for c in (Uc80(), Sdcc(), LLVM(), Classic("sccz80"), Classic("zsdcc"), Eighty())}
+    tools = {c.name: c for c in (LocalUc80(), Sdcc(), LLVM(), Classic("sccz80"), Classic("zsdcc"), Eighty())}
     programs = []
     for case in todo:
         code = case.render(files)

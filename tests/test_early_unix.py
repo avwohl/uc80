@@ -13,6 +13,7 @@ sys.path.insert(0, str(BENCH))
 try:
     import early
     import early_report as report
+    import early_markdown as markdown
     from early_unix.ports import Case
 finally:
     sys.path.pop(0)
@@ -97,3 +98,22 @@ def test_build_timeout_stops_compiler_children(tmp_path):
     assert (tmp_path / "started").is_file()
     time.sleep(0.8)
     assert not (tmp_path / "finished").exists()
+
+
+def test_markdown_reports_match_checked_data():
+    reports = markdown.render()
+    assert set(reports) == {"programs.md", "builds.md", "optimizations.md", "crc.md"}
+    for name, contents in reports.items():
+        assert (markdown.OUTPUT / name).read_text() == contents
+    headings = {s.removeprefix("## ") for s in reports["builds.md"].splitlines()
+                if s.startswith("## ")}
+    assert headings == {c.name for c in early.cases()}
+
+
+def test_preset_control_flags_and_thresholds():
+    assert early.LocalUc80._flags("O0") == ["-O0"]
+    assert markdown.reached((95, 100), 5)
+    assert not markdown.reached((95001, 100000), 5)
+    assert not markdown.reached((100, 100), 0)
+    assert markdown.sign_test(4, 0) == markdown.sign_test(0, 4) == 0.125
+    assert markdown.sign_test(5, 5) == 1.0

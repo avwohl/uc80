@@ -17,13 +17,18 @@ METRICS = {"size": "image", "speed": "cycles"}
 
 def read_rows(paths, history=True):
     """Require a result (including failures) for every compiler on every input."""
+    builds = ("uc80", *PEERS, *(HISTORY if history else ()))
+    expected = {(case.name, cc, mode) for case in cases() for cc in builds
+                for mode in (("default",) if cc == HISTORY[0] else METRICS)}
+    return read_matrix(paths, expected)
+
+
+def read_matrix(paths, expected):
+    """Validate a specified set of (source, compiler, mode) measurements."""
     golden = json.loads(GOLDEN.read_text())
     kinds = {case.name: case.kind for case in cases()}
     if kinds.keys() != golden.keys():
         raise ValueError("reference inventory differs from source inventory")
-    builds = ("uc80", *PEERS, *(HISTORY if history else ()))
-    expected = {(name, cc, mode) for name in kinds for cc in builds
-                for mode in (("default",) if cc == HISTORY[0] else METRICS)}
     rows = {}
     for path in paths:
         with path.open(newline="") as f:

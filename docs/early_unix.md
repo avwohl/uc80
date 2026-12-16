@@ -1,6 +1,6 @@
 # Does the Z80 Bench speedup carry over to early Unix?
 
-15 December 2026 · [By program](../bench/results/early_unix_summary.csv) · [All builds](../bench/results/early_unix.csv) · [CRC experiment](../bench/results/early_z80_bench.csv) · [Compiler survey](compiler_survey.md)
+15 December 2026 · [Preset gains](early_unix/optimizations.md) · [By program](early_unix/programs.md) · [All builds](early_unix/builds.md) · [CRC experiment](early_unix/crc.md) · [Compiler survey](compiler_survey.md)
 
 **Yes, with a smaller advantage than the development benchmarks suggest.**
 On the 111 programs that passed every build, uc80 0.9.0 used 9.1% fewer
@@ -15,6 +15,32 @@ raised the geometric mean cycle count of the 13 scored workloads by 62%.
 Three of those workloads are CRCs. The Unix improvements therefore came
 from other changes. The Unix set has no dedicated CRC test and says little
 about applications that spend most of their time computing CRCs.
+
+## Did 100 programs see a substantial improvement?
+
+**108 of 111 improved on at least one measure compared with the current
+defaults. Of those, 60 gained at least 5% and 42 gained at least 10%.**
+Using 5% as a practical threshold, the count falls short of 100 even
+when comparing with `-O0`. The [preset report](early_unix/optimizations.md)
+shows the exact counts, sign tests and per-program changes.
+
+| Baseline | Fewer cycles | Smaller image | Either improved | Either ≥5% | Either ≥10% |
+|---|---:|---:|---:|---:|---:|
+| Current default | 89 | 100 | 108 | 60 | 42 |
+| Current `-O0` | 108 | 111 | 111 | 86 | 54 |
+| 0.8.0 default | 93 | 101 | 109 | 60 | 42 |
+
+The speed preset saved a median 3.19% of cycles compared with the
+current default. The size preset saved a median 1.72% of image bytes.
+These are separate builds. A program that improved in both appears
+once in each “either” count. The default already enables optimization.
+`-O0` disables several passes, including peephole optimization. The
+0.8.0 comparison also captures runtime and library changes.
+
+Most of the larger gains came from library drivers. Against the current
+default, 46 of 68 drivers, three of 11 extracts and 11 of 32 command
+ports improved by at least 5% on one measure. `i_dim` tied the default on both measures.
+`mktemp` and `sh-glob` got slower in speed mode and larger in size mode.
 
 ## How often did uc80 beat the five peers?
 
@@ -85,9 +111,11 @@ The largest shared image plus BSS was 25,151 bytes. Image comparisons
 exclude BSS. Each program has a six-second emulator limit. Build tools
 have a 1,800-second timeout.
 
-The [CSV](../bench/results/early_unix.csv) includes every result. A failed
-build, timeout, bad map, excessive footprint or output difference in any
-of the 17 configurations removes that program from **all** shared
+The [build report](early_unix/builds.md) includes all 2,363 comparison
+results and 278 additional controls. Both controls passed on the same
+111 programs used for the peer comparison. A failed build, timeout, bad
+map, excessive footprint or output difference in any
+of the original 17 configurations removes that program from **all** shared
 comparisons. Failures have no scored cycles. They can reflect unsupported
 APIs, port limitations, runtime differences or compiler defects.
 
@@ -126,7 +154,7 @@ revised compiler was fastest on 92 and smallest on 122.
   and volatile objects and preserves the final counter. [Tests](../tests/test_byte_loops.py)
   cover alternate polynomials, storage layouts, later uses and near misses.
 
-The [control run](../bench/results/early_z80_bench.csv) disables only
+The [control run](early_unix/crc.md) disables only
 `try_emit_crc` and `try_emit_reflected_crc` in 0.9.0. In speed mode only
 four Z80 Bench workloads changed.
 
@@ -170,6 +198,11 @@ Both SDCC variants use 200,000 allocations per node. The run used
 The uc80 revisions share Python 3.15, uc_core 0.5.0, uplox 3.3.2,
 upeepz80 0.2.8 and um80/ul80 0.4.4. Each uses its own runtime and libc.
 
+Run `python3 bench/early_markdown.py` to regenerate all four Markdown
+reports offline. The checked measurements are stored as CSV inputs for
+the [peer comparison](../bench/results/early_unix.csv), [controls](../bench/results/early_unix_controls.csv)
+and [CRC experiment](../bench/results/early_z80_bench.csv).
+
 To check the saved matrix offline run `python3 bench/early_report.py`.
 Add `--summary summary.csv` to see the source, winning peers and
 exclusion reasons for each program.
@@ -186,6 +219,7 @@ mkdir -p "$d"
 python3 bench/early.py --golden
 python3 bench/early.py -j 6 -o "$d/six.csv"
 python3 bench/early_report.py --current "$d/six.csv"
+python3 bench/early.py -c uc80 -m default -m O0 -o "$d/controls.csv"
 ```
 
 For a quick check use `python3 bench/early.py -c uc80 qsort hangman`.
