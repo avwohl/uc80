@@ -7,6 +7,10 @@
 It won both measures on 328 programs, speed alone on 55 and size alone
 on 47. It lost both on 58. There were no ties.
 
+The [optimization plan](optimization_plan.md) uses instruction profiles
+to prioritize the next experiments and describes how to check them on
+fresh programs.
+
 | Comparison | Speed wins | Speed losses | Size wins | Size losses |
 |---|---:|---:|---:|---:|
 | Best passing peer, 488 programs | 383 | 105 | 375 | 113 |
