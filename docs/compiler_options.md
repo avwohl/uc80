@@ -30,6 +30,9 @@ The default build enables these optimizations.
 
 ## Optimization presets
 
+The [optimization policy](optimization_policy.md) defines the evidence
+needed to keep an optimization and links to the individual measurements.
+
 uc80 0.9.0 adds two mutually exclusive presets. Omit both switches for
 the default optimization settings.
 

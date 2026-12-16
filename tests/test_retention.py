@@ -1,0 +1,160 @@
+"""Offline checks for optimization controls, complete pairs and inclusive cutoffs."""
+
+import csv
+import os
+import sys
+from pathlib import Path
+
+import pytest
+
+BENCH = Path(__file__).resolve().parents[1] / "bench"
+sys.path.insert(0, str(BENCH))
+try:
+    import retention as run
+    import retention_report as report
+finally:
+    sys.path.pop(0)
+
+
+def test_general_boundary_uses_exact_products_and_keeps_ties_and_losses():
+    # One loss and one win multiply to 0.99 squared. An extra tie drops
+    # the geometric mean reduction below 1%.
+    pairs = [(121, 100), (81, 100)]
+    assert report.general_pass(pairs)
+    assert not report.general_pass([*pairs, (1, 1)])
+    assert not report.general_pass([(990001, 1000000)])
+    assert report.general_pass([(99, 100)])
+    assert not report.general_pass([])
+
+
+def test_specialized_threshold_counts_distinct_reviewed_programs(monkeypatch):
+    pairs = {"a": (95, 100), "b": (95001, 100000), "modbus": (92, 100)}
+    control = ("crc-counted", "speed")
+    result = report.Result(*control, pairs, [], [], [])
+    assert len(result.unix) == 2  # independent supplement stays out of the Unix mean
+    assert result.qualifying == {"a", "modbus"}
+    assert result.decision == "Below"
+    pairs["b"] = (95, 100)
+    assert result.decision == "Review"
+    monkeypatch.setitem(report.INDEPENDENT, control, ["a", "b", "a"])
+    assert result.decision == "Review"
+    monkeypatch.setitem(report.INDEPENDENT, control, ["a", "b", "modbus"])
+    assert result.decision == "Meets"
+    result.problems.append("timeout")
+    assert result.decision == "Invalid"
+
+
+def test_control_edits_are_unique_and_compile():
+    for name, c in run.CONTROLS.items():
+        assert c.category in ("general", "specialized")
+        assert set(c.modes) <= set(run.MODES)
+        text = (run.SOURCE / (c.module + ".py")).read_text()
+        off = c.edit(text)
+        assert off != text
+        compile(off, name, "exec")
+        with pytest.raises(ValueError):
+            c.edit(text + text)
+
+
+def test_variants_do_not_modify_the_compiler(tmp_path):
+    c = run.CONTROLS["crc-counted"]
+    source = run.SOURCE / "byte_loops.py"
+    before = source.read_bytes()
+    run.variant(tmp_path, c)
+    assert (tmp_path / "uc80/byte_loops.py").read_text() == c.edit(before.decode())
+    assert (tmp_path / "uc80/lib").resolve() == (run.SOURCE / "lib").resolve()
+    assert source.read_bytes() == before
+
+
+@pytest.mark.parametrize("original", ["elsewhere", None])
+def test_isolated_build_restores_path_even_on_wrong_compiler(monkeypatch, original):
+    if original is not None:
+        monkeypatch.setenv("PYTHONPATH", original)
+    else:
+        monkeypatch.delenv("PYTHONPATH", raising=False)
+    monkeypatch.setattr(run.subprocess, "check_output", lambda *a, **kw: "/other/uc80/lib")
+    with pytest.raises(RuntimeError, match="wrong package"):
+        with run.isolated(None):
+            pytest.fail("accepted wrong compiler")
+    assert os.environ.get("PYTHONPATH") == original
+
+
+def test_fresh_audit_rejects_stale_or_partial_builds(tmp_path, monkeypatch):
+    monkeypatch.setattr(report, "WORK", tmp_path)
+    baseline = tmp_path / "on.csv"
+    baseline.touch()
+    monkeypatch.setattr(report, "latest_compiler_change", lambda: baseline.stat().st_mtime_ns + 1)
+    with pytest.raises(ValueError, match="stale"):
+        report.load([])
+    baseline.with_suffix(".tmp").touch()
+    with pytest.raises(ValueError, match="unfinished"):
+        report.load([])
+
+
+def row():
+    return dict(compiler="policy-on", name="input", mode="speed", source="src",
+                kind="command", output="out", binary="a"*64, status="PASS",
+                image="128", bss="30", cycles="1000")
+
+
+@pytest.mark.parametrize("change", [
+    {"source": "other"}, {"kind": "other"}, {"compiler": "uc80"},
+    {"output": "wrong"}, {"binary": ""}, {"mode": "size"}, {"bss": "60000"},
+    {"cycles": "0"}, {"status": "WRONG"},
+])
+def test_inexact_or_missing_pairs_are_rejected(monkeypatch, change):
+    monkeypatch.setattr(report, "references", lambda: {"input": ("command", "src", "out")})
+    modes = {"on": ("speed",)}
+    assert len(report.read_rows([row()], modes)) == 1
+    for records in ([], [row(), row()], [dict(row(), **change)]):
+        with pytest.raises(ValueError):
+            report.read_rows(records, modes)
+
+
+def test_identical_binary_cannot_have_different_counts():
+    cases = {("on", "speed", "input"): row(),
+             ("fast-fadd", "speed", "input"): dict(row(), cycles="1001")}
+    with pytest.raises(ValueError, match="identical binary"):
+        report.evaluate(cases, "fast-fadd", "speed")
+
+
+def test_known_difference_is_not_a_win_and_cannot_mask_a_regression():
+    known = run.checksum(run.early.KNOWN / "exp.txt")
+    bad = dict(row(), name="exp", status="WRONG", cycles="", output=known)
+    cases = {("on", "speed", "input"): row(),
+             ("fast-fadd", "speed", "input"): dict(row(), binary="b"*64, cycles="1100"),
+             ("on", "speed", "exp"): bad,
+             ("fast-fadd", "speed", "exp"): bad}
+    result = report.evaluate(cases, "fast-fadd", "speed")
+    assert result.excluded == ["exp"] and len(result.pairs) == 1
+    assert result.decision == "Meets"
+    for other in (row(), dict(bad, status="BUILD"), dict(bad, output="unexpected")):
+        cases["fast-fadd", "speed", "exp"] = other
+        assert report.evaluate(cases, "fast-fadd", "speed").decision == "Invalid"
+
+
+def test_check_exit_status(monkeypatch):
+    monkeypatch.setattr(report, "load", lambda *args: {})
+    monkeypatch.setattr(sys, "argv", ["retention_report.py", "--check", "fast-fadd"])
+    result = report.Result("fast-fadd", "speed", {"input": (100, 100)}, [], [], [])
+    monkeypatch.setattr(report, "results", lambda *args: [result])
+    assert report.main() == 1
+    result.pairs["input"] = (99, 100)
+    assert report.main() == 0
+
+
+def test_recorded_results_match_release_and_markdown():
+    rows = report.load(run.CONTROLS, saved=True)
+    checks = report.results(rows, run.CONTROLS)
+    assert report.render(rows, checks) == report.REPORT.read_text()
+    # The enabled compiler must reproduce each public 0.10.4 measurement,
+    # including the recorded failures. Individual controls may fall short.
+    with (BENCH / "results/early_unix.csv").open(newline="") as f:
+        expected = {(r["mode"], r["name"]): r for r in csv.DictReader(f)
+                    if r["compiler"] == "uc80"}
+    actual = {(m, n): r for (c, m, n), r in rows.items() if c == "on" and n != "modbus"}
+    assert expected.keys() == actual.keys()
+    for key, row in actual.items():
+        for field in run.early.FIELDS:
+            if field != "compiler":
+                assert row[field] == expected[key][field], (key, field)

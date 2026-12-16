@@ -18,3 +18,21 @@ See [the setup and source recipes](docs/early_unix.md) for the tools and
 verified downloads. Report any skipped checks, mismatches or regressions.
 Keep the original sources, generated ports and build artifacts in the
 ignored work directory. Do not change reference outputs to hide failures.
+
+## Deciding which optimizations to keep
+
+Apply the [optimization policy](docs/optimization_policy.md) to each
+optimization individually. Compare enabled and disabled builds of every
+program with everything else fixed. For speed measure cycles. For size
+measure image bytes.
+
+- General optimizations need at least a 1% geometric mean reduction.
+- Specialized optimizations need at least a 5% reduction on each of at
+  least three independent non-benchmark programs.
+- Accept no correctness regressions. Reject benchmark-specific shortcuts
+  regardless of their measured performance.
+
+Record the classification, control, evidence and tradeoffs in Markdown.
+Check the measured threshold with `bench/retention_report.py` and review
+the source and independence of the examples. A preset comparison or a
+win against a peer cannot establish the effect of a single optimization.

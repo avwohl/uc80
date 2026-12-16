@@ -20,6 +20,12 @@ The [release audit](early_unix/audit.md) isolates the changes from 0.10.2
 to 0.10.3 and checks the new CRC rule with a serial communications library.
 The speed gains from 0.10.3 carried over to 0.10.4 on all 138 passing inputs.
 
+The [individual checks](early_unix/retention.md) compare builds with each
+selected optimization enabled and disabled. Only five of the 64 tested
+combinations of optimization and preset cleared the new
+[retention policy](optimization_policy.md). The [multiply example](early_unix/multiply.md)
+separates savings in a routine from savings in complete programs.
+
 ## Did 100 programs see a substantial improvement?
 
 **108 of 111 improved on at least one measure compared with the current

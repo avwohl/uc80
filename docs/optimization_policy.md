@@ -1,0 +1,128 @@
+# Which optimizations may uc80 keep?
+
+Adopted 16 December 2026. Apply these rules to one optimization at a
+time. They also apply to code already in the compiler. The
+[0.10.4 audit](early_unix/retention.md) records where the release falls
+short. Its [release comparison](early_unix/audit.md) measures the
+combined effect of many changes and cannot qualify individual rules.
+
+| Rule | Evidence required |
+|---|---|
+| General-purpose optimization | At least **1%** reduction in the geometric mean across the full program suite |
+| Specialized optimization | At least **5%** reduction on **each of three or more independent non-benchmark programs** |
+| Correctness | **Zero** correctness regressions |
+| Benchmark-specific shortcut | **Always reject**, regardless of the measured gain |
+
+An optimization needs the performance result for its category and must
+pass both other rules. A shortfall means the current evidence does not
+justify keeping the optimization enabled. Remove or disable it, or
+establish the missing evidence before claiming it qualifies. Do not
+infer from a shortfall alone that a transformation recognizes a benchmark.
+
+## How to review a change
+
+1. State the optimization, intended scope and preset **before** measuring.
+   General changes apply broadly, for example to inlining, register use
+   or an arithmetic runtime routine. Specialized changes recognize a
+   particular operation or idiom, for example a CRC recurrence or a
+   forward copy. Keep this classification fixed when reading results.
+2. Review what triggers it. Reject decisions keyed to a benchmark name,
+   file, timing marker, fixture, known answer or an exact source sequence
+   that substitutes an implementation for a particular test. An idiom
+   needs a semantic explanation, tests of variants and tests of similar
+   cases that must keep their original behavior. Renaming functions or
+   changing unrelated statements must not decide eligibility.
+3. Build and run every program with the optimization on and off. Keep
+   the compiler revision, other options, libraries, tools, source, data
+   and measurement boundaries fixed. Disable just that decision. Never
+   substitute a whole preset, an older release or a different compiler
+   for the disabled build. Report interactions, including fallback
+   optimizations that take over.
+4. Compare **cycles** for the speed preset and **image bytes** for the
+   size preset. Evaluate the presets separately wherever a rule applies.
+   Report both quantities to expose tradeoffs. Do not combine a speed
+   result from one program with a size result from another.
+5. Run the [project checks](../AGENTS.md) as well. Check runtime output,
+   compile and link failures, memory fit, timeouts and any other observed
+   regressions. A new failure blocks acceptance. A broken control makes
+   the comparison inconclusive. A green numeric result alone cannot
+   establish correctness or independence.
+6. Record the input provenance, control, complete results and conclusion
+   in Markdown. Flag anything that remains unverified. Keep the
+   development benchmark results separate. A win against a peer is never
+   an admission requirement.
+
+## Counting programs and gains
+
+The current full suite is [139 historical Unix inputs](early_unix.md).
+Always run the complete inventory, including programs on which another
+compiler failed. The 111-program intersection is only for comparisons
+between compilers. Include additions to the suite in future runs.
+
+For each correctly executing pair divide the enabled measurement by
+the disabled measurement. The percentage reduction is
+`100 × (1 − geometric_mean(enabled / disabled))`. Give each program
+one vote. Include ties and slowdowns. Test the inclusive 1% boundary
+using the original integers, before rounding. A known incorrect result
+is never timed or credited. In 0.10.4, the identical recorded V7 `exp`
+mismatch on both sides leaves 138 correct pairs. Report that denominator
+and the missing measurement explicitly. A different failure must not
+silently shrink the comparison.
+
+For runtime code, also report the bytes in the routine, the cost of any
+helpers it pulls in, how many programs link it, and the effect on those
+programs. See the [floating-point multiply example](early_unix/multiply.md).
+These measurements explain the full-suite result. They do not replace it.
+
+For a specialized rule count a program when
+`100 × enabled <= 95 × disabled`. Check independence by inspecting the
+original implementations and their provenance. Multiple fixtures, forks,
+ports, extracted copies of the same algorithm, or repeated runs of a
+single implementation count at most once. Additional independent
+applications can demonstrate a specialized benefit. Keep them separate
+from the general-purpose average. The [ModbusMaster driver](../bench/check_modbus.py)
+exercises one library implementation, so it can provide at most one
+example. Z80 Bench, other development benchmarks and synthetic regression
+tests cannot supply those three examples.
+
+## Running a check
+
+Use the [test setup](early_unix.md#test-every-program) and the compiler
+from this checkout. The scripts use Python 3.11 or later, the local uc80
+library build, um80, ul80 and z88dk-ticks. Run `uc80 --build-libs` after
+an editable install if the library files are missing.
+
+```sh
+python3 bench/retention.py -j 6
+python3 bench/retention_report.py --check
+```
+
+The first command builds an enabled reference and each control in an
+isolated copy of the Python compiler. It verifies which compiler was
+loaded. Source archives and build products remain under
+`bench/_work/early/`. The second checks full input coverage, source and
+output hashes, and paired measurements. It rejects incomplete runs and
+local results older than the compiler sources or libraries. Rerun both
+sides after changing tools or control definitions. It exits unsuccessfully if any
+selected result falls short, needs independence review or is invalid.
+Run a single comparison during development with both commands below.
+Each still uses all programs.
+
+```sh
+python3 bench/retention.py on crc-counted
+python3 bench/retention_report.py --check crc-counted
+```
+
+Register new decisions in [the control list](../bench/retention.py)
+with a unique source edit that disables just that optimization. For
+a specialized result with three qualifying candidates, record the
+independence review and list the distinct implementations in
+`INDEPENDENT` in [the checker](../bench/retention_report.py). Reject
+benchmark-specific code during review even when measurements pass.
+
+To inspect the recorded audit offline run
+`python3 bench/retention_report.py --saved --check`. A failing exit
+status is expected when the report shows unmet criteria. After a complete
+fresh run, `python3 bench/retention_report.py --write` regenerates the
+Markdown table and the compressed CSV of all builds. Review the release
+identifier and tool versions when publishing another snapshot.

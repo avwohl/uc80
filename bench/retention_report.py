@@ -1,0 +1,240 @@
+"""Validate paired builds and apply the retention thresholds. See docs/optimization_policy.md."""
+
+import argparse
+import csv
+from dataclasses import dataclass
+import gzip
+import io
+import json
+from math import prod
+import re
+from statistics import geometric_mean
+
+import early
+from early_markdown import table
+from retention import CONTROLS, FIELDS, MODES, WORK, checksum, latest_compiler_change
+
+SAVED = early.BENCH / "results/retention.csv.gz"
+REPORT = early.BENCH.parent / "docs/early_unix/retention.md"
+METRIC = {"speed": "cycles", "size": "image"}
+MODBUS_SOURCE = "5c70a43b71db582b5c98554dbb531ba9d4a8c2c626dd8d718244a5ae5f06281f"
+
+# Record reviewed independent implementations here if a specialized control
+# reaches the numerical threshold on at least three candidates. Never count
+# variants of the same code as independent programs.
+INDEPENDENT = {}
+
+
+def references():
+    refs = json.loads(early.GOLDEN.read_text())
+    inventory = {case.name: case.kind for case in early.cases()}
+    if inventory.keys() != refs.keys():
+        raise ValueError("Unix inventory differs from reference programs")
+    refs["modbus"] = {"sha256": MODBUS_SOURCE, "output": "ecfe\n"}
+    inventory["modbus"] = "library"
+    return {name: (inventory[name], r["sha256"], early.digest(r["output"]))
+            for name, r in refs.items()}
+
+
+def read_rows(records, controls):
+    refs = references()
+    expected = {(control, mode, case)
+                for control, modes in controls.items() for mode in modes for case in refs}
+    rows = {}
+    for r in records:
+        if not r["compiler"].startswith("policy-"):
+            raise ValueError("unknown compiler label")
+        key = r["compiler"].removeprefix("policy-"), r["mode"], r["name"]
+        if key not in expected or key in rows:
+            raise ValueError(f"duplicate or unexpected result {key}")
+        kind, src, want = refs[key[-1]]
+        if r["source"] != src or r["kind"] != kind:
+            raise ValueError(f"source mismatch {key}")
+        if r["status"] == "PASS":
+            if (r["output"] != want or not re.fullmatch("[0-9a-f]{64}", r["binary"])
+                    or min(int(r["image"]), int(r["cycles"])) <= 0 or int(r["bss"]) < 0
+                    or early.image_end(int(r["image"]), int(r["bss"]), 0) > early.LIMIT):
+                raise ValueError(f"invalid measurement {key}")
+        elif r["cycles"] or r["status"] not in {
+            "BUILD", "BUILD-TIMEOUT", "NO-MAP", "TOO-BIG", "WRONG", "TIMEOUT"
+        }:
+            raise ValueError(f"invalid failure {key}")
+        rows[key] = r
+    missing = expected - rows.keys()
+    if missing:
+        raise ValueError(f"missing {len(missing)} results including {min(missing)}")
+    return rows
+
+
+def load(names, saved=False):
+    controls = {"on": MODES, **{n: CONTROLS[n].modes for n in names}}
+    if saved:
+        with gzip.open(SAVED, "rt", newline="") as f:
+            return read_rows(csv.DictReader(f), controls)
+    rows = {}
+    modified = latest_compiler_change()
+    for name, modes in controls.items():
+        path = WORK / (name + ".csv")
+        if path.with_suffix(".tmp").exists():
+            raise ValueError(f"unfinished control {name}")
+        if path.stat().st_mtime_ns < modified:
+            raise ValueError(f"stale control {name}, rerun against the current compiler")
+        with path.open(newline="") as f:
+            rows.update(read_rows(csv.DictReader(f), {name: modes}))
+    return rows
+
+
+def save(rows):
+    buf = io.StringIO()
+    out = csv.DictWriter(buf, FIELDS, lineterminator="\n")
+    out.writeheader()
+    # Group a program's builds together so repeated measurements compress well.
+    out.writerows(rows[k] for k in sorted(rows, key=lambda k: (k[2], k[1], k[0])))
+    SAVED.write_bytes(gzip.compress(buf.getvalue().encode(), mtime=0))
+
+
+def general_pass(pairs):
+    """Check the exact inclusive 1% boundary without rounding a displayed mean."""
+    n = len(pairs)
+    return bool(n) and (100**n * prod(a for a, _ in pairs)
+                        <= 99**n * prod(b for _, b in pairs))
+
+
+@dataclass
+class Result:
+    control: str
+    mode: str
+    pairs: dict
+    changed: list
+    problems: list
+    excluded: list
+
+    @property
+    def unix(self):
+        return [pair for name, pair in self.pairs.items() if name != "modbus"]
+
+    @property
+    def qualifying(self):
+        return {name for name, (a, b) in self.pairs.items() if 100*a <= 95*b}
+
+    @property
+    def decision(self):
+        if self.problems or not self.unix:
+            return "Invalid"
+        if CONTROLS[self.control].category == "general":
+            return "Meets" if general_pass(self.unix) else "Below"
+        if len(self.qualifying) < 3:
+            return "Below"
+        reviewed = set(INDEPENDENT.get((self.control, self.mode), ()))
+        return "Meets" if len(reviewed & self.qualifying) >= 3 else "Review"
+
+    def summary(self):
+        pairs = self.unix
+        reduction = 1 - geometric_mean(a/b for a, b in pairs) if pairs else None
+        return [f"`{self.control}`", self.mode, CONTROLS[self.control].category,
+                len(pairs), sum(a < b for a, b in pairs), sum(a > b for a, b in pairs),
+                f"{reduction:.3%}" if reduction is not None else "—",
+                len(self.qualifying), self.decision]
+
+
+def evaluate(rows, control, mode):
+    result = Result(control, mode, {}, [], [], [])
+    for name in sorted(n for c, m, n in rows if c == "on" and m == mode):
+        a, b = (rows[c, mode, name] for c in ("on", control))
+        if a["status"] != "PASS" or b["status"] != "PASS":
+            if (name == "exp" and a["status"] == b["status"] == "WRONG"
+                    and a["output"] == b["output"] == checksum(early.KNOWN / "exp.txt")):
+                result.excluded.append(name)
+            else:
+                result.problems.append(f"{name} enabled {a['status']}, disabled {b['status']}")
+            continue
+        if a["binary"] == b["binary"] and any(a[k] != b[k] for k in ("cycles", "image", "bss")):
+            raise ValueError(f"inconsistent results for identical binary {control}/{mode}/{name}")
+        result.pairs[name] = tuple(int(r[METRIC[mode]]) for r in (a, b))
+        if a["binary"] != b["binary"]:
+            result.changed.append([f"`{control}`", mode, name, a["cycles"], b["cycles"],
+                                   a["image"], b["image"]])
+    return result
+
+
+def results(rows, names):
+    return [evaluate(rows, name, mode) for name in names for mode in CONTROLS[name].modes]
+
+
+def render(rows, checks):
+    passed = sum(r.decision == "Meets" for r in checks)
+    failed = sum(r.decision == "Below" for r in checks)
+    pending = len(checks) - passed - failed
+    count = len({r.control for r in checks})
+    inputs = len({n for c, _, n in rows if c == "on" and n != "modbus"})
+    unchanged = sum(not (r.problems or r.changed) for r in checks)
+    sections = [
+        "# Individual optimization checks for uc80 0.10.4",
+        "[Retention policy](../optimization_policy.md) · [Release comparison](audit.md) · "
+        "[Build records](../../bench/results/retention.csv.gz)",
+        f"We tested {count} compiler decisions. Of {len(checks)} optimization and preset "
+        f"combinations, **{passed} met the measured "
+        f"rule, {failed} fell short and {pending} required further review**. "
+        f"In {unchanged} comparisons all correctly executing binaries were identical. "
+        "A shortfall alone does not establish that a rule targets a benchmark.",
+        "16 December 2026. The compiler source is [uc80 0.10.4](https://github.com/avwohl/uc80/"
+        "tree/3008722798167bd3c8538e660bd8e8c381ace2fc), with Python 3.15, uc_core 0.5.0, "
+        "upeepz80 0.2.8, um80 0.4.4 and z88dk-ticks 2.5. "
+        f"The experiment used {len(rows):,} builds. Each disabled build changes one "
+        "decision in a temporary copy of the compiler. The enabled builds are shared.",
+        f"Each row covers all {inputs} Unix inputs with the indicated preset. Wins and losses count "
+        "Unix programs using fewer or more cycles for speed, or image bytes for size. "
+        "Ties stay in the geometric mean. The ≥5% column also includes the separate "
+        "ModbusMaster driver. Benchmark scores never enter either threshold.",
+        "The controls cover the loop recognizers and selected code generation, runtime "
+        "and preset decisions in [the control list](../../bench/retention.py). "
+        "The check does not cover every compiler transformation. Source review remains "
+        "necessary even for a measured pass. See the [source review and Z80 Bench checks]"
+        "(review.md) and the [multiply routine breakdown](multiply.md).",
+        table(["Control", "Preset", "Kind", "Unix pairs", "Wins", "Losses", "Mean reduction",
+               "≥5%", "Decision"], [r.summary() for r in checks], (3, 4, 5, 6, 7)),
+    ]
+    excluded = sum(len(r.excluded) for r in checks)
+    if excluded:
+        sections.append(f"The same known V7 `exp` output mismatch occurred on both sides of "
+                        f"{excluded} comparisons. It contributes no score. No other failure "
+                        "is eligible for this exclusion.")
+    problems = [f"- {r.control} ({r.mode}) {p}" for r in checks for p in r.problems]
+    if problems:
+        sections += ["## Invalid comparisons", "\n".join(problems)]
+    else:
+        sections.append("No new build, execution or output failure appeared in these comparisons.")
+    sections += ["## Changed executables",
+                 "All correctly executing pairs with different binary hashes are shown. "
+                 "On means enabled, off means disabled. Both cycle counts and image sizes "
+                 "are reported so that tradeoffs are visible.",
+                 table(["Control", "Preset", "Program", "Cycles on", "Cycles off", "Bytes on",
+                        "Bytes off"], [x for r in checks for x in r.changed], (3, 4, 5, 6))]
+    return "\n\n".join(sections) + "\n"
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("controls", nargs="*", help="check selected controls from fresh builds")
+    ap.add_argument("--check", action="store_true", help="fail if any measured rule is unmet")
+    source = ap.add_mutually_exclusive_group()
+    source.add_argument("--saved", action="store_true", help="use the recorded release results")
+    source.add_argument("--write", action="store_true", help="record all measurements and Markdown")
+    args = ap.parse_args()
+    if args.controls and (args.write or args.saved or set(args.controls) - set(CONTROLS)):
+        ap.error("select registered controls only for fresh checks")
+    names = args.controls or list(CONTROLS)
+    rows = load(names, args.saved)
+    checks = results(rows, names)
+    if args.write:
+        save(rows)
+        REPORT.write_text(render(rows, checks))
+    for r in checks:
+        print(*r.summary())
+        for problem in r.problems:
+            print(" ", problem)
+    return int(any(r.problems or (args.check and r.decision != "Meets") for r in checks))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
