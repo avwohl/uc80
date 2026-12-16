@@ -1,6 +1,6 @@
 # 500 measured CP/M programs
 
-[Per-program sizes and cycles](corpus_results.md) · [Retention policy](optimization_policy.md) · [Required checks](../AGENTS.md)
+[Per-program sizes and cycles](corpus_results.md) · [Five optimization trials](corpus_trials.md) · [Retention policy](optimization_policy.md) · [Required checks](../AGENTS.md)
 
 uc80 compiles and runs **501 inputs in both presets**. At the
 [pre-trial revision](https://github.com/avwohl/uc80/tree/7557374),

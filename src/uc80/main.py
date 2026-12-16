@@ -1402,6 +1402,10 @@ def main() -> int:
         help="Retain the small math interpreter in speed mode"
     )
     parser.add_argument(
+        "--no-scan-loops", action="store_true",
+        help="Disable register allocation for early-exit byte searches"
+    )
+    parser.add_argument(
         "--no-resident-loops", action="store_true",
         help="Disable register allocation for complete small loops"
     )
@@ -1679,6 +1683,7 @@ def main() -> int:
         pragma_units = []                        # unit index of each pragma
 
         uses_bitint = False
+        uses_atomic = False
         for input_path in input_paths:
             file_optnone = []
             # Handle .mac assembly files - pass through
@@ -1787,6 +1792,9 @@ def main() -> int:
             sdcc_compat.rewrite_sfr(ast, sdcc_found.sfrs, str(input_path))
             file_bitint = bool(bitint.SPELLING.search(source))
             uses_bitint |= file_bitint
+            if "_Atomic" in source and args.opt_code_speed:
+                from . import scan
+                uses_atomic |= scan.has_atomic(ast)
             sem_errors, sem_warnings = semcheck.check(
                 ast, str(input_path),
                 allow_implicit_functions=args.allow_implicit_functions,
@@ -2106,6 +2114,7 @@ def main() -> int:
         gen.enable_range_div = not args.no_range_div
         gen.optimize_code_speed = args.opt_code_speed and not args.no_optimize
         gen.resident_loops = gen.optimize_code_speed and not args.no_resident_loops
+        gen.scan_loops = gen.optimize_code_speed and not (args.no_scan_loops or uses_atomic)
         gen.byte_transfer = gen.optimize_code_speed and not args.no_byte_transfer
         gen.loop_ir = gen.optimize_code_speed and not args.no_loop_ir
         gen.enable_small_printf = (

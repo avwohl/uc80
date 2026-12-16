@@ -67,6 +67,10 @@ can also generate native Z80 code for the math library's byte programs.
 This can increase image size. Use `--no-native-math` to retain the
 interpreter. See the [measurements and limits](peer_passes.md).
 
+In speed mode uc80 can also keep a byte search in registers and select
+`CPIR` or `CPDR` for bounded scans. Use `--no-scan-loops` to disable that
+decision separately. See the [eligibility and results](corpus_trials.md).
+
 The default build lowers recognized MSB-first software CRC loops to
 compact carry-driven shifts. It folds division of normal floating-point
 literals when the result rounds to a normal binary32 value.

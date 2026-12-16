@@ -36,6 +36,9 @@ INDEPENDENT = {
     ("loop-ir", "speed"): tuple("ir-" + n for n in check_loop_ir.INDEPENDENT),
     # Count just one of the three BSD libc routines with related drivers.
     ("byte-transfer", "speed"): ("colcrt", "s_cat", "memcpy"),
+    # V7 terminator, BSD bounded forward search and musl reverse search.
+    # Embedded Artistry's strrchr uses the same reverse search as memrchr.
+    ("scan-loops", "speed"): ("index", "memchr", "lib-memrchr"),
 }
 SUPPLEMENTS = {"modbus", *("ir-" + n for n in check_loop_ir.REFERENCES)}
 
@@ -147,6 +150,10 @@ class Result:
         return {name for name, (a, b) in self.pairs.items() if 100*a <= 95*b}
 
     @property
+    def independent(self):
+        return self.qualifying.intersection(INDEPENDENT.get((self.control, self.mode), ()))
+
+    @property
     def decision(self):
         if self.problems or not self.unix:
             return "Invalid"
@@ -154,8 +161,7 @@ class Result:
             return "Meets" if general_pass(self.unix) else "Below"
         if len(self.qualifying) < 3:
             return "Below"
-        reviewed = set(INDEPENDENT.get((self.control, self.mode), ()))
-        return "Meets" if len(reviewed & self.qualifying) >= 3 else "Review"
+        return "Meets" if len(self.independent) >= 3 else "Review"
 
     def summary(self):
         pairs = self.unix

@@ -118,6 +118,10 @@ distributions omit these downloaded and generated sources.
 
 ## Test every program
 
+The [expanded suite](corpus.md) includes these 139 Unix programs and
+362 modern C inputs. Run both the historical check and the full suite
+for new work. The additional cases leave the historical reports intact.
+
 With uc80, its libraries, um80 and z88dk-ticks available, run
 `python3 bench/early.py --check`. It always checks every input with both
 uc80 presets, independent of peer results. The command reports the known
@@ -136,6 +140,7 @@ suite=$(python3 bench/import_suites.py --source snapshot z80-bench)
 "$suite/tools/build-ticks.sh"
 export Z88DK="$suite/.cache"
 python3 bench/early.py --check
+python3 bench/corpus.py --check
 python3 bench/check_modbus.py
 python3 bench/check_loop_ir.py
 python3 bench/check_loop_eval.py

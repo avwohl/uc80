@@ -134,8 +134,10 @@ def compare(rows, control, mode):
                                   int(rows[control, mode, name][field]) for name in result.pairs)
                for field in ("cycles", "image")]
     return [control, mode, len(pairs), sum(a < b for a, b in pairs),
-            sum(a > b for a, b in pairs), *(f"{x:.3%}" for x in savings),
-            "Yes" if report.general_pass(pairs) else "No", len(result.qualifying)]
+            sum(a > b for a, b in pairs), *(f"{x:.5%}" if 0 < abs(x) < 0.000005
+                                            else f"{x:.3%}" for x in savings),
+            "Yes" if report.general_pass(pairs) else "No", len(result.qualifying),
+            len(result.independent)]
 
 
 def main():
@@ -187,9 +189,9 @@ def main():
           " known V7 exp differences excluded from scoring")
     if args.disable:
         print(table(["Off control", "Mode", "Pairs", "Wins", "Losses", "Cycles saved",
-                     "Bytes saved", "≥1%", "≥5% cases"],
+                     "Bytes saved", "≥1%", "≥5% cases", "Reviewed ≥5%"],
                     [compare(rows, args.disable, mode) for mode in retention.MODES],
-                    (2, 3, 4, 5, 6, 8)))
+                    (2, 3, 4, 5, 6, 8, 9)))
 
 
 if __name__ == "__main__":

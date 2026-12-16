@@ -106,12 +106,36 @@ independent examples of byte transfers. The fixed and volatile inputs
 in `bench/check_loop_eval.py` are two experiments on the same program.
 Only the original driver enters the full-suite calculation.
 
-## Running a check
+## Checking a new decision
 
 Use the [test setup](early_unix.md#test-every-program) and the compiler
 from this checkout. The scripts use Python 3.11 or later, the local uc80
 library build, um80, ul80 and z88dk-ticks. Run `uc80 --build-libs` after
 an editable install if the library files are missing.
+
+Give each new optimization its own `--no-NAME` switch. Record the scope
+and preset before measuring. Use the [expanded runner](../bench/corpus.py)
+with that switch, for example
+
+```sh
+python3 bench/corpus.py --check --disable scan-loops -o bench/_work/search.csv.gz
+python3 bench/corpus.py --saved bench/_work/search.csv.gz --disable scan-loops
+```
+
+The runner checks coverage, output, memory and both metrics in both
+presets. The first percentage test is for general changes. For a
+specialized result with three qualifying candidates, record the
+independence review and list the distinct implementations in
+`INDEPENDENT` in [the checker](../bench/retention_report.py). Only
+qualifying programs in that list enter the reviewed count. Check the
+scope, trigger, test results and [project checks](../AGENTS.md) as well.
+The [five trials](corpus_trials.md) show an example of this review.
+
+## Reproducing earlier Unix studies
+
+The commands below retain the historical inventory and supplemental
+checks. Use them for comparison with the old reports. They cover only
+part of today's suite.
 
 ```sh
 python3 bench/retention.py -j 6
@@ -126,20 +150,15 @@ output hashes, and paired measurements. It rejects incomplete runs and
 local results older than the compiler sources or libraries. Rerun both
 sides after changing tools or control definitions. It exits unsuccessfully if any
 selected result falls short, needs independence review or is invalid.
-Run a single comparison during development with both commands below.
-Each still uses all programs.
+Run a single historical comparison with both commands below.
 
 ```sh
 python3 bench/retention.py on loop-ir
 python3 bench/retention_report.py --check loop-ir
 ```
 
-Register new decisions in [the control list](../bench/retention.py)
-with a unique source edit that disables just that optimization. For
-a specialized result with three qualifying candidates, record the
-independence review and list the distinct implementations in
-`INDEPENDENT` in [the checker](../bench/retention_report.py). Reject
-benchmark-specific code during review even when measurements pass.
+The [older controls](../bench/retention.py) use a unique source edit
+that disables just one optimization.
 
 To inspect the recorded 0.10.4 audit offline run
 `python3 bench/retention_report.py --saved --check`. A failing exit

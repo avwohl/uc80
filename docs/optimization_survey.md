@@ -2,6 +2,10 @@
 
 16 December 2026 · [Compiler reviewed at 3e5ff47](https://github.com/avwohl/uc80/tree/3e5ff47) · [Measurements and examples](early_unix/optimization_survey.md) · [Retention rules](optimization_policy.md)
 
+**Follow-up.** The [five trials](corpus_trials.md) test these priorities
+on [500 measured CP/M programs](corpus.md). Only the specialized
+byte-search optimization met the retention criteria.
+
 **Start with register allocation inside loops, then generalize strength
 reduction for array indexes.** Both need the same information about
 which values change on each iteration and which survive each exit.
