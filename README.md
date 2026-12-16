@@ -54,7 +54,7 @@ and `crt0.rel`; see [docs/compiler_options.md](https://github.com/avwohl/uc80/bl
 
 ## Binary Size and Tests
 
-[500 CP/M programs](docs/corpus.md) measure cycles and image size across early Unix and modern C libraries and algorithms.
+[500 CP/M programs](docs/corpus.md) measure cycles and image size across early Unix and modern C. See [uc80 vs five peers](docs/corpus_peers.md).
 See the [optimization survey and priorities](docs/optimization_survey.md) and [rules for keeping an optimization](docs/optimization_policy.md).
 The [integer loop report](docs/loop_ir.md) measures equivalent source forms and the cost of faster CRCs.
 The [peer comparison](docs/peer_improvements.md) covers compile-time evaluation, byte transfers and formatted output.

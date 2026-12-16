@@ -2,10 +2,14 @@
 from pathlib import Path
 import sys
 
+import pytest
+
 BENCH = Path(__file__).resolve().parents[1] / "bench"
 sys.path.insert(0, str(BENCH))
 try:
+    import corpus
     import corpus_peers as peers
+    import corpus_trials
 finally:
     sys.path.pop(0)
 
@@ -39,3 +43,23 @@ def test_best_peer_ties_count_once():
     rows["sdcc", "speed", "program"]["status"] = "TIMEOUT"
     rows["uc80", "speed", "program"]["cycles"] = "599"
     assert peers.counts(rows, "speed", ["program"]) == [1, 0, 0, 0, 0]
+
+
+def test_archive_matches_compiler_and_published_results():
+    rows = peers.load()
+    assert len(rows) == 501 * 6 * 2
+    production = corpus.load(corpus_trials.SAVED, corpus_trials.CONTROLS)
+    for (cc, mode, name), row in rows.items():
+        if cc == "uc80":
+            assert row == dict(production["on", mode, name], compiler=cc)
+    assert peers.render(rows) == peers.REPORT.read_text()
+
+
+def test_archive_rejects_changed_input_wrong_answer_and_missing_rows():
+    records = list(peers.load().values())
+    valid = next(r for r in records if r["compiler"] != "uc80" and r["status"] == "PASS")
+    for broken in (records[1:], [*records, valid],
+                   [dict(valid, output="") if r is valid else r for r in records],
+                   [dict(valid, source="") if r is valid else r for r in records]):
+        with pytest.raises(ValueError):
+            peers.validate(broken)
