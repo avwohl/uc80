@@ -49,9 +49,9 @@ The start-up code of a CP/M program sets the BSS to zero. [startup_fast.md](star
 
 The clear runs before `main`. The timed part of a benchmark program starts later, so the push fill gave no gain in a timed run. The 74 bytes were a loss in nine programs.
 
-Family K made the small file the default for every size of BSS. Integrate14 changed this rule, because of the speed rule (no loss of T-states for bytes): the push fill is the default again for a BSS of 6000 bytes or more when the program has no `TIMER_START` label. Such a program counts the whole run, so the clear is in the measured time (`bsd-wump`). A program with a `TIMER_START` label keeps the small file, because its clear runs before the timed part. The option `--fast-bss-clear` selects the push fill also for a program with a label. The option `--no-fast-bss-clear` selects the file `crt0_slow.mac` (the code from before family J), not the small file.
-
-A program with a BSS of 6000 bytes or more needs about 83000 T-states more at the start (20 ms at 4 MHz) for a program with a `TIMER_START` label. The program `stanford-bubble` needs 0.07% more T-states in total. The timed T-states do not change.
+Family K made the small file the default for every size of BSS. A later
+revision selected it for timed regions. The current [startup policy](startup_fast.md)
+uses the size preset and BSS size alone, independent of labels.
 
 ## Formats that are not literals
 
@@ -123,7 +123,7 @@ A count of 5, 6 or 7 is slower than in `__shr32`. A count that is a multiple of 
 
 ## The start-up code and the speed
 
-The small start-up code (`LDIR`) needs about 21 T-states for each byte of BSS. The push fill needs about 9. A program that counts the whole run, and not a timed part, would show the loss (`bsd-wump` +4.6%). So such a program, with a BSS of 6000 bytes or more, gets the push fill by default. A program with a `TIMER_START` label and a big BSS shows the loss only in `total_cycles` (`sieve` +6%). Use `--fast-bss-clear` to get the old speed there.
+The small start-up code (`LDIR`) takes about 21 T-states per BSS byte. The push fill takes about 9. Use `--fast-bss-clear` to favor startup speed for a large BSS even with the size preset.
 
 ## Not in the code
 

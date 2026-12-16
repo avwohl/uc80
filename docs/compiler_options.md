@@ -46,16 +46,19 @@ literals when the result rounds to a normal binary32 value.
 
 `--opt-code-speed` lets uc80 replace recognized software CRC loops
 with byte-at-a-time lookup tables for CP/M. It supports unsigned
-8-, 16-, and 32-bit MSB-first CRCs. Each distinct CRC width and
-polynomial uses 256 bytes per output byte plus alignment padding.
+8-, 16-, and 32-bit state. Eight shifts with the same conditional XOR
+can use a table whether the high bit or low bit is tested. The shifts
+can appear in a counted loop or as consecutive statements. The state
+must be a local variable with no volatile access or exposed address.
+Each combination of direction, width and polynomial uses 256 bytes per
+output byte plus alignment padding.
 The tables require um80 and ul80 0.4.4 or later for `.ALIGN` and the
 corresponding REL extension. Installing uc80 0.9.0 supplies these tools.
 The option also uses Z80 `LDIR` for forward byte-copy loops and
 counted byte-array fills. Overlapping copies retain their forward-copy
 behavior. Strided byte stores keep the index and step in registers.
 Multiplication by a literal `2.0` uses a shorter path for normal
-floating-point values. The speed preset also recognizes terminal
-reflected CRC-16 loops and permits more unrolling of short loops,
+floating-point values. The speed preset permits more unrolling of short loops,
 including loops bounded by constant arguments in internal functions.
 Whole-program CP/M builds with the default embedded runtime and MACRO-80
 assembly output use faster binary32 arithmetic and widening word products.
@@ -120,7 +123,7 @@ The switches of family K step 1 are off-switches, with one exception. Each one i
 
 - `--no-printf-to-putchar`: `printf("\n");` and `printf("c");` stay calls of `printf`.
 - `--no-drop-printf-tables`: the printf dispatch tables are in a program that calls no `printf`.
-- `--fast-bss-clear`: the push fill of the start-up code for a BSS of 6000 bytes or more, also for a program with a `TIMER_START` label. Without the option the push fill is the default only for a program with no such label. Of these switches, only `--fast-bss-clear` turns a change on.
+- `--fast-bss-clear` selects the push fill at 6000 BSS bytes or more even with `--opt-code-size`. See [start-up code](startup_fast.md).
 - `--no-printf-literal-union`: a format that is not a literal links every conversion.
 - `--no-div32w`: an unsigned 32-bit division by a narrow divisor calls `__div32` and `__mod32`.
 - `--no-qsort-small`: `qsort` of a constant count of 32 or less calls the generic `qsort`.

@@ -8991,6 +8991,12 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         if fold_words:
             from .unsigned_updates import simplify
         while i < len(items):
+            if (fold_words and i + 8 <= len(items)
+                    and self._byte_loop_address_taken is not None
+                    and byte_loops.try_emit_unrolled_crc(self, items, i)):
+                self._byte_loop_lowered = True
+                i += 8
+                continue
             if fold_words and i + 1 < len(items):
                 folded = simplify(items, i, self._unsigned_auto_word)
                 if folded:
@@ -11655,7 +11661,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                 and (self.enable_blockops and byte_loops.try_emit_byte_range(self, stmt)
                      or byte_loops.try_emit_stride(self, stmt)
                      or word_updates.emit(self, stmt)
-                     or byte_loops.try_emit_reflected_crc(self, stmt)
+                     or byte_loops.try_emit_crc_rounds(self, stmt)
                      or self.enable_blockops and byte_loops.try_emit_indexed_move(self, stmt))):
             self._byte_loop_lowered = True
             return

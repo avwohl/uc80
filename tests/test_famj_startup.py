@@ -172,17 +172,13 @@ def test_startup_variant_follows_the_bss_size(tmp_path):
     t_old = compile_c(tmp_path, big, "--no-fast-bss-clear",
                       name="o").read_text()
     assert "__bss_big" not in t_small and "LDIR" in t_small.upper()
-    # Integrate14: a big BSS with no timed region gets the push fill
-    # (the clear is part of the measured run); a TIMER_START label keeps
-    # the small code unless --fast-bss-clear is given.
     assert "__bss_big:" in t_big
-    timed = ('int a[4000]; int main(void) { asm("TIMER_START::");'
-             ' return a[0]; }\n')
-    t_timed = compile_c(tmp_path, timed, name="t").read_text()
-    t_timed_fast = compile_c(tmp_path, timed, "--fast-bss-clear",
-                             name="tf").read_text()
-    assert "__bss_big" not in t_timed and "LDIR" in t_timed.upper()
-    assert "__bss_big:" in t_timed_fast
+    for i, flags in enumerate(((), ("--opt-code-speed",), ("--opt-code-size",),
+                               ("--opt-code-size", "--fast-bss-clear"))):
+        for label in ("TIMER_START", "process"):
+            source = big.replace("return", f'asm("{label}::"); return')
+            mac = compile_c(tmp_path, source, *flags, name=f"t{i}").read_text()
+            assert ("__bss_big:" in mac) == (flags != ("--opt-code-size",))
     assert "__bss_big:" in t_fast
     assert "__bss_big" not in t_old and "LDIR" in t_old.upper()
 

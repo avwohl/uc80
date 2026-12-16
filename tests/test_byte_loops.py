@@ -113,7 +113,7 @@ int main(void) {
 """
     default = build_and_run(tmp_path, source, name="reference")
     assert build_and_run(tmp_path, source, ("--opt-code-speed",), name="speed") == default
-    assert "CRCREF" in (tmp_path / "speed.mac").read_text()
+    assert "CRCREF" not in (tmp_path / "speed.mac").read_text()
 
 
 @pytest.mark.parametrize("bits,poly", [(8, 0x1D), (16, 0x1021)])
@@ -218,3 +218,94 @@ int main(void) {
     assert build_and_run(tmp_path, source, flags, name="fill") == "4 xxxxefgh\n1 xxxxefgh\n"
     text = (tmp_path / "fill.mac").read_text()
     assert "STORE_DONE" in text
+
+
+@pytest.mark.parametrize("bits,poly", [(8, 0x8C), (16, 0xA001), (32, 0xEDB88320)])
+@pytest.mark.parametrize("reflected", [False, True])
+@pytest.mark.parametrize("storage", [(), ("--no-shared-storage",)])
+def test_independent_crc_rounds(tmp_path, bits, poly, reflected, storage):
+    # No byte pointer, length or tail return. Keep both results live and
+    # exercise both conditional syntax forms with a signed word counter.
+    top = 1 << (bits - 1)
+    mask = (top << 1) - 1
+    if reflected:
+        step = f"""if (1 & x) x = (x >> 1) ^ {poly}UL;
+                   else x = x >> 1;"""
+    else:
+        step = f"x = (x & {top}UL) ? ({poly}UL ^ (x << 1)) : (x << 1);"
+    source = f"""
+#include <stdint.h>
+#include <stdio.h>
+int main(void) {{
+    int j, k;
+    uint{bits}_t x;
+    for (j = 0; j < 16; ++j) {{
+        x = j * 0x19283745UL;
+        for (k = 0; k != 8; k++) {{
+            {step}
+        }}
+        printf("%lx %d\\n", (unsigned long)x, k);
+    }}
+    return 0;
+}}
+"""
+    want = ""
+    for j in range(16):
+        x = j * 0x19283745 & mask
+        for _ in range(8):
+            if reflected:
+                x = (x >> 1) ^ (poly if x & 1 else 0)
+            else:
+                x = ((x << 1) ^ (poly if x & top else 0)) & mask
+        want += f"{x:x} 8\n"
+    assert build_and_run(tmp_path, source, (*storage, "--opt-code-speed")) == want
+    assert ("CRCREF" if reflected else "CRCTAB") in (tmp_path / "t.mac").read_text()
+
+
+@pytest.mark.parametrize("change", [
+    ("unsigned x", "volatile unsigned x"),
+    ("unsigned x", "int x"),
+    ("1 & x", "2 & x"),
+    ("i < 8", "i < 7"),
+    ("x >>= 1", "x <<= 1"),
+    ("0x1021", "i + 1"),
+    ("x >>= 1", "x >>= 1; ++x"),
+    ("unsigned i;", "unsigned i; volatile unsigned *alias = &x;"),
+])
+def test_crc_rounds_require_pure_updates(tmp_path, change):
+    source = r"""
+#include <stdio.h>
+int main(void) {
+    unsigned x = 123;
+    unsigned i;
+    for (i = 0; i < 8; ++i) {
+        if (1 & x) x = (x >> 1) ^ 0x1021;
+        else { x >>= 1; }
+    }
+    printf("%u %u\n", (unsigned)x, i);
+    return 0;
+}
+""".replace(*change)
+    want = build_and_run(tmp_path, source, name="reference")
+    assert build_and_run(tmp_path, source, ("--opt-code-speed",)) == want
+    assert "CRCREF" not in (tmp_path / "t.mac").read_text()
+
+
+@pytest.mark.parametrize("mixed", [False, True])
+def test_unrolled_updates_must_use_one_polynomial(tmp_path, mixed):
+    steps = []
+    for i in range(8):
+        k = 0x8C if mixed and i == 5 else 0xB8
+        steps.append(f"x = x & 1 ? ((x >> 1) ^ {k}) : (x >> 1);")
+    source = """
+#include <stdio.h>
+int main(void) {
+    unsigned char x = 123;
+    """ + "\n".join(steps) + r"""
+    printf("%u\n", (unsigned)x);
+    return 0;
+}
+"""
+    want = build_and_run(tmp_path, source, name="reference")
+    assert build_and_run(tmp_path, source, ("--opt-code-speed",)) == want
+    assert ("CRCREF" in (tmp_path / "t.mac").read_text()) == (not mixed)

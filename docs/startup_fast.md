@@ -10,8 +10,8 @@ The BSS holds `__exit_hook` (2 bytes) in each program. So the size is at least 2
 
 The compiler embeds one of three files. The choice depends on the BSS of the program itself (the `ds` bytes of the COMMON segment in the generated text, without the library modules):
 
-- **`crt0_small.mac`**, the default for a BSS of less than 6000 bytes, and for a program with a `TIMER_START` label (family K step 3 in [k1_link_size.md](k1_link_size.md); integrate14 changed the rule for a big BSS). The code loads `BC` with the size minus 1 as a link-time expression (`__bss_end-__bss_start-1`). It stores 0 in the first byte and runs `LDIR`. This works for each size, and it is shorter than the old code. The empty program needs 135 T-states. It needed 212 T-states. Its image is 32 bytes. It was 49 bytes.
-- **`crt0.mac`**, for 6000 bytes or more (`BIG_BSS` in `src/uc80/main.py`). This is the default when the program has no `TIMER_START` label: the clear is then part of the measured run, and the push fill is 14 T-states a byte faster. With `--fast-bss-clear` the compiler embeds this file also for a program with a `TIMER_START` label. The code is the same as in the other file for a BSS of up to 256 bytes. For 257 bytes or more it jumps to `__bss_big`. This code is after the exit jump. It sets SP to `__bss_end` and clears 16 bytes in each pass with 8 `PUSH HL` (`HL` is 0). The loop stops 32 to 47 bytes above `__bss_start`. Then SP goes back to the real stack, and a byte loop clears the low 32 to 47 bytes (`size mod 16 + 32`). The cost is about 9 T-states for each byte. This file is also the source of `crt0.rel`, which a separate link uses.
+- **`crt0_small.mac`**, the default for a BSS of less than 6000 bytes, and for `--opt-code-size` unless overridden. The code loads `BC` with the size minus 1 as a link-time expression (`__bss_end-__bss_start-1`). It stores 0 in the first byte and runs `LDIR`. This works for each size, and it is shorter than the old code. The empty program needs 135 T-states. It needed 212 T-states. Its image is 32 bytes. It was 49 bytes.
+- **`crt0.mac`**, for 6000 bytes or more (`BIG_BSS` in `src/uc80/main.py`). The default and speed presets use this file for large BSS regardless of labels. The code is the same as in the other file for a BSS of up to 256 bytes. For 257 bytes or more it jumps to `__bss_big`. This code is after the exit jump. It sets SP to `__bss_end` and clears 16 bytes in each pass with 8 `PUSH HL` (`HL` is 0). The loop stops 32 to 47 bytes above `__bss_start`. Then SP goes back to the real stack, and a byte loop clears the low 32 to 47 bytes (`size mod 16 + 32`). The cost is about 9 T-states for each byte. This file is also the source of `crt0.rel`, which a separate link uses.
 - **`crt0_slow.mac`**, with `--no-fast-bss-clear`. The file has the code from before family J. It is not the default small file.
 
 The big path writes below SP. An interrupt or an NMI pushes its return address below SP too. During the loop, such a push touches only bytes that the loop has not cleared yet. At the end of the loop, SP is 32 to 47 bytes above `__bss_start`, and the byte loop clears the bytes below SP last. So an NMI handler that uses up to 32 bytes of stack leaves no dirty byte.
@@ -24,7 +24,7 @@ The saved flags are on the stack at `(6)-2`. This place is above the BSS.
 
 ## Size
 
-The push fill adds 56 bytes to a program with 6000 bytes of BSS or more. It saves about 13.9 T-states for each byte of BSS and costs about 300 T-states. At 6000 bytes it saves 83000 T-states (20 ms at 4 MHz). A lower limit costs 56 bytes in many programs for a small gain.
+The push fill adds 74 bytes compared with the small file in the current build. It saves about 13.9 T-states for each byte of BSS and costs about 300 T-states. At 6000 bytes it saves 83000 T-states (20 ms at 4 MHz). A lower limit would increase many images for a small gain.
 
 A program with less BSS is 17 bytes smaller than before. Its clear needs 21 T-states for each byte, as before. The BSS of the program itself decides (the `ds` bytes of the COMMON segment of the generated text). The compiler does not count the BSS of the library modules. A program can have 257 bytes or more in the link and still get the short file.
 
@@ -52,7 +52,7 @@ A program that reads an automatic variable before it writes the variable has und
 
 ## Switches
 
-- `--fast-bss-clear` embeds `src/uc80/lib/crt0.mac` (the push fill) when the BSS of the program is 6000 bytes or more, also for a program with a `TIMER_START` label. Without the option the compiler embeds this file only when the program has no such label. With a label the clear runs before the timed part, and the 74 bytes of code were a loss in nine benchmark programs.
+- `--fast-bss-clear` selects the large-BSS push fill at 6000 bytes or more even with `--opt-code-size`.
 
 - `--no-skip-auto-clear` clears `??AUTO` with the rest of the BSS (the layout before step 5).
 

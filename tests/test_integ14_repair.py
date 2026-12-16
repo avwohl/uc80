@@ -169,14 +169,14 @@ int main(void) { int i, s = 0;
 """
 
 
-def test_big_bss_without_timed_region_uses_push_fill(tmp_path):
+def test_big_bss_uses_push_fill_regardless_of_labels(tmp_path):
     out, mac = uc(tmp_path, BSS_SRC)
     assert out == "0\n"
     assert "__bss_big:" in mac
     src = BSS_SRC.replace("int i, s = 0;", 'int i, s = 0; asm("TIMER_START::");')
     out, mac = uc(tmp_path, src)
     assert out == "0\n"
-    assert "__bss_big" not in mac
+    assert "__bss_big:" in mac
 
 
 CHECK_SRC = r"""

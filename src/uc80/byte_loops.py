@@ -73,44 +73,84 @@ def _strip_cast(gen, expr, size):
     return expr
 
 
-def _round(gen, loop, crc, size):
+def _round_counter(loop):
+    """Return the counter of a loop that performs exactly eight updates."""
     if not isinstance(loop, ast.ForStmt):
         return None
     init = _expression(loop.init)
     if not _binary(init, "=") or _integer(init.right) != 0:
         return None
     index = _identifier(init.left)
-    cond = loop.condition
-    update = loop.update
-    advance = (_identifier(update.operand)
-               if isinstance(update, (ast.UnaryOp, ast.PostfixOp))
-               and _op(update) == "++" else None)
-    if (not index or not _binary(cond, "<") or _identifier(cond.left) != index
-            or _integer(cond.right) != 8 or advance != index):
+    cond, update = loop.condition, loop.update
+    if (not index or not isinstance(cond, ast.BinaryOp)
+            or _identifier(cond.left) != index
+            or (_op(cond), _integer(cond.right)) not in (("<", 8), ("!=", 8), ("<=", 7))
+            or not isinstance(update, (ast.UnaryOp, ast.PostfixOp))
+            or _op(update) != "++" or _identifier(update.operand) != index):
         return None
-    body = _body(loop.body)
-    if len(body) != 1 or not isinstance(body[0], ast.IfStmtElse):
+    return index
+
+
+def _feedback_step(gen, stmt):
+    """Recognize a one-bit shift, conditionally XORing constant feedback.
+
+    The only inputs must be the old unsigned state and literals. Returning
+    the complemented polynomial denotes right shifts, as in emit_tables.
+    """
+    update = _expression(stmt)
+    compound = False
+    if isinstance(stmt, ast.IfStmtElse):
+        then, otherwise = _body(stmt.then_branch), _body(stmt.else_branch)
+        if len(then) != 1 or len(otherwise) != 1:
+            return None
+        update, plain = _expression(then[0]), _expression(otherwise[0])
+        if not _binary(update, "=") or not isinstance(plain, ast.BinaryOp):
+            return None
+        if _identifier(plain.left) != _identifier(update.left):
+            return None
+        test, feedback = stmt.condition, update.right
+        if _op(plain) == "=":
+            plain = plain.right
+        elif _op(plain) in ("<<=", ">>="):
+            compound = True
+        else:
+            return None
+    elif _binary(update, "=") and isinstance(update.right, ast.TernaryOp):
+        test = update.right.condition
+        feedback, plain = update.right.true_expr, update.right.false_expr
+    else:
         return None
-    branch = body[0]
-    cond = branch.condition
-    if (not _binary(cond, "&") or _identifier(cond.left) != crc
-            or _integer(cond.right) != 1 << (8 * size - 1)):
+    name = _identifier(update.left)
+    sym = _local(gen, name) if name else None
+    if sym is None or not _binary(test, "&"):
         return None
-    then, otherwise = _body(branch.then_branch), _body(branch.else_branch)
-    if len(then) != 1 or len(otherwise) != 1:
+    width = _unsigned_width(gen, sym.sym_type)
+    if width not in (1, 2, 4) or sym.sym_type.name not in ("char", "short", "int", "long"):
         return None
-    update, shift = _expression(then[0]), _expression(otherwise[0])
-    if (not _binary(update, "=") or _identifier(update.left) != crc
-            or not _binary(update.right, "^") or not _binary(shift, "<<=")
-            or _identifier(shift.left) != crc or _integer(shift.right) != 1):
+    if _identifier(test.left) == name:
+        bit = _integer(test.right)
+    elif _identifier(test.right) == name:
+        bit = _integer(test.left)
+    else:
         return None
-    rotate = _strip_cast(gen, update.right.left, size)
-    polynomial = _integer(update.right.right)
-    if (not _binary(rotate, "<<") or _identifier(rotate.left) != crc
-            or _integer(rotate.right) != 1 or polynomial is None
-            or not 0 <= polynomial < 1 << (8 * size)):
+    if bit not in (1, 1 << (8 * width - 1)):
         return None
-    return index, polynomial
+    shift = ">>" if bit == 1 else "<<"
+    feedback = _strip_cast(gen, feedback, width)
+    if not _binary(feedback, "^"):
+        return None
+    rotate, taps = feedback.left, feedback.right
+    if _integer(rotate) is not None:
+        rotate, taps = taps, rotate
+    poly = _integer(taps)
+    if poly is None or not 0 <= poly < 1 << (8 * width):
+        return None
+    for expr, op in ((rotate, shift), (plain, shift + "=" if compound else shift)):
+        expr = _strip_cast(gen, expr, width)
+        if (not _binary(expr, op)
+                or _identifier(expr.left) != name or _integer(expr.right) != 1):
+            return None
+    return sym, width, ~poly if bit == 1 else poly
 
 
 def _match(gen, stmt):
@@ -137,10 +177,13 @@ def _match(gen, stmt):
     if not isinstance(incoming, ast.UnaryOp) or _op(incoming) != "*":
         return None
     pointer = _postfix(incoming.operand, "++")
-    step = _round(gen, body[1], crc, width)
-    if not pointer or step is None:
+    index = _round_counter(body[1])
+    if not pointer or not index or len(_body(body[1].body)) != 1:
         return None
-    index, polynomial = step
+    step = _feedback_step(gen, _body(body[1].body)[0])
+    if step is None or step[0] is not crc_sym or step[2] < 0:
+        return None
+    polynomial = step[2]
     names = {crc, pointer, length, index}
     if len(names) != 4:
         return None
@@ -740,100 +783,79 @@ def emit_tables(gen):
                 gen.ctx.emit_instr("db", ",".join(map(str, column[start:start + 16])))
 
 
-def _constant_update(node, op, name, constant):
-    node = _expression(node)
-    return (_binary(node, op) and _identifier(node.left) == name
-            and _integer(node.right) == constant)
-
-
-def _low_bit(gen, expr):
-    if not _binary(expr, "&") or _integer(expr.right) != 1:
-        return None
-    return _identifier(_strip_cast(gen, expr.left, 1))
-
-
-def try_emit_reflected_crc(gen, stmt):
-    """Fold a terminal, eight-round reflected CRC-16 into a byte lookup."""
-    ret = _following_return(gen, stmt)
-    if not isinstance(ret, ast.ReturnStmtValue):
-        return False
-    crc = _identifier(ret.value)
-    result_type = gen._expand_typedefs_deep(gen._resolve_typename(gen.ctx.current_return_type))
-    if not crc or _unsigned_width(gen, result_type) != 2:
-        return False
-    init = _expression(stmt.init)
-    cond = stmt.condition
-    if not _binary(init, "=") or _integer(init.right) != 0:
-        return False
-    index = _identifier(init.left)
-    upd = stmt.update
-    if (not index or not _constant_update(cond, "<", index, 8)
-            or not isinstance(upd, (ast.PostfixOp, ast.UnaryOp))
-            or _op(upd) != "++" or _identifier(upd.operand) != index):
-        return False
-    body = _body(stmt.body)
-    if len(body) != 5:
-        return False
-    bit, step, branch, shift, insert = map(_expression, body)
-    if (not _binary(bit, "=") or not isinstance(branch, ast.IfStmtElse)
-            or not isinstance(insert, ast.IfStmtElse)):
-        return False
-    bit_name = _identifier(bit.left)
-    data = _identifier(step.left) if _binary(step, ">>=") else None
-    carry = _identifier(insert.condition)
-    mix = _strip_cast(gen, bit.right, 1)
-    if (not bit_name or not carry or not data or not _binary(mix, "^")
-            or {_low_bit(gen, mix.left), _low_bit(gen, mix.right)} != {data, crc}
-            or not _constant_update(step, ">>=", data, 1)
-            or not _constant_update(shift, ">>=", crc, 1)
-            or not _constant_update(branch.condition, "==", bit_name, 1)):
-        return False
-    on, off = _body(branch.then_branch), _body(branch.else_branch)
-    high, low = _body(insert.then_branch), _body(insert.else_branch)
-    if (len(on) != 2 or len(off) != 1 or len(high) != 1 or len(low) != 1
-            or not _constant_update(on[1], "=", carry, 1)
-            or not _constant_update(off[0], "=", carry, 0)
-            or not _constant_update(high[0], "|=", crc, 0x8000)
-            or not _constant_update(low[0], "&=", crc, 0x7fff)):
-        return False
-    toggle = _expression(on[0])
-    if not _binary(toggle, "^=") or _identifier(toggle.left) != crc:
-        return False
-    taps = _integer(toggle.right)
-    names = (crc, data, bit_name, carry, index)
-    if taps is None or not 0 <= taps <= 65535 or len(set(names)) != len(names):
-        return False
-    if set(names) & gen._byte_loop_address_taken:
-        return False
-    syms = [_local(gen, name) for name in names]
-    if (any(sym is None for sym in syms) or not _offsets_fit(*syms)
-            or [_unsigned_width(gen, sym.sym_type) for sym in syms] != [2, 1, 1, 1, 1]):
-        return False
-
-    key = 2, ~(0x8000 | (taps >> 1))
+def _crc_table(gen, width, poly):
+    key = width, poly
     if key not in gen._crc_tables:
-        gen._crc_tables[key] = gen.ctx.new_label("CRCREF")
-    table = gen._crc_tables[key]
+        gen._crc_tables[key] = gen.ctx.new_label("CRCREF" if poly < 0 else "CRCTAB")
+    return gen._crc_tables[key]
+
+
+def _lookup(emit, table, state, width, reflected):
+    """L indexes one page per result byte. Read old bytes before overwriting."""
+    for i in (range(width) if reflected else reversed(range(width))):
+        emit("ld", f"H,HIGH({table}+{256 * i})")
+        src = i + 1 if reflected else i - 1
+        if 0 <= src < width:
+            emit("ld", f"A,{_byte(state, src)}")
+            emit("xor", "(HL)")
+        else:
+            emit("ld", "A,(HL)")
+        emit("ld", f"{_byte(state, i)},A")
+
+
+def _emit_rounds(gen, step):
+    state, width, poly = step
+    if state.name in gen._byte_loop_address_taken or not _offsets_fit(state):
+        return False
+    table = _crc_table(gen, width, poly)
     emit = gen.ctx.emit_instr
-    _load_pair(emit, "DE", syms[0])
-    emit("ld", f"A,{_byte(syms[1])}")
-    emit("xor", "E")
+    emit("ld", f"A,{_byte(state, 0 if poly < 0 else width - 1)}")
     emit("ld", "L,A")
-    emit("ld", f"H,HIGH({table})")
-    emit("ld", "A,D")
-    emit("xor", "(HL)")
-    emit("inc", "H")
-    emit("ld", "H,(HL)")
-    emit("ld", "L,A")
-    gen._byte_loop_return = ret
+    _lookup(emit, table, state, width, poly < 0)
+    return True
+
+
+def try_emit_unrolled_crc(gen, items, start):
+    """Recognize adjacent updates, including those from the AST unroller."""
+    step = _feedback_step(gen, items[start])
+    if step is None:
+        return False
+    for i in range(start + 1, start + 8):
+        other = _feedback_step(gen, items[i])
+        if other is None or other[0] is not step[0] or other[1:] != step[1:]:
+            return False
+    return _emit_rounds(gen, step)
+
+
+def try_emit_crc_rounds(gen, stmt):
+    """Fold eight rounds regardless of data source or later use."""
+    index = _round_counter(stmt)
+    body = _body(stmt.body)
+    if not index or len(body) != 1:
+        return False
+    step = _feedback_step(gen, body[0])
+    counter = _local(gen, index)
+    if step is None or counter is None:
+        return False
+    t = counter.sym_type
+    if (not isinstance(t, lt.BasicType) or t.name not in ("char", "short", "int")
+            or gen._type_size(t) not in (1, 2) or step[0] is counter
+            or index in gen._byte_loop_address_taken or not _offsets_fit(counter)
+            or not _emit_rounds(gen, step)):
+        return False
+
+    emit = gen.ctx.emit_instr
+    if gen._type_size(t) == 2:
+        emit("ld", "HL,8")
+        _store_pair(emit, "HL", counter)
+    else:
+        emit("ld", "A,8")
+        emit("ld", f"{_byte(counter)},A")
     return True
 
 
 def _emit_table_crc(gen, width, poly, crc, ptr, length, index):
-    key = width, poly
-    if key not in gen._crc_tables:
-        gen._crc_tables[key] = gen.ctx.new_label("CRCTAB")
-    table = gen._crc_tables[key]
+    table = _crc_table(gen, width, poly)
     emit = gen.ctx.emit_instr
     mark = gen.ctx.emit_label
     loop = gen.ctx.new_label("CRCLOOP")
@@ -860,14 +882,7 @@ def _emit_table_crc(gen, width, poly, crc, ptr, length, index):
         # The input pointer moves into DE. Keep the table index in L so
         # changing H alone selects a byte of the table entry.
         emit("ex", "DE,HL")
-        for i in reversed(range(width)):
-            emit("ld", f"H,HIGH({table}+{256 * i})")
-            if i:
-                emit("ld", f"A,{_byte(crc, i - 1)}")
-                emit("xor", "(HL)")
-            else:
-                emit("ld", "A,(HL)")
-            emit("ld", f"{_byte(crc, i)},A")
+        _lookup(emit, table, crc, width, False)
         emit("ex", "DE,HL")
     emit("dec", "BC")
     emit("ld", "A,B")
@@ -1009,83 +1024,7 @@ def _emit_compact_crc(gen, width, poly, crc, ptr, length, index, live):
         _finish_length(emit, length)
 
 
-def try_emit_unrolled_crc(gen, stmt):
-    """Use the existing byte table for eight explicit shift/XOR rounds."""
-    body, cond = _body(stmt.body), stmt.condition
-    if len(body) != 9 or not _binary(cond, "<"):
-        return False
-    ptr, limit = _identifier(cond.left), _identifier(cond.right)
-    mix = _expression(body[0])
-    if not _binary(mix, "^=") or not isinstance(mix.right, ast.UnaryOp):
-        return False
-    crc = _identifier(mix.left)
-    names = {ptr, limit, crc}
-    if (None in names or len(names) != 3 or names & gen._byte_loop_address_taken
-            or _op(mix.right) != "*" or _postfix(mix.right.operand, "++") != ptr):
-        return False
-    src, end, result = (_local(gen, n) for n in (ptr, limit, crc))
-    if (not src or not end or not result or not _offsets_fit(src, end, result)
-            or _unsigned_width(gen, result.sym_type) != 1):
-        return False
-    for t in (src.sym_type, end.sym_type):
-        if (not isinstance(t, lt.PointerType) or gen._type_size(t) != 2
-                or _unsigned_width(gen, t.base_type) != 1
-                or gen._is_volatile_type(t.base_type)):
-            return False
-    poly = None
-    for item in body[1:]:
-        step = _expression(item)
-        if (not _binary(step, "=") or _identifier(step.left) != crc
-                or not isinstance(step.right, ast.TernaryOp)):
-            return False
-        test, then = step.right.condition, step.right.true_expr
-        if (not _binary(test, "&") or _identifier(test.left) != crc
-                or _integer(test.right) != 128 or not _binary(then, "^")):
-            return False
-        k = _integer(then.right)
-        if k is None or not 0 <= k <= 255 or (poly is not None and k != poly):
-            return False
-        poly = k
-        for val in (then.left, step.right.false_expr):
-            shift = _strip_cast(gen, val, 1)
-            if (not _binary(shift, "<<") or _identifier(shift.left) != crc
-                    or _integer(shift.right) != 1):
-                return False
-    emit = gen.ctx.emit_instr
-    loop, done = gen.ctx.new_label("CRCLOOP"), gen.ctx.new_label("CRCDONE")
-    if (1, poly) not in gen._crc_tables:
-        gen._crc_tables[1, poly] = gen.ctx.new_label("CRCTAB")
-    _load_pair(emit, "BC", end)
-    _load_pair(emit, "HL", src)
-    emit("ld", "A,L")
-    emit("sub", "C")
-    emit("ld", "A,H")
-    emit("sbc", "A,B")
-    emit("jr", f"NC,{done}")
-    emit("ld", f"D,HIGH({gen._crc_tables[1, poly]})")
-    emit("ld", f"A,{_byte(result)}")
-    gen.ctx.emit_label(loop)
-    emit("xor", "(HL)")
-    emit("inc", "HL")
-    emit("ld", "E,A")
-    emit("ld", "A,L")
-    emit("xor", "C")
-    emit("jr", f"NZ,{loop}L")
-    emit("ld", "A,H")
-    emit("xor", "B")
-    gen.ctx.emit_label(loop + "L")
-    emit("ld", "A,(DE)")
-    emit("jr", f"NZ,{loop}")
-    emit("ld", f"{_byte(result)},A")
-    _store_pair(emit, "HL", src)
-    gen.ctx.emit_label(done)
-    return True
-
-
 def try_emit_crc(gen, stmt):
-    if (gen.optimize_code_speed and gen._byte_loop_address_taken is not None
-            and try_emit_unrolled_crc(gen, stmt)):
-        return True
     match = _match(gen, stmt)
     if match is None or not _offsets_fit(*match[2:]):
         return False
