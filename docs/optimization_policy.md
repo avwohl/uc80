@@ -56,7 +56,11 @@ infer from a shortfall alone that a transformation recognizes a benchmark.
 
 ## Counting programs and gains
 
-The current full suite is [139 historical Unix inputs](early_unix.md).
+The [full CP/M suite](corpus.md) includes 139 historical Unix inputs
+and 362 modern C programs. Run `python3 bench/corpus.py --check --disable NAME`
+for a paired comparison using a single `--no-NAME` switch. The expanded
+suite currently gives 500 correct pairs per preset. Historical reports
+retain their original denominators and do not qualify new changes.
 Always run the complete inventory, including programs on which another
 compiler failed. The intersection of successful builds is only for
 comparisons between compilers. It covered 111 programs in the release
@@ -68,8 +72,8 @@ the disabled measurement. The percentage reduction is
 `100 × (1 − geometric_mean(enabled / disabled))`. Give each program
 one vote. Include ties and slowdowns. Test the inclusive 1% boundary
 using the original integers, before rounding. A known incorrect result
-is never timed or credited. In 0.10.4, the identical recorded V7 `exp`
-mismatch on both sides leaves 138 correct pairs. Report that denominator
+is never timed or credited. The identical recorded V7 `exp`
+mismatch leaves 138 correct pairs in the Unix subset. Report the denominator
 and the missing measurement explicitly. A different failure must not
 silently shrink the comparison.
 

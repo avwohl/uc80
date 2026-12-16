@@ -51,8 +51,10 @@ def references():
             for name, r in refs.items()}
 
 
-def read_rows(records, controls, *, supplements=False):
-    refs = references()
+def read_rows(records, controls, *, supplements=False, inventory=None):
+    # Historical archives keep their original denominator. New studies may
+    # supply a separately verified inventory of (kind, source, output).
+    refs = references() if inventory is None else dict(inventory)
     if supplements:
         refs.update({"ir-" + name: ("extract", sha, early.digest(output))
                      for name, (sha, output) in check_loop_ir.REFERENCES.items()})

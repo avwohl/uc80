@@ -1,0 +1,1812 @@
+{
+  "algo-1": {
+    "output": "AAAAAAAA\n",
+    "path": "leetcode/src/1.c",
+    "sha256": "f75479dc54157c232bed585ca4c54be17bb488007d1f200877f35dc54f3d79f6"
+  },
+  "algo-10": {
+    "output": "AAAAAAAB\n",
+    "path": "leetcode/src/10.c",
+    "sha256": "d474111dd4fb359606d7f4c986b3f362e937500d42a14b8e24c79bd7082cf5c8"
+  },
+  "algo-1008": {
+    "output": "AAAIAAAEAAAC..AAAG..AAAKAAAJ..AAAM..\n",
+    "path": "leetcode/src/1008.c",
+    "sha256": "4d0c3fd58fb1ce76e1a5a49b9b65be1adfa2d1384b138ba027af0ffe651c32e1"
+  },
+  "algo-101": {
+    "output": "AAAAAAAA\n",
+    "path": "leetcode/src/101.c",
+    "sha256": "f135320eb6f617b7e70034eaacf06c055ca5c49138f15473ab05c0f2aa26e927"
+  },
+  "algo-1019": {
+    "output": "AAADAAAGAAAGAAAIAAAIAAAA\n",
+    "path": "leetcode/src/1019.c",
+    "sha256": "5af2031e7b44ab26e4970512970a71aa1ad394766da3b6853629be6fed712521"
+  },
+  "algo-1026": {
+    "output": "AAAAAAAG\n",
+    "path": "leetcode/src/1026.c",
+    "sha256": "f77a91a0b43db0732c83f3cf599891c173917b5a92c6522e6ff4fc9799c52826"
+  },
+  "algo-104": {
+    "output": "AAAAAAAD\n",
+    "path": "leetcode/src/104.c",
+    "sha256": "6e4bec035247c7c9bdcc4689e4c307ad7d81ecfe36d4d9c466ab709d8119cc24"
+  },
+  "algo-108": {
+    "output": "AAAJAAADAAAB.AAAC..AAAF.AAAH..AAAOAAAK.AAAL..AABBAABA..AABD..\n",
+    "path": "leetcode/src/108.c",
+    "sha256": "e2d5e2b332884cc1bbe15207221d8737472631181ae853a49a6dd912cc950338"
+  },
+  "algo-1089": {
+    "output": "AAABAAAAAAAAAAACAAADAAAAAAAAAAAE\n",
+    "path": "leetcode/src/1089.c",
+    "sha256": "ed1ef1a7cb6a6bccd14eb840ccdd6ae06ae75906dea5538afbfeff4e5ffbfbc3"
+  },
+  "algo-109": {
+    "output": "AAAGAAADAAAB..AAAD..AAAIAAAG...\n",
+    "path": "leetcode/src/109.c",
+    "sha256": "32444a851eb6115623e5d4c2d96b4bf099ddc13b3e7162789b3c711c2fc1460d"
+  },
+  "algo-11": {
+    "output": "AAAAAADP\n",
+    "path": "leetcode/src/11.c",
+    "sha256": "72919e3607fa649cc57f8ef3673449d906cf154aa7d92abaf44518012c0fa204"
+  },
+  "algo-110": {
+    "output": "AAAAAAAB\n",
+    "path": "leetcode/src/110.c",
+    "sha256": "24e92e5bce6c7e122316d8aed5d7dd412662717275c1b0de34de659811d0b8d8"
+  },
+  "algo-112": {
+    "output": "AAAAAAAA\n",
+    "path": "leetcode/src/112.c",
+    "sha256": "fe5193e1a3513e220f36a835b8a3b01f0594abd455b9016e1e7c00358021c1c0"
+  },
+  "algo-1137": {
+    "output": "AAAAADJP\n",
+    "path": "leetcode/src/1137.c",
+    "sha256": "9dfde003484b86a85303d39db41374e25b84083c1e2c64722a2cb1bf9a4161df"
+  },
+  "algo-1147": {
+    "output": "AAAAAAAH\n",
+    "path": "leetcode/src/1147.c",
+    "sha256": "25445b4593aa324686d793f1828b695f813729608666861f6799bd66454aa2b4"
+  },
+  "algo-1184": {
+    "output": "AAAAAABG\n",
+    "path": "leetcode/src/1184.c",
+    "sha256": "fac9d8b48e04b14c3b1642da8d44dac4efa98512136c907422f3791ed7ad6bfa"
+  },
+  "algo-1189": {
+    "output": "AAAAAAAD\n",
+    "path": "leetcode/src/1189.c",
+    "sha256": "0d2149fd747b4377cd2d205220e23d6b1621b9a2068e13569efeae85e18827d6"
+  },
+  "algo-119": {
+    "output": "AAABAAAKAACNAAHIAANCAAPMAANCAAHIAACNAAAKAAAB\n",
+    "path": "leetcode/src/119.c",
+    "sha256": "cb2df603ad80edc8e4a93d0ac8c6eebc77c257e05f22f9d00d9bddbf2b994d76"
+  },
+  "algo-12": {
+    "output": "MCMLXXXIV\n\n",
+    "path": "leetcode/src/12.c",
+    "sha256": "09bd166579f22dea6b7422ee921d28bff08d5d87f3a815783cd4978424fcf9e6"
+  },
+  "algo-1207": {
+    "output": "AAAAAAAA\n",
+    "path": "leetcode/src/1207.c",
+    "sha256": "72005137685c2baab633f16e0607b6efef412fb6e9888d5b395a32923e811e2d"
+  },
+  "algo-121": {
+    "output": "AAAAAAAI\n",
+    "path": "leetcode/src/121.c",
+    "sha256": "bff1960b450b9480a7486f2a18353a41bfa74e9e703cd83efa5361e7855f9331"
+  },
+  "algo-124": {
+    "output": "AAAAAACI\n",
+    "path": "leetcode/src/124.c",
+    "sha256": "87b66f3d47bc817b6af77f4ff6925469721f69dbb1c1f0df70adcc147e9e3119"
+  },
+  "algo-125": {
+    "output": "AAAAAAAB\n",
+    "path": "leetcode/src/125.c",
+    "sha256": "dc893b2d2cb852b7c2734ac6ada8c25b7fcfef6c7125d04a5d08ec969a6649ee"
+  },
+  "algo-1283": {
+    "output": "AAAAAAAF\n",
+    "path": "leetcode/src/1283.c",
+    "sha256": "b9f7de81fed921ae76f7fe15e5725c213a9b8c0c0ad221792c9bbe00f5644a8e"
+  },
+  "algo-13": {
+    "output": "AAAAAHMK\n",
+    "path": "leetcode/src/13.c",
+    "sha256": "90e3ab276aa9de3758d9b1444507244cebdf25e08c999b7e575c1546479e349a"
+  },
+  "algo-136": {
+    "output": "AAAAAAAE\n",
+    "path": "leetcode/src/136.c",
+    "sha256": "87f6830f29f75e7bdbe583280103f9fab5ffd7df83d339e714711c058134cecd"
+  },
+  "algo-141": {
+    "output": "AAAAAAAA\n",
+    "path": "leetcode/src/141.c",
+    "sha256": "42064a59ca45a68c71011c2913b390483427eb11d9151651f0b35b24a86b605d"
+  },
+  "algo-142": {
+    "output": "AAAD\n",
+    "path": "leetcode/src/142.c",
+    "sha256": "7e562b3a2d6cbc3f242923bb74ab73ddb994e44492a7dba78910926c3fda5550"
+  },
+  "algo-1524": {
+    "output": "AAAAAADI\n",
+    "path": "leetcode/src/1524.c",
+    "sha256": "34e8efeadc6eeb5b2b56662563b250e82dab5b648a0e2963673ce799b0f9f77f"
+  },
+  "algo-153": {
+    "output": "AAAAAAAC\n",
+    "path": "leetcode/src/153.c",
+    "sha256": "297c4cf01790950e5db278c565315bd97d0f52fd165b8a5e97e4bc7984cb9b90"
+  },
+  "algo-16": {
+    "output": "AAAAAABD\n",
+    "path": "leetcode/src/16.c",
+    "sha256": "c3cf0c016167493c7d9a4a7b7b2d0bc0d5cd46b9be39c637f906be36ac1d8f0c"
+  },
+  "algo-160": {
+    "output": "AAAAAAAD\n",
+    "path": "leetcode/src/160.c",
+    "sha256": "985ab0c01c382b171e6247f68af5775018b667349e4b0d7190efe64300143ca4"
+  },
+  "algo-1653": {
+    "output": "AAAAAAAF\n",
+    "path": "leetcode/src/1653.c",
+    "sha256": "b3192884453d591ac4c7ffafb8c9934ecc9024868e433e78720320b95af94637"
+  },
+  "algo-1657": {
+    "output": "AAAAAAAA\n",
+    "path": "leetcode/src/1657.c",
+    "sha256": "a20ac0f90c5d6320d6170d6f0e35b34887f01f804241b72c90dea14aff95d335"
+  },
+  "algo-169": {
+    "output": "AAAAAAAF\n",
+    "path": "leetcode/src/169.c",
+    "sha256": "820f3b60d77af36c5f0aa6681a77a03f000550d01f3a7846b1d71bb513e2a382"
+  },
+  "algo-1695": {
+    "output": "AAAAAACA\n",
+    "path": "leetcode/src/1695.c",
+    "sha256": "09ea47940e95e60f7712fdfc61a53dd74981ca0058ed21aadffb0060d1017d85"
+  },
+  "algo-17": {
+    "output": "ap\naq\nar\nas\nbp\nbq\nbr\nbs\ncp\ncq\ncr\ncs\n\n",
+    "path": "leetcode/src/17.c",
+    "sha256": "5da08072b7ea3b419afbc1b739763c721e48c6119a154b43bbc07664e3f52003"
+  },
+  "algo-1704": {
+    "output": "AAAAAAAA\n",
+    "path": "leetcode/src/1704.c",
+    "sha256": "f644b8829505a952d6343dc2570f19ca12b0bbff777f6e728040c00de37a0b54"
+  },
+  "algo-1752": {
+    "output": "AAAAAAAB\n",
+    "path": "leetcode/src/1752.c",
+    "sha256": "f6aa379f5bfe6e4ce7bee3e76230a38ff2503ad29f40c09557dc6f6691f934a8"
+  },
+  "algo-1769": {
+    "output": "AABDAAAPAAALAAAJAAAHAAAHAAAHAAAJAAANAABB\n",
+    "path": "leetcode/src/1769.c",
+    "sha256": "7ef521e4c75ed488b016edf3ce7527d80da8005abbe0e12f1cc847b7e918e1c9"
+  },
+  "algo-1833": {
+    "output": "AAAAAAAJ\n",
+    "path": "leetcode/src/1833.c",
+    "sha256": "8b052f982f9b10779405c48e650338156c063c2f8cc668cfb059b72c9ae4ae5d"
+  },
+  "algo-1838": {
+    "output": "AAAAAAAH\n",
+    "path": "leetcode/src/1838.c",
+    "sha256": "6e85c6b4e8ca56c64ea080de99bffc5062fac1b4f316546fb5e97ba960a276e7"
+  },
+  "algo-189": {
+    "output": "AAADAAAFAAAIAAAJAAAHAAADAAABAAAEAAABAAAFAAAJAAACAAAGAAAF\n",
+    "path": "leetcode/src/189.c",
+    "sha256": "e60b7f58183fa8895b793ff5822a1ab1ca268a0e72193c4484ff86d04854e215"
+  },
+  "algo-190": {
+    "output": "OBKGMCIE\n",
+    "path": "leetcode/src/190.c",
+    "sha256": "efbde33b54579f27227aafaa655788d6c67aabe807c5b7946b00dcf22ccff8c5"
+  },
+  "algo-191": {
+    "output": "AAAAAABB\n",
+    "path": "leetcode/src/191.c",
+    "sha256": "8cf91f82e6b3cc1387d031f3469cb451846364be6b4e5162d3023696198fcc39"
+  },
+  "algo-2": {
+    "output": "AAADAAAIAAAAAAAHAAAGAAAI\n",
+    "path": "leetcode/src/2.c",
+    "sha256": "d3dbda8d89c3468f6a2fc264deef966920404ec86aafc604619a0d49051b2a6f"
+  },
+  "algo-20": {
+    "output": "AAAAAAAB\n",
+    "path": "leetcode/src/20.c",
+    "sha256": "ffdf067fc59ccae510e67fe29e1b6e706fd633df01b6da6af4b8e4de918ae2a8"
+  },
+  "algo-201": {
+    "output": "AAAAADEA\n",
+    "path": "leetcode/src/201.c",
+    "sha256": "12948f2b8b392a8a87f3750117ce5d9c929e68899aa5fd43cc6a95a421dba375"
+  },
+  "algo-2024": {
+    "output": "AAAAAAAJ\n",
+    "path": "leetcode/src/2024.c",
+    "sha256": "a45a05208dd1eac77dbe38fd8807834dad889fcebce20e5eeca777d9e50faef9"
+  },
+  "algo-203": {
+    "output": "AAABAAAGAAAGAAAI\n",
+    "path": "leetcode/src/203.c",
+    "sha256": "197e7a732bb1c61c0c50707a11ee0fc145ac815f804cf06cb938c7b3171d6fb9"
+  },
+  "algo-206": {
+    "output": "AAAIAAAGAAAGAAADAAADAAAB\n",
+    "path": "leetcode/src/206.c",
+    "sha256": "1f534d84169efabf456a338869e0d7a2c728e2519948c039662b36e4bf4e6a04"
+  },
+  "algo-2095": {
+    "output": "AAABAAADAAADAAAGAAAI\n",
+    "path": "leetcode/src/2095.c",
+    "sha256": "7b5f4a07b75a29f93590235311bf17acce3e67f9c786aae17f40bac61331182b"
+  },
+  "algo-21": {
+    "output": "AAABAAACAAADAAADAAAFAAAGAAAGAAAHAAAI\n",
+    "path": "leetcode/src/21.c",
+    "sha256": "31d1cc7c2c19a43cc9bb1c54b703c288bd37102bf0a5855c9e2c03c143587b4f"
+  },
+  "algo-2125": {
+    "output": "AAAAAAAI\n",
+    "path": "leetcode/src/2125.c",
+    "sha256": "58d1b9f538b86f543135e412fd0fa0d15f07e805ff6fdf4a7470b881919361ae"
+  },
+  "algo-2130": {
+    "output": "AAAAAAAJ\n",
+    "path": "leetcode/src/2130.c",
+    "sha256": "a094db727443867ee663f172192d1817a562e81cb2f44ce5549afcd8d43956e4"
+  },
+  "algo-215": {
+    "output": "AAAAAAAG\n",
+    "path": "leetcode/src/215.c",
+    "sha256": "94a46630015dc40b8e400f5dbd0f9d4abf640ec17a2b697e13c4dfd6335b3fa5"
+  },
+  "algo-217": {
+    "output": "AAAAAAAB\n",
+    "path": "leetcode/src/217.c",
+    "sha256": "e2176759115f332eb65e3ae3614c05afe4147391815c55384409d012a707194c"
+  },
+  "algo-2222": {
+    "output": "AAAAAAOO\n",
+    "path": "leetcode/src/2222.c",
+    "sha256": "9aa852800d5be25a0881dfae0a24137464b9cedbd8ac0e59a4ab9dc130738056"
+  },
+  "algo-223": {
+    "output": "AAAAAAEM\n",
+    "path": "leetcode/src/223.c",
+    "sha256": "10021873424e794b7d3b54adec24253e6cc07b83e02f5b66ba5b0bc5c50c881b"
+  },
+  "algo-2256": {
+    "output": "AAAAAAAA\n",
+    "path": "leetcode/src/2256.c",
+    "sha256": "a5dc550424968462102ec4e5a8b365b97a97766f65a48b2251e188bce0c078b8"
+  },
+  "algo-226": {
+    "output": "AAAIAAAKAAAM..AAAJ..AAAEAAAG..AAAC..\n",
+    "path": "leetcode/src/226.c",
+    "sha256": "18e5aae3a7df3ec1c27c24b892b8db68e71f2b5ac639eb422e2afe40da62edba"
+  },
+  "algo-2270": {
+    "output": "AAAAAAAF\n",
+    "path": "leetcode/src/2270.c",
+    "sha256": "e52b73fa879c26a653780ea7129b6ca5f81e774a2ec4cfba22baa70838cffc94"
+  },
+  "algo-2279": {
+    "output": "AAAAAAAC\n",
+    "path": "leetcode/src/2279.c",
+    "sha256": "e1e6130cef33117269c42026cad86eb602a2515291562f686b37edfa67493446"
+  },
+  "algo-230": {
+    "output": "AAAAAAAI\n",
+    "path": "leetcode/src/230.c",
+    "sha256": "503e1d65ea1341a0bf8a82e85fd5fc255f7a2f5392eb4cddb2176c3974d45d4b"
+  },
+  "algo-231": {
+    "output": "AAAAAAAB\n",
+    "path": "leetcode/src/231.c",
+    "sha256": "fd16ee291138225a2202beb0f483dc19a3a95923aaf350a6ebf6dccef408701f"
+  },
+  "algo-234": {
+    "output": "AAAAAAAB\n",
+    "path": "leetcode/src/234.c",
+    "sha256": "2e465ce77132f6ce145ce3e8b133ae290b34d0697e98c7d41b285368d19720e5"
+  },
+  "algo-236": {
+    "output": "AAAAAAAE\n",
+    "path": "leetcode/src/236.c",
+    "sha256": "6d0846696155016986d8aa4ff0393b7451531a86f1e83635c4db436536c9e762"
+  },
+  "algo-24": {
+    "output": "AAADAAABAAAGAAADAAAIAAAG\n",
+    "path": "leetcode/src/24.c",
+    "sha256": "5bd4922c61ffb44271f3710992aaac53c43893a59c7f3cbfe917fd8a2162bcb9"
+  },
+  "algo-242": {
+    "output": "AAAAAAAB\n",
+    "path": "leetcode/src/242.c",
+    "sha256": "40ac4279cd1a7c6baee2cf4fdd9f81daf2daf1787a292d8d03cb21ebdf9853c3"
+  },
+  "algo-26": {
+    "output": "AAABAAACAAADAAAEAAAFAAAHAAAJ\n",
+    "path": "leetcode/src/26.c",
+    "sha256": "986b8026b17fd779903ad227bf59b0763dedec79a10e1323dac3a070236c1570"
+  },
+  "algo-268": {
+    "output": "AAAAAAAG\n",
+    "path": "leetcode/src/268.c",
+    "sha256": "4b394ce2a574403c0b4ea92cbb483e1706a965832e0c1f6992f94c5273a9c088"
+  },
+  "algo-27": {
+    "output": "AAABAAAEAAABAAAFAAAJAAACAAAGAAAFAAAFAAAIAAAJAAAH\n",
+    "path": "leetcode/src/27.c",
+    "sha256": "f34e467ff1a7cce5afc03cd86f6841a733c7d4dc4e9eba0d1d96da268950d7af"
+  },
+  "algo-274": {
+    "output": "AAAAAAAF\n",
+    "path": "leetcode/src/274.c",
+    "sha256": "3d53d3d0e3aa9277bb8927285432dacc110eff827fa35a3d273872901f8c2be3"
+  },
+  "algo-278": {
+    "output": "AAAACLKD\n",
+    "path": "leetcode/src/278.c",
+    "sha256": "69bd10080c1f82ae290661b305d94382d3672de53d899f1edc39830558d59623"
+  },
+  "algo-28": {
+    "output": "AAAAAAAI\n",
+    "path": "leetcode/src/28.c",
+    "sha256": "2e1b426709781afd2a844d7d2eed87931844569a3c089e0e971b801598adeba7"
+  },
+  "algo-283": {
+    "output": "AAABAAACAAADAAAEAAAFAAAAAAAAAAAAAAAAAAAA\n",
+    "path": "leetcode/src/283.c",
+    "sha256": "aae9ce1504aedf553e225c97e583dec96b9ce015ac95e5a3b68a0d5140cad18a"
+  },
+  "algo-287": {
+    "output": "AAAAAAAD\n",
+    "path": "leetcode/src/287.c",
+    "sha256": "670a99c5c4f89f67319735f812e7cf5878547c90238556556405447ae06e5146"
+  },
+  "algo-29": {
+    "output": "AAAAADHK\n",
+    "path": "leetcode/src/29.c",
+    "sha256": "dd3443e587117a2df7066b58ce22bcfc947b4888429d79b94c0a30d47ee9a45e"
+  },
+  "algo-3": {
+    "output": "AAAAAAAM\n",
+    "path": "leetcode/src/3.c",
+    "sha256": "c4241d8a1c7d301822127f9b81e6ef0bbbf73e209d41c750d868ad485704229c"
+  },
+  "algo-32": {
+    "output": "AAAAAAAI\n",
+    "path": "leetcode/src/32.c",
+    "sha256": "ed7a366dc1e1c15f1bd3bcfbfb3d9f3083bb038e78bd553a6c8cfd605d4a8d82"
+  },
+  "algo-344": {
+    "output": "1YX-racecar-ba-tseT\n\n",
+    "path": "leetcode/src/344.c",
+    "sha256": "1dff3c5ac379b94639e034a655eba523767737237ed8809527f481f629f89752"
+  },
+  "algo-35": {
+    "output": "AAAAAAAI\n",
+    "path": "leetcode/src/35.c",
+    "sha256": "fa963898761b5b84c37fef68bf72bd61daf3331899e75c14e9bf3ecd6271f82b"
+  },
+  "algo-367": {
+    "output": "AAAAAAAB\n",
+    "path": "leetcode/src/367.c",
+    "sha256": "067ed5861095df6bcc66e1b8e797af1712c1391076a55c8ec00401ee4bc42417"
+  },
+  "algo-38": {
+    "output": "13112221\n\n",
+    "path": "leetcode/src/38.c",
+    "sha256": "6bd117379ad53ede35d1af3017ac597e96b403e97dea6b7fb0560086a71cff4e"
+  },
+  "algo-387": {
+    "output": "AAAAAAAG\n",
+    "path": "leetcode/src/387.c",
+    "sha256": "d0c3d60113a3c7e3d551bda8caf46c434611103d1dd33967851e6796c250feac"
+  },
+  "algo-389": {
+    "output": "AAAAAAGF\n",
+    "path": "leetcode/src/389.c",
+    "sha256": "1977c674e3c9d6ce0f3650e756ed105aa353c482b236f3d5178e8e070fd10cfa"
+  },
+  "algo-4": {
+    "output": "AAAAAABA\n",
+    "path": "leetcode/src/4.c",
+    "sha256": "b2c1d404ce7a960e4058fb002bf41e367412ead5b9b63258a72642e77e202f1a"
+  },
+  "algo-404": {
+    "output": "AAAAAAAL\n",
+    "path": "leetcode/src/404.c",
+    "sha256": "7847338e48b625d1da25b5b768d52ab743fe94778dd40011c60c11a01a2d5414"
+  },
+  "algo-42": {
+    "output": "AAAAAAAG\n",
+    "path": "leetcode/src/42.c",
+    "sha256": "4a75b8b15b93dbe651425d63b86541c07b81fdb4121d3ad38a3583a4c6f26c2a"
+  },
+  "algo-434": {
+    "output": "AAAAAAAG\n",
+    "path": "leetcode/src/434.c",
+    "sha256": "78882c293deb76282be792f932933e08869e8f3e94e2ad10e8f97eed7f9e2d88"
+  },
+  "algo-442": {
+    "output": "AAACAAAD\n",
+    "path": "leetcode/src/442.c",
+    "sha256": "4d8d441c1586a09c8c834721dcd8812f286bbd0a3ae50e9aad0af9f6aad5bb82"
+  },
+  "algo-45": {
+    "output": "AAAAAAAD\n",
+    "path": "leetcode/src/45.c",
+    "sha256": "49089585f834867e12ab4e193f40618e678adf00e74a20abc4f7bdde1d4d1868"
+  },
+  "algo-461": {
+    "output": "AAAAAAAJ\n",
+    "path": "leetcode/src/461.c",
+    "sha256": "8c9fcee62996dbaf72c6b7aeec71d10bca03e9938d64fd5c0b298347484a178d"
+  },
+  "algo-476": {
+    "output": "AAAAABBI\n",
+    "path": "leetcode/src/476.c",
+    "sha256": "3519a493d9b7ba43374b670a65c653ff8803d27674e856cf8f861b64c60e169c"
+  },
+  "algo-485": {
+    "output": "AAAAAAAE\n",
+    "path": "leetcode/src/485.c",
+    "sha256": "952f2baa50649a3e1672411c51eeb8d0f9cc841bc40b4115acb8d2346057af1a"
+  },
+  "algo-50": {
+    "output": "AAAAAHEG\n",
+    "path": "leetcode/src/50.c",
+    "sha256": "529e207debb6445c8253a4b6d9a2d9281b9f9596679806602a6274b60b02dd1e"
+  },
+  "algo-509": {
+    "output": "AAAAAAJA\n",
+    "path": "leetcode/src/509.c",
+    "sha256": "3776d824bbb71c3bd257d6909a0951f775efb71fc4dae051fcc1fd578fab1195"
+  },
+  "algo-520": {
+    "output": "AAAAAAAB\n",
+    "path": "leetcode/src/520.c",
+    "sha256": "0261561b0cd66f9fac54fba94258f89e53def779efb0fd97078194e97429e7f6"
+  },
+  "algo-53": {
+    "output": "AAAAAABB\n",
+    "path": "leetcode/src/53.c",
+    "sha256": "e1433c0f38d05d51868f306659bbb85ac68fc66a1ba40f88faa33287aeea3e3b"
+  },
+  "algo-540": {
+    "output": "AAAAAAAD\n",
+    "path": "leetcode/src/540.c",
+    "sha256": "70d5d1aec75511210eb60eaf66f0133f342bbc148b12de97c7a681e5bb891e39"
+  },
+  "algo-561": {
+    "output": "AAAAAACA\n",
+    "path": "leetcode/src/561.c",
+    "sha256": "2804eea0c3829690325194278f3c478714e45773a80fe8dab1654681115a74ef"
+  },
+  "algo-567": {
+    "output": "AAAAAAAB\n",
+    "path": "leetcode/src/567.c",
+    "sha256": "d03b35c28f269bf60b3825ff76d7434dfa86b549815dd38dd7e2f7c73aecdba1"
+  },
+  "algo-617": {
+    "output": "AABCAAANAAAC..AAAG..AABGAAAJ..AAAM..\n",
+    "path": "leetcode/src/617.c",
+    "sha256": "84864563ecb01bc77b602167cea3e3cc3b700c2c8818ef5f758372fdda10ddc1"
+  },
+  "algo-62": {
+    "output": "AAAAAGLE\n",
+    "path": "leetcode/src/62.c",
+    "sha256": "fd7a18a62413eb91379f318915cc76349d5707ec36e5fd318ff6fa4bd59e2fe7"
+  },
+  "algo-63": {
+    "output": "AAAAAAAC\n",
+    "path": "leetcode/src/63.c",
+    "sha256": "29dcfa2dd7d6c03defad74498ee04c90b4b49ecb0590ada20ea0e2a61d492269"
+  },
+  "algo-647": {
+    "output": "AAAAAACA\n",
+    "path": "leetcode/src/647.c",
+    "sha256": "12afd0df48e4cfdbd99dbb5e29da96cef14a8be3c99d5311eea268a63eaba69a"
+  },
+  "algo-66": {
+    "output": "AAAIAAAHAAAGAAAGAAAAAAAAAAAA\n",
+    "path": "leetcode/src/66.c",
+    "sha256": "a3fbeece2bb12375cc41457788fb3989f8d3d5817363b532b51fae987ff86f21"
+  },
+  "algo-669": {
+    "output": "AAAIAAAE.AAAG...\n",
+    "path": "leetcode/src/669.c",
+    "sha256": "33f4dc9a5f4ef62d4f07c779a6ed8bc1eefca72df3e2d288080e9e623585e95f"
+  },
+  "algo-674": {
+    "output": "AAAAAAAE\n",
+    "path": "leetcode/src/674.c",
+    "sha256": "2fc922ba18f1842f3a650df30368cf28272c95566113966a17d3dd22490044b5"
+  },
+  "algo-69": {
+    "output": "AAAAAALA\n",
+    "path": "leetcode/src/69.c",
+    "sha256": "91096e94c042b1d2f7260654b9423a056ff026e4e98bb4ebc0214fab6dce5778"
+  },
+  "algo-7": {
+    "output": "AAAADCNN\n",
+    "path": "leetcode/src/7.c",
+    "sha256": "704e903ab18351339d8d68de7a2a9d2d0724b56baa2d8617b1d756b0c9b6526d"
+  },
+  "algo-700": {
+    "output": "AAAAAAAG\n",
+    "path": "leetcode/src/700.c",
+    "sha256": "284ce6737d14933e05bb0fb3116a9588ef9f06e7c5c0ed6f12d5cfa7d22fb952"
+  },
+  "algo-701": {
+    "output": "AAAIAAAEAAAC..AAAGAAAF...AAAKAAAJ..AAAM..\n",
+    "path": "leetcode/src/701.c",
+    "sha256": "62dbff40f8d2e8cc0a81c4139ea72640824f302631d746cf84715594a496efb5"
+  },
+  "algo-704": {
+    "output": "AAAAAAAK\n",
+    "path": "leetcode/src/704.c",
+    "sha256": "db216f849dc49e6c458e9e51f8cf09f59ec5c1c9b68cd75d8f3f29dfd1650ee6"
+  },
+  "algo-709": {
+    "output": "test-ab-racecar-xy1\n\n",
+    "path": "leetcode/src/709.c",
+    "sha256": "dc54b4bda09aa296be65c12b2a78d3a200730eeb72e039a021817da49308347c"
+  },
+  "algo-75": {
+    "output": "AAAAAAAAAAAAAAABAAABAAABAAABAAACAAACAAACAAAC\n",
+    "path": "leetcode/src/75.c",
+    "sha256": "783c38f4b7fd2698efc4c3a42b165ce117618ff099584cadefa93001eda217dc"
+  },
+  "algo-771": {
+    "output": "AAAAAAAK\n",
+    "path": "leetcode/src/771.c",
+    "sha256": "3621f3b95f4ea4fca0c61303eb0686eeaaa1ea58e1d1d52ab4bda750ab66b026"
+  },
+  "algo-79": {
+    "output": "AAAAAAAB\n",
+    "path": "leetcode/src/79.c",
+    "sha256": "e48788107b46f3cc6c9eb4331d9cdf7222037a598ad2d488376fd13124bda362"
+  },
+  "algo-8": {
+    "output": "PPPPLGBE\n",
+    "path": "leetcode/src/8.c",
+    "sha256": "86fb9692fbde05b49849a42b26d78a72cec60f91c6937a5776f897a180cbc977"
+  },
+  "algo-807": {
+    "output": "AAAAAAAL\n",
+    "path": "leetcode/src/807.c",
+    "sha256": "3d51d6da850b41d8bf0ca68b7beb151d11215c7065df95b66ba1cd24927fcf38"
+  },
+  "algo-82": {
+    "output": "AAABAAAI\n",
+    "path": "leetcode/src/82.c",
+    "sha256": "d0b7b9af8949fe91a470cf2ca0bd2db75e7caab7a97105b6d703a74a50f77417"
+  },
+  "algo-83": {
+    "output": "AAABAAADAAAGAAAI\n",
+    "path": "leetcode/src/83.c",
+    "sha256": "92e8d83bb030e40b1deae13b4c27335ca8ac32f7abb0d6cf467379ff92b61f7a"
+  },
+  "algo-852": {
+    "output": "AAAAAAAG\n",
+    "path": "leetcode/src/852.c",
+    "sha256": "777fd1f09493c45a873964f80d73c49f1c1c4d1cb759c59df50c3168a0a08e1a"
+  },
+  "algo-876": {
+    "output": "AAAAAAAG\n",
+    "path": "leetcode/src/876.c",
+    "sha256": "ddecb9c59450b4f0dc4487bbdfa7f9f8e3ad8ac0da93bc7150449e4c64aa9caa"
+  },
+  "algo-9": {
+    "output": "AAAAAAAB\n",
+    "path": "leetcode/src/9.c",
+    "sha256": "13bfa2b0b585882750d386f20ab6ef6790346494f3c0c9925ce1da45f8d5281f"
+  },
+  "algo-905": {
+    "output": "AAAEAAACAAAGAAAIAAAHAAAJAAAFAAADAAAFAAAJAAAFAAABAAABAAAD\n",
+    "path": "leetcode/src/905.c",
+    "sha256": "d675afeebfd646a3302c5472edae60d54fbb12f196af0c1a904d92523b5ddf9b"
+  },
+  "algo-917": {
+    "output": "YXra-ce-carbats-eT1\n\n",
+    "path": "leetcode/src/917.c",
+    "sha256": "1efb81c6456c63ffdb3efd2fda28091b3e567cdb407d5782cc818cc504296d42"
+  },
+  "algo-931": {
+    "output": "AAAAAAAH\n",
+    "path": "leetcode/src/931.c",
+    "sha256": "1f45e5c8ea0e781d2516c90f31b924749b80c903b05aa554185e5622c629dca3"
+  },
+  "algo-938": {
+    "output": "AAAAAABC\n",
+    "path": "leetcode/src/938.c",
+    "sha256": "e4a3cb3aae7415437a23faf2ed29e2df245ec1cf18c88639c26e33cd0a8c6fe8"
+  },
+  "algo-94": {
+    "output": "AAACAAAEAAAGAAAIAAAJAAAKAAAM\n",
+    "path": "leetcode/src/94.c",
+    "sha256": "f55985b18345c70842f6fd4c20efe79744b9d76372c5bee3d8ca0bbd17be6df5"
+  },
+  "algo-953": {
+    "output": "AAAAAAAB\n",
+    "path": "leetcode/src/953.c",
+    "sha256": "9da10ff699669181c220acd6eaf878f4eec5d88b24daa4a37875475bf72cefef"
+  },
+  "algo-965": {
+    "output": "AAAAAAAA\n",
+    "path": "leetcode/src/965.c",
+    "sha256": "ab41e28e736a362b52cef4b5274314ba611629f28924a24b5c802b0a1e6ef33b"
+  },
+  "algo-977": {
+    "output": "AAAAAAABAAAEAAAEAABAAABJAADBAAFB\n",
+    "path": "leetcode/src/977.c",
+    "sha256": "55cb7aa31a5f481429f64a15dce525023e9858220b4e86074454bae86fc46635"
+  },
+  "algo-979": {
+    "output": "AAAAAAAK\n",
+    "path": "leetcode/src/979.c",
+    "sha256": "8774d97e0ed31212cde2824d82388788091dea7c04b0b9d82226cc9ab83e1934"
+  },
+  "algo-98": {
+    "output": "AAAAAAAB\n",
+    "path": "leetcode/src/98.c",
+    "sha256": "b711b4b2a1cfe54de7af73c5b189a3c241c0ef8176c56046e4d540e1cce2a574"
+  },
+  "algo-997": {
+    "output": "AAAAAAAE\n",
+    "path": "leetcode/src/997.c",
+    "sha256": "de087d9de302d09cb7a40d88b27602390c596a1da18c80982420136a89d16c49"
+  },
+  "dsp-abs": {
+    "output": "DOKAAAAAAADOOAADNIAADOEAADOIAADPAAADOAAADOIAADOAAADOKAADNIAADOMAADPCAADOEAADPBAA\n",
+    "path": "Source/BasicMathFunctions/arm_abs_f32.c",
+    "sha256": "31936e07365906a877fa238c55b251a4b497c3a3beda3bb9a93c47a62f801716"
+  },
+  "dsp-absmax": {
+    "output": "DPCAAAAAN\n",
+    "path": "Source/StatisticsFunctions/arm_absmax_f32.c",
+    "sha256": "e59518340d8a254e68d914f524be8fd4693dcebaaad714102ece8fb05acc5306"
+  },
+  "dsp-absmin": {
+    "output": "AAAAAAAAB\n",
+    "path": "Source/StatisticsFunctions/arm_absmin_f32.c",
+    "sha256": "92d9bc489891f927482f221efef069b401ff12608a9ac5f74ce88a7b38f25f27"
+  },
+  "dsp-accumulate": {
+    "output": "EACAA\n",
+    "path": "Source/StatisticsFunctions/arm_accumulate_f32.c",
+    "sha256": "0a3b688c991f1db91c215f55544040c055649d6727f1c063be85bb986aa4c219"
+  },
+  "dsp-add": {
+    "output": "DOIAADOEAADPIIADOKAALOAAADPBAADPCAALOMAALOMAADPCAADPBAALOAAADOKAADPIIADOEAADOIAA\n",
+    "path": "Source/BasicMathFunctions/arm_add_f32.c",
+    "sha256": "34654510d1baf96e9c54bbcb345766e1580d357bab1098a9eebd8df21dace2a8"
+  },
+  "dsp-bartlett": {
+    "output": "AAAAADOAAADOIAADOMAADPAAADPCAADPEAADPGAADPIAADPGAADPEAADPCAADPAAADOMAADOIAADOAAA\n",
+    "path": "Source/WindowFunctions/arm_bartlett_f32.c",
+    "sha256": "6bd5decaee13e7ca1de09c9cae20ac4e556d4c3efa5b0b756585b1b0affddb3e"
+  },
+  "dsp-barycenter": {
+    "output": "LOAEJDOFCFDOLBCDNOAA\n",
+    "path": "Source/SupportFunctions/arm_barycenter_f32.c",
+    "sha256": "5c24e4fe457b9cc9aefb86fd8f180b9a5f2b77289b103bd24826360fbc918a2f"
+  },
+  "dsp-biquad_cascade_df1": {
+    "output": "LNGBALNFNEDLLEKDMGFADNHGODNFIHDNKIMDNNMBDNKHJDMNFCDLIBMDNJCIDOBOCDOGPKDOHBEDOLAN\n",
+    "path": "Source/FilteringFunctions/arm_biquad_cascade_df1_f32.c",
+    "sha256": "674e9216e2155738ace60fa609b2b02def43e0166191883824f0b4b28fc5daf2"
+  },
+  "dsp-biquad_cascade_df2T": {
+    "output": "LNGBALNFNEDLLEKDMGFADNHGODNFIHDNKIMDNNMBDNKHJDMNFCDLIBMDNJCIDOBOCDOGPKDOHBEDOLAN\n",
+    "path": "Source/FilteringFunctions/arm_biquad_cascade_df2T_f32.c",
+    "sha256": "564c5c8920aa1725c1f316c9c2fdbd520dcd65f4ebe5de1aff52ec05d3970b06"
+  },
+  "dsp-biquad_cascade_stereo_df2T": {
+    "output": "LNGBAAAAAADMLLILMDEALMOLGDNAHMDNNGJDLOECDNJIODNEBPDNJIJDNDJODODGBDNPLCDNLOFDOIDM\n",
+    "path": "Source/FilteringFunctions/arm_biquad_cascade_stereo_df2T_f32.c",
+    "sha256": "7a180de33c927884df4ebf1676af71fe187c05b41c68b9ad41877007d8d34b00"
+  },
+  "dsp-bitonic_sort": {
+    "output": "LOKAALOIAALOEAALOAAALNIAAAAAAADNIAADOAAADOEAADOIAADOKAADOMAADOOAADPAAADPBAADPCAA\n",
+    "path": "Source/SupportFunctions/arm_bitonic_sort_f32.c",
+    "sha256": "6760d9782d711a9b77755469efc34859f674bbc3a635b1af96e5f0ebdce47203"
+  },
+  "dsp-blackman_harris_92db": {
+    "output": "DIHLIDLEIIDMLCBDNKJJDOFOLDONOLDPDCCDPGKBDPIAADPGKBDPDCCDONOLDOFOLDNKJJDMLCBDLEII\n",
+    "path": "Source/WindowFunctions/arm_blackman_harris_92db_f32.c",
+    "sha256": "ef62eb32fe8a4f2d186735af5719babc4661602641d26e6a2dd7647dd09fe383"
+  },
+  "dsp-braycurtis_distance": {
+    "output": "DPDGO\n",
+    "path": "Source/DistanceFunctions/arm_braycurtis_distance_f32.c",
+    "sha256": "17b156f0392b6e22398278138447f225f5493f25c8afd422799dc728296ecbdf"
+  },
+  "dsp-bubble_sort": {
+    "output": "LOKAALOIAALOEAALOAAALNIAAAAAAADNIAADOAAADOEAADOIAADOKAADOMAADOOAADPAAADPBAADPCAA\n",
+    "path": "Source/SupportFunctions/arm_bubble_sort_f32.c",
+    "sha256": "4e01e6767d9000ce2121f2714387e8a8253091b6fbedd5a873a35d309b16a0ce"
+  },
+  "dsp-canberra_distance": {
+    "output": "EBCHB\n",
+    "path": "Source/DistanceFunctions/arm_canberra_distance_f32.c",
+    "sha256": "20ec5dd4b34166bb48d4b8bc1f18e0950b7d89e12b86a7a3851b891981e6499b"
+  },
+  "dsp-chebyshev_distance": {
+    "output": "DPGAA\n",
+    "path": "Source/DistanceFunctions/arm_chebyshev_distance_f32.c",
+    "sha256": "c9c5d7b6f728b9b8cb53cd4f3fe801d715580b1e35a4655df6130fbf7be241d5"
+  },
+  "dsp-cityblock_distance": {
+    "output": "EAKAA\n",
+    "path": "Source/DistanceFunctions/arm_cityblock_distance_f32.c",
+    "sha256": "8531959df6a9d682c6e5a0e9006798a1daba98ac52e2beb40466b9372cfa5ca9"
+  },
+  "dsp-clip": {
+    "output": "DOAAADOAAADOOAADOAAADOAAADOIAADPAAADOAAADOAAADOAAADOKAADOAAADOMAADPAAADOEAADPAAA\n",
+    "path": "Source/BasicMathFunctions/arm_clip_f32.c",
+    "sha256": "4058cddfe0cbd959bba5a842a893c52f8fad63816326a61c3126161bfe425063"
+  },
+  "dsp-cmplx_conj": {
+    "output": "LOKAAIAAAADOOAADNIAALOEAALOIAADPAAADOAAALOIAALOAAADOKAALNIAADOMAALPCAADOEAALPBAA\n",
+    "path": "Source/ComplexMathFunctions/arm_cmplx_conj_f32.c",
+    "sha256": "5ce7e72339de9eb85140dde43c8f45907b409b7a5b333e117e9cadb8c5b81089"
+  },
+  "dsp-cmplx_dot_prod": {
+    "output": "AAAAALOHAA\n",
+    "path": "Source/ComplexMathFunctions/arm_cmplx_dot_prod_f32.c",
+    "sha256": "b4632d87711584cfdce3b91ed6395229ec0cc362a5eb0b33fed2630cd431a831"
+  },
+  "dsp-cmplx_mag": {
+    "output": "DOKAADOOCEDOKAADPADPDOIPCDOKDDDPDKJDPBHN\n",
+    "path": "Source/ComplexMathFunctions/arm_cmplx_mag_f32.c",
+    "sha256": "71bbe0961d92fd2ec7919f8d13e6b6946a933c48abd7f64d7623be30198787b3"
+  },
+  "dsp-cmplx_mag_squared": {
+    "output": "DNMIADOEIADNMIADOIIADNKAADNNAADPAIADOLEA\n",
+    "path": "Source/ComplexMathFunctions/arm_cmplx_mag_squared_f32.c",
+    "sha256": "294caf02679a76ad09f46355be58cf0121aafb0be1aa8623d3ff697a26009f78"
+  },
+  "dsp-cmplx_mult_cmplx": {
+    "output": "LODEALNHAADOJIADOAAALNLIALNDAADNAAALOBAALNAAALOBAADNLIALNDAALOJIADOAAADODEALNHAA\n",
+    "path": "Source/ComplexMathFunctions/arm_cmplx_mult_cmplx_f32.c",
+    "sha256": "0a589827af39f371d5cff1a7f2d1b177a6bf49e76f4340b28a43483c1c9d6ae7"
+  },
+  "dsp-cmplx_mult_real": {
+    "output": "LODEAAAAAADNKIALMEAALNPAADOCAADOEAALNEAALMIAADMAAADNMIADMKAADNEAADNKAALNEAALOBAA\n",
+    "path": "Source/ComplexMathFunctions/arm_cmplx_mult_real_f32.c",
+    "sha256": "cc0b0758670888796867190713d15f9c88d85c45d4fa4cdf470c44d29c13ca70"
+  },
+  "dsp-conv": {
+    "output": "LODEALNHAADNFAALNJAADOAMADOAIADODEADOKEADOIIALMOAADNMIADOJMADONCADOLMADPAKADPIIADPACADPACADOOGADNKAADNDAADMMAALOBAA\n",
+    "path": "Source/FilteringFunctions/arm_conv_f32.c",
+    "sha256": "9f7afe1f350bb3715443597a5a3df67d31d4713e2356e8aefd3fbea87f21098f"
+  },
+  "dsp-conv_partial": {
+    "output": "AAAAAAAAAAAAAAALNJAADOAMADOAIADODEADOKEADOIIALMOAADNMIADOJMADONCADOLMADPAKA\n",
+    "path": "Source/FilteringFunctions/arm_conv_partial_f32.c",
+    "sha256": "fbee4834421e16524f75ff31c8dfb3a60abd0b53a5c3756d1f7af45995a87122"
+  },
+  "dsp-copy": {
+    "output": "LOKAAAAAAADOOAALNIAALOEAADOIAADPAAALOAAALOIAADOAAADOKAADNIAADOMAADPCAADOEAADPBAA\n",
+    "path": "Source/SupportFunctions/arm_copy_f32.c",
+    "sha256": "f960d034c518baa571f2980cc9ab4720440cfe1ca7fa364858b3c659fbfca81a"
+  },
+  "dsp-correlate": {
+    "output": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADNKAALNCAALOFEADNFAADNHAALOIMALNFAADOHAADOEEADOBAADOAAADOICADNKIADNKAADOGMADOFAADOPEADPFIADPBKADPCIADPDNADOFIADOKCA\n",
+    "path": "Source/FilteringFunctions/arm_correlate_f32.c",
+    "sha256": "40c94f34cd551f7962df805c269636d6bcff8fda08d48a42958feb0df76da424"
+  },
+  "dsp-correlation_distance": {
+    "output": "DPHAP\n",
+    "path": "Source/DistanceFunctions/arm_correlation_distance_f32.c",
+    "sha256": "22afd33e5619d1ce4ff11e66ccb5ff56a5ad644bbb247cd2d3b94e815597dac7"
+  },
+  "dsp-cosine_distance": {
+    "output": "DPDKD\n",
+    "path": "Source/DistanceFunctions/arm_cosine_distance_f32.c",
+    "sha256": "cb48f58b52e0bbaa4b979b797dd4c499ad01ece73358c8495d8189570d806ca4"
+  },
+  "dsp-dot_prod": {
+    "output": "DOPAA\n",
+    "path": "Source/BasicMathFunctions/arm_dot_prod_f32.c",
+    "sha256": "2790e7335798aec5982d53246c67c8a8573e1a7fbeb4be23e27bfc63d4d7866c"
+  },
+  "dsp-entropy": {
+    "output": "EACGO\n",
+    "path": "Source/StatisticsFunctions/arm_entropy_f32.c",
+    "sha256": "d58f5c865dff543566194a1a6ff5073cbc70d3087ab943aa79db1f37a537528c"
+  },
+  "dsp-euclidean_distance": {
+    "output": "DPMKG\n",
+    "path": "Source/DistanceFunctions/arm_euclidean_distance_f32.c",
+    "sha256": "032c69754e081dd09ac37101dc4011cf7f6b3acaa015ccda2a3b385351743a4d"
+  },
+  "dsp-fir": {
+    "output": "LNPAALOEIADNNIADNJIALMOAADOFIADOIMADOFEADNIAADOBIADNKAADNNAADOJOADPCIADPBBADPCIA\n",
+    "path": "Source/FilteringFunctions/arm_fir_f32.c",
+    "sha256": "920904ebaac23770324fd1549bfd4ccba1f72f8cb1c71da3d29b1d388e3b380e"
+  },
+  "dsp-fir_decimate": {
+    "output": "LNPAADNNIALMOAADOIMADNIAADNKAADOJOADPBBA\n",
+    "path": "Source/FilteringFunctions/arm_fir_decimate_f32.c",
+    "sha256": "c8277fccee55ca14ae86106194a6cf0cdf890650af48559cbad8fd03a781966f"
+  },
+  "dsp-fir_interpolate": {
+    "output": "DNKAALNCAALNMIALMKAALOGIALOBAADNMAALOCAADOEEADOHMALNIAADOGIALOAEALNJIADOHMADNIIADOIEADONEALNIAADOFAALOCAALODIADNKIALNBAADNIIADOKCADNDAADOKCADOJKADOKKADOGEADPCPA\n",
+    "path": "Source/FilteringFunctions/arm_fir_interpolate_f32.c",
+    "sha256": "8cfd8fe7fc68926c38f462775b1ba885a245c40eac37fce93e78ecc9e65af179"
+  },
+  "dsp-fir_lattice": {
+    "output": "LOKAALOKDCDODFNDNMFBLLJCKDONBHDPDEKDOMLDDOEKNDOKDKDOJLPDOFFGDPDIFDPLCGDPKHODPNCC\n",
+    "path": "Source/FilteringFunctions/arm_fir_lattice_f32.c",
+    "sha256": "b17956a6548ea2d1ab46deb4162fbe35c9dd997d71174fab53c34078d667549b"
+  },
+  "dsp-hamming": {
+    "output": "DNKDNDNOLJDOFLODOLKGDPAKEDPDHFDPFNIDPHHBDPIAADPHHBDPFNIDPDHFDPAKEDOLKGDOFLODNOLJ\n",
+    "path": "Source/WindowFunctions/arm_hamming_f32.c",
+    "sha256": "41727ab3161fce6e0fabac8127d1055808bae2f9ecb6b12463d1afbc15060f57"
+  },
+  "dsp-hanning": {
+    "output": "AAAAADNBLODOBFPDOJOBDPAAADPDBADPFKIDPHGEDPIAADPHGEDPFKIDPDBADPAAADOJOBDOBFPDNBLO\n",
+    "path": "Source/WindowFunctions/arm_hanning_f32.c",
+    "sha256": "95715367a5ee3f026e5eb33981a4383113d5b5f0aaee630acabe8e16fa6fad56"
+  },
+  "dsp-heap_sort": {
+    "output": "LOKAALOIAALOEAALOAAALNIAAAAAAADNIAADOAAADOEAADOIAADOKAADOMAADOOAADPAAADPBAADPCAA\n",
+    "path": "Source/SupportFunctions/arm_heap_sort_f32.c",
+    "sha256": "680539705db0055fcc9bf47cd870970485366d5866b84c3d3cfeaf85d537be08"
+  },
+  "dsp-hft90d": {
+    "output": "DCEAALMIAHLNNHBLOJBGLOJIDDOMGOEAABDEAHKFEAJIJEAHKFEAABDDOMGOLOJIDLOJBGLNNHBLMIAH\n",
+    "path": "Source/WindowFunctions/arm_hft90d_f32.c",
+    "sha256": "a39d509baa2a1c838c0cd0aef020f75c631baff3aabfe91d2ecd1fd4726738a0"
+  },
+  "dsp-iir_lattice": {
+    "output": "DMHAALNCKNLOAKJDNKILDOILPLNOLGLOIJDDOGOODOKEKLOEKALOKDFDOBKJDOKJCDLMMNLNDLEDOBFJ\n",
+    "path": "Source/FilteringFunctions/arm_iir_lattice_f32.c",
+    "sha256": "aedc3b6f6bb0d52baa6af302ed87a7b6029007ab36dacb9248a0d32a4db20c03"
+  },
+  "dsp-insertion_sort": {
+    "output": "LOKAALOIAALOEAALOAAALNIAAAAAAADNIAADOAAADOEAADOIAADOKAADOMAADOOAADPAAADPBAADPCAA\n",
+    "path": "Source/SupportFunctions/arm_insertion_sort_f32.c",
+    "sha256": "a7c3b3c4ab899bd53da8a53b46eabf9da2096f6aa2d066faf3b17e162325e03a"
+  },
+  "dsp-jensenshannon_distance": {
+    "output": "DOJDK\n",
+    "path": "Source/DistanceFunctions/arm_jensenshannon_distance_f32.c",
+    "sha256": "31e1dabb0daeefe5727a8aacf09a66a8dcaafc77470d112d280b099e7a53f7ca"
+  },
+  "dsp-kullback_leibler": {
+    "output": "DOMLL\n",
+    "path": "Source/StatisticsFunctions/arm_kullback_leibler_f32.c",
+    "sha256": "c866a4dd19e1fff71f1f73cf0412fb87e69c12c52dcbb1dd34d2f0fcaf0265c1"
+  },
+  "dsp-logsumexp": {
+    "output": "EADOB\n",
+    "path": "Source/StatisticsFunctions/arm_logsumexp_f32.c",
+    "sha256": "2b247f9e8ea39f45a023ab241e6eed19f4969fe85a03492fbce6c0c4e7b992b6"
+  },
+  "dsp-mat_add": {
+    "output": "DOIAADOEAADPIIADOKAA\n",
+    "path": "Source/MatrixFunctions/arm_mat_add_f32.c",
+    "sha256": "50d4497f6528aca1a114a85f36a2cf5495e4d1ec09ee06740727c87ea91568ef"
+  },
+  "dsp-mat_cmplx_mult": {
+    "output": "LOAEADNJIALOCAALOHAALNKIADOICALODIALNGAA\n",
+    "path": "Source/MatrixFunctions/arm_mat_cmplx_mult_f32.c",
+    "sha256": "95f36fb652b65c44dc675d439c7d8d848133da2967687d1d8ff2adb02d7d81aa"
+  },
+  "dsp-mat_cmplx_trans": {
+    "output": "LOKAAAAAAALOEAADOIAADOOAALNIAADPAAALOAAA\n",
+    "path": "Source/MatrixFunctions/arm_mat_cmplx_trans_f32.c",
+    "sha256": "ff5ea396b35768380025a0b8274750a052b516d676fb24ff089b5eb0191ba569"
+  },
+  "dsp-mat_mult": {
+    "output": "LODEALNHAADOFEADNHAA\n",
+    "path": "Source/MatrixFunctions/arm_mat_mult_f32.c",
+    "sha256": "ca32fa4696864d0af0dfa1742b49cc8be3d412a60960c2880fe53a8a815d2f9b"
+  },
+  "dsp-mat_scale": {
+    "output": "LNCAAAAAAADNGAALMAAA\n",
+    "path": "Source/MatrixFunctions/arm_mat_scale_f32.c",
+    "sha256": "f420d425ad2420aeab8145d7fdd196eaeb0ad2435555b11aac6e3e8f2bc60eb1"
+  },
+  "dsp-mat_sub": {
+    "output": "LPGAALOEAALOEAALOOAA\n",
+    "path": "Source/MatrixFunctions/arm_mat_sub_f32.c",
+    "sha256": "ebce8f58239fd233122960f749df80c188136a9d3e211d80ac00de5809ee6dd9"
+  },
+  "dsp-mat_trans": {
+    "output": "LOKAADOOAAAAAAALNIAA\n",
+    "path": "Source/MatrixFunctions/arm_mat_trans_f32.c",
+    "sha256": "8ace3098dc4fbb81cd8329502378ef6a2bd6f2018725b2a29db4a4cc7f91304d"
+  },
+  "dsp-mat_vec_mult": {
+    "output": "LODEADOHAA\n",
+    "path": "Source/MatrixFunctions/arm_mat_vec_mult_f32.c",
+    "sha256": "5c48466b4086ea259869a4862edcdf1b5a9bb7abbc242bc46891566384e8a6eb"
+  },
+  "dsp-max": {
+    "output": "DPCAAAAAN\n",
+    "path": "Source/StatisticsFunctions/arm_max_f32.c",
+    "sha256": "6cae8652e1d324108bacc423e83d29ed6d237cc66695a23acd76436e336acdc9"
+  },
+  "dsp-mean": {
+    "output": "DOCAA\n",
+    "path": "Source/StatisticsFunctions/arm_mean_f32.c",
+    "sha256": "9be55a4700584cc94d6a0f8cc09f8c7ec4a0c4ddc63ef786dc8af3884842467f"
+  },
+  "dsp-merge_sort": {
+    "output": "LOKAALOIAALOEAALOAAALNIAAAAAAADNIAADOAAADOEAADOIAADOKAADOMAADOOAADPAAADPBAADPCAA\n",
+    "path": "Source/SupportFunctions/arm_merge_sort_f32.c",
+    "sha256": "8e09cdf244726cb4cf780ca5219bb124d1b634602119c157a93a3dce90c41e0b"
+  },
+  "dsp-min": {
+    "output": "LOKAAAAAA\n",
+    "path": "Source/StatisticsFunctions/arm_min_f32.c",
+    "sha256": "dfedc4e1f0e93d1f109ffd1e27b6930cdf6c71602ad6918aa26a5b8169e29bbc"
+  },
+  "dsp-minkowski_distance": {
+    "output": "DPJIA\n",
+    "path": "Source/DistanceFunctions/arm_minkowski_distance_f32.c",
+    "sha256": "84d874c30e897d453ad0ba2a63c3a6a48b16a037ac7dfe3fca267755661a4ac7"
+  },
+  "dsp-mse": {
+    "output": "DOCAA\n",
+    "path": "Source/StatisticsFunctions/arm_mse_f32.c",
+    "sha256": "4e9b4f557129be10685277506bc9307a67db1e3288b4144b72e039910ea5a111"
+  },
+  "dsp-mult": {
+    "output": "LODEAAAAAADOIMALMMAALMEAADNKAADNIAADNAAADNAAADNIAADNKAALMEAALMMAADOIMAAAAAALODEA\n",
+    "path": "Source/BasicMathFunctions/arm_mult_f32.c",
+    "sha256": "c45d655780eedba12fa6f0e4cd2b6d66272ff65461d80fa79adb0c8871902fe7"
+  },
+  "dsp-negate": {
+    "output": "DOKAAIAAAALOOAADNIAADOEAALOIAALPAAADOAAADOIAALOAAALOKAALNIAALOMAALPCAALOEAALPBAA\n",
+    "path": "Source/BasicMathFunctions/arm_negate_f32.c",
+    "sha256": "c568f291c57297022c12790e481a8a0f53d9fd53f2c100f3f51d3fbdd4f69c6e"
+  },
+  "dsp-nuttall3": {
+    "output": "AAAAADKLNODMKPLDNMDCDOIAADOPELDPDKIDPGMODPIAADPGMODPDKIDOPELDOIAADNMDCDMKPLDKLNO\n",
+    "path": "Source/WindowFunctions/arm_nuttall3_f32.c",
+    "sha256": "6e5b90133be747e4a01a4a614b5c962ff0ac3d692041fb99f4e2de775da2d192"
+  },
+  "dsp-offset": {
+    "output": "LNIAADOIAADPDAADOEAADNIAADPAAADPEAADOAAAAAAAADOMAADPBAADOKAADPCAADPGAADOOAADPFAA\n",
+    "path": "Source/BasicMathFunctions/arm_offset_f32.c",
+    "sha256": "a6947a59335eb4530d37fcfda3e3f00431940d8874e23374f0f504c9f0e0083e"
+  },
+  "dsp-power": {
+    "output": "DPNMA\n",
+    "path": "Source/StatisticsFunctions/arm_power_f32.c",
+    "sha256": "3e976e3c39a4d2391f5d5c43488a32860cb50a309b4843353777cc9a83a6c7ad"
+  },
+  "dsp-quaternion2rotation": {
+    "output": "LNMIALNCAALOIMADNCAADOJCALNGAADOIMALNGAALNLIALOCMADOFAALOIAADOJIADOFEALNAAADOAAALOGAALOIGALMMAADNOAALOBAADNEAADOBAADNNAADODAALMMAALNEAADODIALOEAADPFIADPCIALPAIALOIEADPBAADPCOADNAAA\n",
+    "path": "Source/QuaternionMathFunctions/arm_quaternion2rotation_f32.c",
+    "sha256": "3015bb97b9996dee0fbc5b02b017651a390e46553a684223b8d0d5902ba9dd86"
+  },
+  "dsp-quaternion_conjugate": {
+    "output": "LOKAAIAAAALOOAADNIAALOEAALOIAALPAAADOAAALOIAALOAAALOKAALNIAADOMAALPCAALOEAALPBAA\n",
+    "path": "Source/QuaternionMathFunctions/arm_quaternion_conjugate_f32.c",
+    "sha256": "cd4f3364bfca990e32e01df38abd742f25c2adaa9571c8d17a76fcc0c696dea6"
+  },
+  "dsp-quaternion_inverse": {
+    "output": "LPIIJIAAAALPLPCDOFKHLPAECLPDADLPLADDOLADLPLCBLPDCBLPNOKLOLCBDONJILPDFELOFJILPCDC\n",
+    "path": "Source/QuaternionMathFunctions/arm_quaternion_inverse_f32.c",
+    "sha256": "175cb7d209bb1ac5fa3c5431bc00941e066c9e81ad09ac34e38af784ea13514b"
+  },
+  "dsp-quaternion_norm": {
+    "output": "DPAKJDPBKFDONJBDPHAJ\n",
+    "path": "Source/QuaternionMathFunctions/arm_quaternion_norm_f32.c",
+    "sha256": "bd98ae77fde6c88a0ad5bbeedf995079ed72e7837c64db35ac01fe1a080fb613"
+  },
+  "dsp-quaternion_normalize": {
+    "output": "LPBDNAAAAADPEOPLNOMILOJPEDONEGDPFEGLOFEGLPBHADOJHADPDMMDOBHADOMMGDPCKFDOEMGDPBJE\n",
+    "path": "Source/QuaternionMathFunctions/arm_quaternion_normalize_f32.c",
+    "sha256": "9773e217df620f82b57e01cb1efbb963067c1e9af3aef781675b1fa364914131"
+  },
+  "dsp-quaternion_product": {
+    "output": "LONKADOBEADNCAALOHAALODMALOBMADNAAALNLAALNMIALOFMALNEAALNLAALNPIADNIIADONMALOHAA\n",
+    "path": "Source/QuaternionMathFunctions/arm_quaternion_product_f32.c",
+    "sha256": "185ace363a20815df88e0ad5db45d044b43bfd6af4c735ebe7a29c9168a540e3"
+  },
+  "dsp-quick_sort": {
+    "output": "LOKAALOIAALOEAALOAAALNIAAAAAAADNIAADOAAADOEAADOIAADOKAADOMAADOOAADPAAADPBAADPCAA\n",
+    "path": "Source/SupportFunctions/arm_quick_sort_f32.c",
+    "sha256": "3e426e0696636781ada62524d88dde20403858d11f6d8829123dea78e58c1ea7"
+  },
+  "dsp-rms": {
+    "output": "DOKHN\n",
+    "path": "Source/StatisticsFunctions/arm_rms_f32.c",
+    "sha256": "bc944d2a173628a5172f404ed6dad2e5cec150df422297d59cfc97b1ec79692e"
+  },
+  "dsp-scale": {
+    "output": "LNKAAAAAAADNOAALMIAALNEAADNIAADOAAALNAAALNIAADNAAADNKAADMIAADNMAADOCAADNEAADOBAA\n",
+    "path": "Source/BasicMathFunctions/arm_scale_f32.c",
+    "sha256": "abaadea31c1a0f96db0ece83839ddb6f631f8b76235ede06633888c6cfb0984b"
+  },
+  "dsp-selection_sort": {
+    "output": "LOKAALOIAALOEAALOAAALNIAAAAAAADNIAADOAAADOEAADOIAADOKAADOMAADOOAADPAAADPBAADPCAA\n",
+    "path": "Source/SupportFunctions/arm_selection_sort_f32.c",
+    "sha256": "fbe48d0c99ad469d738ed6023aeb5b2e9df5b36ed20847034815c085e3df8e3a"
+  },
+  "dsp-std": {
+    "output": "DOJIG\n",
+    "path": "Source/StatisticsFunctions/arm_std_f32.c",
+    "sha256": "d8e9fb72faeddaf86f00e7cc51cc559b0dfebc9340a036434407b78e65edc11d"
+  },
+  "dsp-sub": {
+    "output": "LPGAALOEAALOEAALOOAALOIAALNIAADOMAADOAAALOAAALOMAADNIAADOIAADOOAADOEAADOEAADPGAA\n",
+    "path": "Source/BasicMathFunctions/arm_sub_f32.c",
+    "sha256": "90bd49b88d36dabb029bd58afd0c5ad0c1bed8b6501de171a0f67c8543895906"
+  },
+  "dsp-var": {
+    "output": "DNLFF\n",
+    "path": "Source/StatisticsFunctions/arm_var_f32.c",
+    "sha256": "cb1a23ee9073f472b056afe1806f49d4151ec973a486c9d3419af174c157479b"
+  },
+  "dsp-vexp": {
+    "output": "DPDLFDPIAADPMGEDPHAIDPFEEDPKEGDPNDBDPGBPDPEHGDPJBBDPKOPDPIIEDPLKEDPOPCDPJKGDPOAK\n",
+    "path": "Source/FastMathFunctions/arm_vexp_f32.c",
+    "sha256": "8d0e95c532bc0a539b931ad0d41b8356f6ea564750e7598701a5ad22718aa0fc"
+  },
+  "dsp-vlog": {
+    "output": "MAJNDMAEHMMABGEMAFDGMAHECMACHBMABBIMAGBLMAIHAMADFFMACAPMADNOMABLGMAAIPMACNNMAANC\n",
+    "path": "Source/FastMathFunctions/arm_vlog_f32.c",
+    "sha256": "7628c26cf8e77658037ef421a1acce2253d1e6df6244f2cc85bedd2d0dfe98d4"
+  },
+  "dsp-weighted_average": {
+    "output": "DOEAA\n",
+    "path": "Source/SupportFunctions/arm_weighted_average_f32.c",
+    "sha256": "5c9910e80514c6f57c14f75a2c1e35b83e7200e94f8cd9d3735ac3a3d2411ce4"
+  },
+  "dsp-welch": {
+    "output": "AAAAADOHAADOOAADPBMADPEAADPFMADPHAADPHMADPIAADPHMADPHAADPFMADPEAADPBMADOOAADOHAA\n",
+    "path": "Source/WindowFunctions/arm_welch_f32.c",
+    "sha256": "c6e514e139d4b09e61117ab64e6ee1b195ddaccc5ef2944d45f05fafea53b40e"
+  },
+  "ex-all-your-base": {
+    "output": "checked 32\n",
+    "path": "exercises/practice/all-your-base/.meta/example.c",
+    "sha256": "cf779dd34b9970d2a0931b2a321f877912ac46693f95313e399ef537b78d9e5f"
+  },
+  "ex-allergies": {
+    "output": "checked 78\n",
+    "path": "exercises/practice/allergies/.meta/example.c",
+    "sha256": "0c842b61cfea25c67dc8ac8eabf23958597481fd78f48c8fa7685afd93ea5acd"
+  },
+  "ex-atbash-cipher": {
+    "output": "checked 14\n",
+    "path": "exercises/practice/atbash-cipher/.meta/example.c",
+    "sha256": "8e2e88573a8f0fcd2234afb3a724e790874717c28c6cc3b72457a46b477d1745"
+  },
+  "ex-binary": {
+    "output": "checked 15\n",
+    "path": "exercises/practice/binary/.meta/example.c",
+    "sha256": "ab3f09c9f52a095cfe9c3cc7a239f0320183fbceba8dff2edb6c926c9c4a0730"
+  },
+  "ex-binary-search": {
+    "output": "checked 11\n",
+    "path": "exercises/practice/binary-search/.meta/example.c",
+    "sha256": "f3c7b2fc4f0e1ae0efef08c13880bacb8d6b9c792566ce98e7397b4df5f9bbb7"
+  },
+  "ex-binary-search-tree": {
+    "output": "checked 52\n",
+    "path": "exercises/practice/binary-search-tree/.meta/example.c",
+    "sha256": "b21000684c6efa621253e8b356dfe65c6f0735fb1226e446a667063c2fd4da12"
+  },
+  "ex-bob": {
+    "output": "checked 25\n",
+    "path": "exercises/practice/bob/.meta/example.c",
+    "sha256": "e427e50163f084f8bde85abda4531c298d816fb1a5450a77fed5d3d43986ab67"
+  },
+  "ex-crypto-square": {
+    "output": "checked 8\n",
+    "path": "exercises/practice/crypto-square/.meta/example.c",
+    "sha256": "a3d0071cf2715fc3f9ae42fd624c9207a6f28454d3acfeabaab8f0c8ef99acdf"
+  },
+  "ex-diamond": {
+    "output": "checked 67\n",
+    "path": "exercises/practice/diamond/.meta/example.c",
+    "sha256": "8f1ced71ecae40f077ac64b19f189d6f8e2e196234a12b7289172d87e0e46e83"
+  },
+  "ex-dnd-character": {
+    "output": "checked 24\n",
+    "path": "exercises/practice/dnd-character/.meta/example.c",
+    "sha256": "b1c915475d3c5c7ff678783336a62c276c3eb0baa4a19593c19c9098264a8de0"
+  },
+  "ex-etl": {
+    "output": "checked 8\n",
+    "path": "exercises/practice/etl/.meta/example.c",
+    "sha256": "ba757471813c828ce822bbcd4e96367a60b78b26151a9b46380db1db7a1310d8"
+  },
+  "ex-grains": {
+    "output": "checked 11\n",
+    "path": "exercises/practice/grains/.meta/example.c",
+    "sha256": "6e5321bb740c61d6c949dfa187862261a91060a561e01c8f640c91895aba7e00"
+  },
+  "ex-hamming": {
+    "output": "checked 9\n",
+    "path": "exercises/practice/hamming/.meta/example.c",
+    "sha256": "6dc71b439350978e03bb047c59722a2a359b9d725847454a1300ae2e5c834ec3"
+  },
+  "ex-intergalactic-transmission": {
+    "output": "checked 46\n",
+    "path": "exercises/practice/intergalactic-transmission/.meta/example.c",
+    "sha256": "54317535c0395f796da166ea99c6d482e1fcba2dd12d106b5827dcb36e5c1595"
+  },
+  "ex-isogram": {
+    "output": "checked 15\n",
+    "path": "exercises/practice/isogram/.meta/example.c",
+    "sha256": "b6135fcd5474b501c2e5e6e7a1e29040586c0f71ddc6b64ca208d980efa13d72"
+  },
+  "ex-kindergarten-garden": {
+    "output": "checked 17\n",
+    "path": "exercises/practice/kindergarten-garden/.meta/example.c",
+    "sha256": "572d4a4dace0c2b72dec6490299eecb566bae004796654cd3c39a58708fccc3a"
+  },
+  "ex-knapsack": {
+    "output": "checked 7\n",
+    "path": "exercises/practice/knapsack/.meta/example.c",
+    "sha256": "afef32fb9be3b4cfb2241020c435f54e5649684c4e20d1fa95940f38fa82ab29"
+  },
+  "ex-largest-series-product": {
+    "output": "checked 13\n",
+    "path": "exercises/practice/largest-series-product/.meta/example.c",
+    "sha256": "7550b2f718e88cc80a61c60081c2b6ad3cca361e4d3b44174438082fd7e3c4a1"
+  },
+  "ex-leap": {
+    "output": "checked 9\n",
+    "path": "exercises/practice/leap/.meta/example.c",
+    "sha256": "4e3b159b22c683a0aab9599d80f1600a36785250a461b314bfe6ad4ca4784f1e"
+  },
+  "ex-linked-list": {
+    "output": "checked 42\n",
+    "path": "exercises/practice/linked-list/.meta/example.c",
+    "sha256": "e5468f9b8237457572ae2dcabf0c6f9d1ac91ec615bc10e3e9946182f3601ff8"
+  },
+  "ex-list-ops": {
+    "output": "checked 34\n",
+    "path": "exercises/practice/list-ops/.meta/example.c",
+    "sha256": "0647232ceece6cd51e9eedf73b5fe6f681300aadeae0906105734126e2349ed3"
+  },
+  "ex-luhn": {
+    "output": "checked 22\n",
+    "path": "exercises/practice/luhn/.meta/example.c",
+    "sha256": "5402697ae13a81d421b445721f01ba1f93c80d4cde6dd2194ca2bcaf267f4071"
+  },
+  "ex-matching-brackets": {
+    "output": "checked 20\n",
+    "path": "exercises/practice/matching-brackets/.meta/example.c",
+    "sha256": "896309c7f359d10255023fa09ade70e3e47448b6c7d85c4190ed028a51e3fd5f"
+  },
+  "ex-meetup": {
+    "output": "checked 95\n",
+    "path": "exercises/practice/meetup/.meta/example.c",
+    "sha256": "c243a7512f3654f51bd92cf94e81453698950e121638882e2aff149beb2e2c3a"
+  },
+  "ex-minesweeper": {
+    "output": "checked 37\n",
+    "path": "exercises/practice/minesweeper/.meta/example.c",
+    "sha256": "d8675b97dfd3390b3c19f988f07ef8b2b0a315bd006b4a69d671bf66bbd0d80a"
+  },
+  "ex-nucleotide-count": {
+    "output": "checked 5\n",
+    "path": "exercises/practice/nucleotide-count/.meta/example.c",
+    "sha256": "88b36910900ca15ff498c070e48a5d80674694604eea2a97444964be56f7cb20"
+  },
+  "ex-pangram": {
+    "output": "checked 11\n",
+    "path": "exercises/practice/pangram/.meta/example.c",
+    "sha256": "42a5e94d4d30b35ce9b53b05a4decde701b6f7893372efeb8c9b32611e038c7b"
+  },
+  "ex-pascals-triangle": {
+    "output": "checked 8\n",
+    "path": "exercises/practice/pascals-triangle/.meta/example.c",
+    "sha256": "472a67da01ef2155880ab328699d4e0760e1e75887c030f5d194febf8d9ec146"
+  },
+  "ex-phone-number": {
+    "output": "checked 18\n",
+    "path": "exercises/practice/phone-number/.meta/example.c",
+    "sha256": "cc06c122e30d4dcfe0e1d1f9c9c424b764521863c6bfb937380fa2bed3963624"
+  },
+  "ex-prime-factors": {
+    "output": "checked 23\n",
+    "path": "exercises/practice/prime-factors/.meta/example.c",
+    "sha256": "92e9f1357f6c0e0b2ef0b20f9e257824d588ccee1ff0b11c1d9b2402bcc960df"
+  },
+  "ex-protein-translation": {
+    "output": "checked 81\n",
+    "path": "exercises/practice/protein-translation/.meta/example.c",
+    "sha256": "83ce9314f516079549aa1f870f7c4a8bdf58e747ea3dfff836056bab9a616775"
+  },
+  "ex-queen-attack": {
+    "output": "checked 13\n",
+    "path": "exercises/practice/queen-attack/.meta/example.c",
+    "sha256": "407e8add8d867c7a79320f8293ae64b87b7bf9aebb3bb2d8b19b244e38fa7b6f"
+  },
+  "ex-rail-fence-cipher": {
+    "output": "checked 6\n",
+    "path": "exercises/practice/rail-fence-cipher/.meta/example.c",
+    "sha256": "b84e66e30399109ed7e9b41d3c3d6eb820780d2bc494e411430f1a0417eae8c2"
+  },
+  "ex-raindrops": {
+    "output": "checked 18\n",
+    "path": "exercises/practice/raindrops/.meta/example.c",
+    "sha256": "a4dbce68643e00a35fa2961e59c9094e8a11692a9c5061e6a70aa9ca5dc3ccd9"
+  },
+  "ex-react": {
+    "output": "checked 28\n",
+    "path": "exercises/practice/react/.meta/example.c",
+    "sha256": "ec90577cd8e9d06971e5264c153dc262b866293989683bf0d68a447624ea1353"
+  },
+  "ex-reverse-string": {
+    "output": "checked 6\n",
+    "path": "exercises/practice/reverse-string/.meta/example.c",
+    "sha256": "7773f326ebaf8c33b72a4fdbe9d0d330bb4e3cf6592f164b3f5f0aab559ceceb"
+  },
+  "ex-rna-transcription": {
+    "output": "checked 6\n",
+    "path": "exercises/practice/rna-transcription/.meta/example.c",
+    "sha256": "f7893c6c1adf1dc6cf7ba964d98dbc4b3218d38a24b35dc1c456c6725f00349e"
+  },
+  "ex-robot-simulator": {
+    "output": "checked 54\n",
+    "path": "exercises/practice/robot-simulator/.meta/example.c",
+    "sha256": "33933b167e8494fa7d5a76c7975e5bde2897b2054b9a010d917ccd7b51d30b8f"
+  },
+  "ex-roman-numerals": {
+    "output": "checked 27\n",
+    "path": "exercises/practice/roman-numerals/.meta/example.c",
+    "sha256": "69b20934f82276a6fa57c18a8bec5455e4da84f7eb08f1eb202ea89b183570fd"
+  },
+  "ex-rotational-cipher": {
+    "output": "checked 10\n",
+    "path": "exercises/practice/rotational-cipher/.meta/example.c",
+    "sha256": "340d2a7da34af41e1859a2e13a7ad129e984342ecb802df843c7130fe1fe6346"
+  },
+  "ex-run-length-encoding": {
+    "output": "checked 13\n",
+    "path": "exercises/practice/run-length-encoding/.meta/example.c",
+    "sha256": "55c93ce8b5187800d64d928959f6cc5cc8c389b28032956c9fa38c76b3402b05"
+  },
+  "ex-say": {
+    "output": "checked 36\n",
+    "path": "exercises/practice/say/.meta/example.c",
+    "sha256": "0b71c452f89abc379a463d15bc28016b96c34fe71154dadd6564c471239350c8"
+  },
+  "ex-series": {
+    "output": "checked 29\n",
+    "path": "exercises/practice/series/.meta/example.c",
+    "sha256": "e7e1298cf011fac882c61bf11a07a215ea89ea7c1dcd8b40bda956a5f7ff4393"
+  },
+  "ex-sieve": {
+    "output": "checked 9\n",
+    "path": "exercises/practice/sieve/.meta/example.c",
+    "sha256": "2f0d724bb29d5e33af2c72517ed6460847e2ea07a653abd0d38fbd2ebf3af216"
+  },
+  "ex-space-age": {
+    "output": "checked 9\n",
+    "path": "exercises/practice/space-age/.meta/example.c",
+    "sha256": "6c1e327efa7c377bb49fb83e65103657ab04d0193fed4e2a079719b12c05333a"
+  },
+  "ex-spiral-matrix": {
+    "output": "checked 22\n",
+    "path": "exercises/practice/spiral-matrix/.meta/example.c",
+    "sha256": "59195cfc0002e585fa1f7019c93f4000e9bb08a099ed091759f2785583d045b5"
+  },
+  "ex-square-root": {
+    "output": "checked 6\n",
+    "path": "exercises/practice/square-root/.meta/example.c",
+    "sha256": "d35384f7009827476fd6b3f4afea10503febce11fcc0dbb9a83c471cfe139589"
+  },
+  "ex-sublist": {
+    "output": "checked 18\n",
+    "path": "exercises/practice/sublist/.meta/example.c",
+    "sha256": "f72af54a45dc61640c9339ec0a2abd6e848d5eb3914d2727e2b3aced416b038a"
+  },
+  "ex-variable-length-quantity": {
+    "output": "checked 50\n",
+    "path": "exercises/practice/variable-length-quantity/.meta/example.c",
+    "sha256": "e33ef2224f8c84d9cd20edcffe554f8159d27ef365435e80335f3663e2f66cbd"
+  },
+  "ex-wordy": {
+    "output": "checked 38\n",
+    "path": "exercises/practice/wordy/.meta/example.c",
+    "sha256": "d5b2ccf72abd00af64c149d1873c1539a78f7bba164f4b444b9bcb692c661b7c"
+  },
+  "ex-yacht": {
+    "output": "checked 29\n",
+    "path": "exercises/practice/yacht/.meta/example.c",
+    "sha256": "0bb22509ba2d10bec98be319b057add96d5b027ac75d2003ca8d43b14b6fb945"
+  },
+  "ex-zebra-puzzle": {
+    "output": "checked 2\n",
+    "path": "exercises/practice/zebra-puzzle/.meta/example.c",
+    "sha256": "3e5dfbfd7dd3d62a3cfdf31b800763429e9b2f80942983788bd7cc2c15e33448"
+  },
+  "lib-atof": {
+    "output": "-1385\n",
+    "path": "src/stdlib/atof.c",
+    "sha256": "ad208579400409dd329571bf92621c9ce47044df0e8bd2fc790f2fe891a8f8af"
+  },
+  "lib-atoi": {
+    "output": "-19762\n",
+    "path": "src/stdlib/atoi.c",
+    "sha256": "968c4a0d483ec7f3ee4312db05387edaba13901b72bf62339a09e2b50ac10d52"
+  },
+  "lib-atol": {
+    "output": "-17292301\n",
+    "path": "src/stdlib/atol.c",
+    "sha256": "c8b281d923fae8154892d008b9bfa4e746d6c5943e87f1ba25d1eea2310a2f48"
+  },
+  "lib-bsearch": {
+    "output": "21\n",
+    "path": "src/stdlib/bsearch.c",
+    "sha256": "7a0f8a1693018b8f1c24c9351a1a87b73629de4940165a3a12c0aff420205211"
+  },
+  "lib-heapsort": {
+    "output": "1 2 3 3 4 5 6 7 7 8 8 9 10 11 15 16 \n",
+    "path": "src/stdlib/heapsort.c",
+    "sha256": "30360a11f0783c9c6970cf1209c5840e2797af1cf46e605f70ed9422a547bb9a"
+  },
+  "lib-memchr": {
+    "output": "lazy dog\n\n",
+    "path": "src/string/memchr.c",
+    "sha256": "1abb0f78c13b46a9f379b51af4cabb31ea572bf584ebb4258f8fcf495a6f768c"
+  },
+  "lib-memcmp": {
+    "output": "0\n",
+    "path": "src/string/memcmp.c",
+    "sha256": "1933be04ece6f62ae8199f4ce1c80af5b1fc25d58fe3c215914dfed54c3d9ae2"
+  },
+  "lib-memmem": {
+    "output": "brown fox jumps over the lazy dog\n\n",
+    "path": "src/string/memmem.c",
+    "sha256": "99572bcb732758c1fe92e6183e771b23605cb9e40d8b3657b2c37899f351c163"
+  },
+  "lib-memrchr": {
+    "output": "r the lazy dog\n\n",
+    "path": "src/string/memrchr.c",
+    "sha256": "31c6f7083f8bb1dd13885dacdad9dc3a27006c0d1bf7143242760e6a7abd6db7"
+  },
+  "lib-memset": {
+    "output": "the quic***************** over the lazy dog\n\n",
+    "path": "src/string/memset.c",
+    "sha256": "19dc0fab9a6152005ce18b254ccd8098bca4ae468c1785bbf864405cf0bc7609"
+  },
+  "lib-strcat": {
+    "output": "the quick brown fox jumps onto the logthe quick brown fox jumps over the lazy dog\n\n",
+    "path": "src/string/strcat.c",
+    "sha256": "cbdafd76d66e88cc4abb970b9d42d63c44e085f41e5276ae1d6e2fa18e4769a7"
+  },
+  "lib-strchr": {
+    "output": "x jumps over the lazy dog\n\n",
+    "path": "src/string/strchr.c",
+    "sha256": "0af350f9f05c6e8d379a7e0c082bf0217742c100a4270d74bb460713b74bc25f"
+  },
+  "lib-strchrnul": {
+    "output": "ver the lazy dog\n\n",
+    "path": "src/string/strchrnul.c",
+    "sha256": "2bcfb8e4a88044f9645c8de635b1af2562c7e968b8fae7cb6db546ad98e136c0"
+  },
+  "lib-strcmp": {
+    "output": "1\n",
+    "path": "src/string/strcmp.c",
+    "sha256": "b52b80396dc008b02bf12db905fa2e95c1a689420141145ccb9cdb5f8970ce67"
+  },
+  "lib-strcpy": {
+    "output": "the quick brown fox jumps over the lazy dog\n\n",
+    "path": "src/string/strcpy.c",
+    "sha256": "c027a8b5dbb736b4648e4c41e40d25c7542991da4dd0d95760cc3d70cc09ded9"
+  },
+  "lib-strcspn": {
+    "output": "37\n",
+    "path": "src/string/strcspn.c",
+    "sha256": "744b8a1e04d3758468e4b5dd67e8c10002bc586ce2627eb7d8ed7f79a520fed2"
+  },
+  "lib-strdup": {
+    "output": "the quick brown fox jumps over the lazy dog\n\n",
+    "path": "src/string/strdup.c",
+    "sha256": "6404dae040d6a9cc77ec7874d3157beaa11cb0b38a9169f58bfec612b48af8ff"
+  },
+  "lib-strncat": {
+    "output": "the quick brown fox jumps onto the logthe quick brown\n\n",
+    "path": "src/string/strncat.c",
+    "sha256": "922f10cee52703ee703ac67bfb57614656126746f62cb54811e86f3892785829"
+  },
+  "lib-strncmp": {
+    "output": "0\n",
+    "path": "src/string/strncmp.c",
+    "sha256": "af8da125097b54713edfb939d3866e19995032a7608b723f7f7ffb343d703096"
+  },
+  "lib-strncpy": {
+    "output": "the quick brown fox jumps onto the log\n\n",
+    "path": "src/string/strncpy.c",
+    "sha256": "2faa01e286166c0c2ac606f274decdc6e957ee381e46f73693ac49b4efef05b0"
+  },
+  "lib-strndup": {
+    "output": "the quick brown fox jumps ove\n\n",
+    "path": "src/string/strndup.c",
+    "sha256": "741f711e212eb794a6a76f2c8c779766205b3118be59e9cc22ecbb482dfa91da"
+  },
+  "lib-strnlen": {
+    "output": "43\n",
+    "path": "src/string/strnlen.c",
+    "sha256": "043ba89fdef4264b37f1ddeb862a62a56e609f21979b2692be92119f8232368e"
+  },
+  "lib-strnstr": {
+    "output": "jumps over the lazy dog\n\n",
+    "path": "src/string/strnstr.c",
+    "sha256": "059a764cce430a8d525be510b719af5985c0c2ebe95313c30d05ed4ed8d65bf2"
+  },
+  "lib-strrchr": {
+    "output": "og\n\n",
+    "path": "src/string/strrchr.c",
+    "sha256": "f827773d65d093595dc431d261065a670956dfcc688459389d360953dd0e0ef8"
+  },
+  "lib-strspn": {
+    "output": "27\n",
+    "path": "src/string/strspn.c",
+    "sha256": "3229180d10467b7feebec40e31c7ec69e101896c8dc268b0efe91978742e54cc"
+  },
+  "lib-strstr": {
+    "output": "over the lazy dog\n\n",
+    "path": "src/string/strstr.c",
+    "sha256": "5e01c0a5b13f6a15a2087427889cb48f2512e9e3c5aedc1654a43c978d9d7308"
+  },
+  "lib-strtok": {
+    "output": "the\nquick\nbrown\nfox\njumps\nover\nthe\nlazy\ndog\n\n",
+    "path": "src/string/strtok.c",
+    "sha256": "a48ec90ce0183c4644185bb963aae7378cce0ab9d504154466235b72816e4aaf"
+  },
+  "lib-strtol": {
+    "output": "-82254524\n",
+    "path": "src/stdlib/strtol.c",
+    "sha256": "88d8fd9a49e5b07ed431e9e632d9046362642e159930242ebe847df88a352795"
+  },
+  "lib-strtoul": {
+    "output": "11223888\n",
+    "path": "src/stdlib/strtoul.c",
+    "sha256": "cf0bcbb6718c6cf8345e8f206c55fa86ad3b58176e11a04af21683d37e631701"
+  },
+  "ray-Clamp": {
+    "output": "DOMAA\n",
+    "path": "src/raymath.h",
+    "sha256": "cc9880d6ae2856592449f25bc8a57d8e9c643739973aaffd4cefce922bcf3c5e"
+  },
+  "ray-FloatEquals": {
+    "output": "AAAAA\n",
+    "path": "src/raymath.h",
+    "sha256": "a0d5dd7d2c4cd93dc8bca38a0e8562436e4c5babe0a6625e3d7cd72401b41148"
+  },
+  "ray-Lerp": {
+    "output": "DPGMA\n",
+    "path": "src/raymath.h",
+    "sha256": "c62fcbce690af46a6d403738ed57bc8ee3229574bbfa2180a62c7058bd4b067a"
+  },
+  "ray-MatrixAdd": {
+    "output": "EAEAADPIAAAAAAAAAAAAAAAAAEAEAADPIAAAAAAAAAAAAAAAAAEAKAAAAAAAEAIAAEAEAAEAMAAEAAAA\n",
+    "path": "src/raymath.h",
+    "sha256": "e0f8a6f9e4c42d08428ab935586bbece9556f6c158fcb747d6a41a88bc957ed3"
+  },
+  "ray-MatrixCompose": {
+    "output": "EAAAAAAAAAAAAAAAAAAAAAAAADPIAAAAAAAAAAAAIAAAAIAAAALPIAAAAAAADPAAALOIAADPIAADPIAA\n",
+    "path": "src/raymath.h",
+    "sha256": "142d8a51bcf11cbc06683c03ab9633e4618503146912e15aa6ae853ec2186760"
+  },
+  "ray-MatrixDeterminant": {
+    "output": "EAMAA\n",
+    "path": "src/raymath.h",
+    "sha256": "35ec8ab6fb9a71f2fa3a10b462e2ecce12083d8406444fe27520536c558d8839"
+  },
+  "ray-MatrixFrustum": {
+    "output": "DPBCFAAAAAAAAAAAAAAAAAAAADOLKDAAAAAAAAAADPONLDPPEGLPIEBLPIAAAAAAAAAAAALPACBAAAAA\n",
+    "path": "src/raymath.h",
+    "sha256": "d4c60fbc64832d95e8d703df66cef218364a9598ef6f350b60008bb9c96a2457"
+  },
+  "ray-MatrixInvert": {
+    "output": "DPIAAAAAAAAAAAAAAAAAAAAAADPAAAAAAAAAAAAAAAAAAAAAAADOKKLAAAAALPIAALPIAALPKKLDPIAA\n",
+    "path": "src/raymath.h",
+    "sha256": "fb10fa288021d9a2386e6b6bebfbdf3339d68d42d6302f940857fbab514f3523"
+  },
+  "ray-MatrixLookAt": {
+    "output": "LOCANDPHIILODKDAAAAALPAGALOHDKLPFBHAAAAALPFGGLNAIHDPALKAAAAADPEJALPACPLPCIMDPIAA\n",
+    "path": "src/raymath.h",
+    "sha256": "4a689331abe470ed265fe5b9d62e13f7c2962b06f34a1df16831688aadcf0d8d"
+  },
+  "ray-MatrixMultiply": {
+    "output": "EAAAADPIAAAAAAAAAAAAAAAAAEAAAAEAAAAAAAAAAAAAAAAAAAEAMAAAAAAAEAKAAEAIAAEBEAADPIAA\n",
+    "path": "src/raymath.h",
+    "sha256": "f90d0b234b80d9245b60111107d24dadc1277494f71a646427f69edb688ea0f6"
+  },
+  "ray-MatrixMultiplyValue": {
+    "output": "DPKAAAAAAAAAAAAAAAAAAAAAAEACAAAAAAAAAAAAAAAAAAAAAAEAHAAAAAAADPKAAEACAAEAKAADPKAA\n",
+    "path": "src/raymath.h",
+    "sha256": "37beba25aca0c33f8ec99ac4040bd71ad149d190e5652cce0c74f7105bd943ad"
+  },
+  "ray-MatrixOrtho": {
+    "output": "EABCFAAAAAAAAAAAAAAAAAAAADPLKDAAAAAAAAAAAAAAAAAAAALOACBAAAAALPONLLPPEGLPIEBDPIAA\n",
+    "path": "src/raymath.h",
+    "sha256": "addf57c7080cbd63966dd798bb49c14bf396fd8a3b7edf4adecea961c4b89f81"
+  },
+  "ray-MatrixPerspective": {
+    "output": "EAIGPAAAAAAAAAAAAAAAAAAAAEAKILAAAAAAAAAAAAAAAAAAAALPPEGLPIAAAAAAAAAAAALPOIMAAAAA\n",
+    "path": "src/raymath.h",
+    "sha256": "74508d3a8dcea01e8ca2c6b82c7c5e32f0099a9a5421bc5d5064b05c470083ce"
+  },
+  "ray-MatrixRotate": {
+    "output": "DOOEDDPEDGDOOPJAAAAALPGEMDOLCCDOJBFAAAAADNFMCLPALHDPFGEAAAAAAAAAAAAAAAAAAAADPIAA\n",
+    "path": "src/raymath.h",
+    "sha256": "e118c5d1075080088a5ffb5566e8c2f2807d43e4dfc9ea93b7359754ee6e94b1"
+  },
+  "ray-MatrixRotateXYZ": {
+    "output": "DPAGADPCMKDPAFFAAAAALPFAMDPBCPDNJMFAAAAALOHNFLOONNDPFJLAAAAAAAAAAAAAAAAAAAADPIAA\n",
+    "path": "src/raymath.h",
+    "sha256": "28768f503e6457b7efc137ceb3e9dee6e3c6481af02b26cfc5346125e44f6b52"
+  },
+  "ray-MatrixRotateZYX": {
+    "output": "DPAGADPFAMDOHNFAAAAALPENHDOLPLDOONNAAAAADOJCILOOCDDPFJLAAAAAAAAAAAAAAAAAAAADPIAA\n",
+    "path": "src/raymath.h",
+    "sha256": "4404c524eb406daf66df2c71b9b3e94c2bc254a7a80223169666a9bce6e072fa"
+  },
+  "ray-MatrixScale": {
+    "output": "DOMAAAAAAAAAAAAAAAAAAAAAADPKAAAAAAAAAAAAAAAAAAAAAADPCAAAAAAAAAAAAAAAAAAAAAADPIAA\n",
+    "path": "src/raymath.h",
+    "sha256": "ae5414430703d0571e533fe11ebc73776e9b3a6f8340433bae1a41cb49a4b161"
+  },
+  "ray-MatrixSubtract": {
+    "output": "LPIAALPIAAAAAAAAAAAAAAAAADPIAALPIAAAAAAAAAAAAAAAAADPIAAAAAAAMAAAADPIAAEAAAAAAAAA\n",
+    "path": "src/raymath.h",
+    "sha256": "c8e764353b5b7dcb6df8c275ff85bca259f03e4603c54c5c93e986a69eee0dcf"
+  },
+  "ray-MatrixTrace": {
+    "output": "EAOAA\n",
+    "path": "src/raymath.h",
+    "sha256": "d9747776b243be635b510d6d80784e11fab05ff0fd149dd7939b350a2b442d44"
+  },
+  "ray-MatrixTranslate": {
+    "output": "DPIAAAAAAAAAAAAAAAAAAAAAADPIAAAAAAAAAAAAAAAAAAAAAADPIAAAAAAADOMAADPKAADPCAADPIAA\n",
+    "path": "src/raymath.h",
+    "sha256": "b0174375f4c12cbc0329001cec02dde3d67aa303413acc2939f6b56b922f6054"
+  },
+  "ray-MatrixTranspose": {
+    "output": "DPIAAAAAAAAAAAADPIAAAAAAAEAAAAAAAAAEAAAAAAAAAAAAAAEAEAAEAIAAAAAAAAAAAAAAAAADPIAA\n",
+    "path": "src/raymath.h",
+    "sha256": "e16e18f49fe37b8205b2f8fc053f4ac3e768c2a190097069b933bb79b9dc286f"
+  },
+  "ray-Normalize": {
+    "output": "DPLDD\n",
+    "path": "src/raymath.h",
+    "sha256": "8e57d45640b9a8ab424c08f76a6a7b429fd7150ec69f25d2cf9496c6de19e1ec"
+  },
+  "ray-QuaternionCubicHermiteSpline": {
+    "output": "DONJKDONJKDONJKDPCNE\n",
+    "path": "src/raymath.h",
+    "sha256": "71866031dbdbbbfc22c770bb611edcec38b72f77d972ce690fd88b0b8605d1d0"
+  },
+  "ray-QuaternionFromAxisAngle": {
+    "output": "DOICMLOACMDPACMDPEPK\n",
+    "path": "src/raymath.h",
+    "sha256": "5dc78e865c430536defb777727c487c2934a54d28ea496e3900e8e9c9607b51b"
+  },
+  "ray-QuaternionFromEuler": {
+    "output": "LNAGLDPBHPDOBAJDPEKL\n",
+    "path": "src/raymath.h",
+    "sha256": "584ecd6fc37c52ae64cf102284c2390458cab25f547a66e62d2836194edccb48"
+  },
+  "ray-QuaternionFromMatrix": {
+    "output": "AAAAAAAAAAAAAAADPKJF\n",
+    "path": "src/raymath.h",
+    "sha256": "b043364f570a214c91801b4e0fc9fa66c1189d55e9c74b50bcd8d9e366459b81"
+  },
+  "ray-QuaternionFromVector3ToVector3": {
+    "output": "LPAPLDOLPKDOLPKDPCCO\n",
+    "path": "src/raymath.h",
+    "sha256": "361baff63a38599434b7ee866fa521f1f60e45353a4b9b181404c040195214d8"
+  },
+  "ray-QuaternionLerp": {
+    "output": "DOEAADOEAADOEAADPFAA\n",
+    "path": "src/raymath.h",
+    "sha256": "0b050b8d3502b2c5ce893c5eaf496e86d8cd02b8edc2fefd37b84c1485e09585"
+  },
+  "ray-QuaternionMultiply": {
+    "output": "DPAAADPAAADPAAADPAAA\n",
+    "path": "src/raymath.h",
+    "sha256": "5f1845a1c7482c594dcc5d889b7754531a9a796c4a8e36c0b72d772bd5f74751"
+  },
+  "ray-QuaternionNlerp": {
+    "output": "DOFLHDOFLHDOFLHDPGNL\n",
+    "path": "src/raymath.h",
+    "sha256": "f9f6480f52aea50d61945fea49915db731e63810dcd048da702b35979be00c7f"
+  },
+  "ray-QuaternionNormalize": {
+    "output": "DPAAADPAAADPAAADPAAA\n",
+    "path": "src/raymath.h",
+    "sha256": "00687fb1318ddc46277c42ee90f9201bd3714a6584d0200cd5ffc232e64b2d06"
+  },
+  "ray-QuaternionSlerp": {
+    "output": "DOGCEDOGCEDOGCEDPGMI\n",
+    "path": "src/raymath.h",
+    "sha256": "7cff965fd403ab3812fcf1ca0ab195f69a42c5e3262c6fa550149bc398f857c2"
+  },
+  "ray-QuaternionToEuler": {
+    "output": "DPMJBAAAAADPMJB\n",
+    "path": "src/raymath.h",
+    "sha256": "b5018d78ee248d691ad219b1572d3caed9bc4523df69696b55e2bc45c75ab1f5"
+  },
+  "ray-QuaternionToMatrix": {
+    "output": "AAAAADPIAAAAAAAAAAAAAAAAAAAAAADPIAAAAAAADPIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADPIAA\n",
+    "path": "src/raymath.h",
+    "sha256": "bb3fdce2baf5ee6e51a53743da1c540b74837fc689f709f3f969f47b8b280aaa"
+  },
+  "ray-Remap": {
+    "output": "LOOGG\n",
+    "path": "src/raymath.h",
+    "sha256": "b379f6d3f65d87430fbdb6dfeb5c6c0dd59486e03a216bbd131593363b80553d"
+  },
+  "ray-Vector2Angle": {
+    "output": "DPMJB\n",
+    "path": "src/raymath.h",
+    "sha256": "e8dc3bc0f2968f5a9547bb3d2ee39179b6f50d526e23254491434f8c5abb8c12"
+  },
+  "ray-Vector2CrossProduct": {
+    "output": "DPKAA\n",
+    "path": "src/raymath.h",
+    "sha256": "297174bf108e4aed0dd3cd1f6688501ce6e6e83e38fa09bc1ed7c4723e959712"
+  },
+  "ray-Vector2LineAngle": {
+    "output": "LPKNB\n",
+    "path": "src/raymath.h",
+    "sha256": "e6c1cc0d57752dfc82849a3d14bc61334288abb35629393b458a38883100cbff"
+  },
+  "ray-Vector2Rotate": {
+    "output": "DOMKDDOMKJ\n",
+    "path": "src/raymath.h",
+    "sha256": "aa3bcd9a0b4cc2934f62f81b3760bc7d1d3627fb48ff7795f293f81217be1b63"
+  },
+  "ray-Vector3Angle": {
+    "output": "DPOBJ\n",
+    "path": "src/raymath.h",
+    "sha256": "b7bd29c17dbbdd4784b7c5a83e9e7918d857d30986ddc03eacd19a5bb9885f25"
+  },
+  "ray-Vector3Barycenter": {
+    "output": "DPAAADOMAADOAAA\n",
+    "path": "src/raymath.h",
+    "sha256": "f6c38aa1b2667247d754b79d09966f7acd4ebc1686700441124324a6512ee085"
+  },
+  "ray-Vector3Clamp": {
+    "output": "DPIAADPIAALPIAA\n",
+    "path": "src/raymath.h",
+    "sha256": "751a9f52569aa5b21b49c7f8a4383bfe65d715f789c1be5d642c3c29e92e6c3d"
+  },
+  "ray-Vector3ClampValue": {
+    "output": "DPAAALOIAADPIAA\n",
+    "path": "src/raymath.h",
+    "sha256": "6d6bd8f4817502e23b319d18f63e6452d8148e6a4cace4e2cb1c88650808abc6"
+  },
+  "ray-Vector3CrossProduct": {
+    "output": "LPPAADPKAADPKAA\n",
+    "path": "src/raymath.h",
+    "sha256": "898d15f0a7f531a1540f03dfde1edcfab01a13ab24e93cb98db13965cda5e46a"
+  },
+  "ray-Vector3CubicHermite": {
+    "output": "DPDMADOAIADPBCA\n",
+    "path": "src/raymath.h",
+    "sha256": "12abea0776713b70a0a5e399ab301a11ab737d2940def19facd62bc9646d6734"
+  },
+  "ray-Vector3Distance": {
+    "output": "EADAA\n",
+    "path": "src/raymath.h",
+    "sha256": "9bb7de006261fb6d23348feadc87a94333b3efbd2e8930f0f20aaaa54f9e01ff"
+  },
+  "ray-Vector3DotProduct": {
+    "output": "LPAAA\n",
+    "path": "src/raymath.h",
+    "sha256": "25bba5817934c70769d85f9b943c0db8e8a5d87c4a9f855c09d469f306311bf7"
+  },
+  "ray-Vector3Length": {
+    "output": "DPJCK\n",
+    "path": "src/raymath.h",
+    "sha256": "8083b48aa04a64e937ec30d9ea2f92e3c1205dbb53aedbc652d25d9dd8d5fa7a"
+  },
+  "ray-Vector3Lerp": {
+    "output": "DPFAADPJEADNIAA\n",
+    "path": "src/raymath.h",
+    "sha256": "93247493aa6831270dffd6c478027fdc2bce033d134498f32cb249794ccc80a9"
+  },
+  "ray-Vector3Max": {
+    "output": "DPIAAEAAAADPIAA\n",
+    "path": "src/raymath.h",
+    "sha256": "3f05635cac7c472cb296731af8fe8f19026c1356f21cef9fcb354b32fec57f80"
+  },
+  "ray-Vector3Min": {
+    "output": "DPAAALOIAALPAAA\n",
+    "path": "src/raymath.h",
+    "sha256": "cb13e4306cfd0f16cc4e602f85b6981ada087296493a795fa959402d108792e9"
+  },
+  "ray-Vector3MoveTowards": {
+    "output": "DPBNBDOIFNDPCIM\n",
+    "path": "src/raymath.h",
+    "sha256": "4970cb4ce4b4ba814c906628de560eda0a759a1d658429c40918be24abb7a291"
+  },
+  "ray-Vector3Normalize": {
+    "output": "DONPHLOFPHDPFPH\n",
+    "path": "src/raymath.h",
+    "sha256": "02d729a2233e653e1314d228182bb4abdb1f358d23100149705e4d19ae15858e"
+  },
+  "ray-Vector3Perpendicular": {
+    "output": "LPIAAAAAAADPAAA\n",
+    "path": "src/raymath.h",
+    "sha256": "f042337dbf1d7831a565a54068ebd9b246f7cfe670d9f9b7089c7bffac861995"
+  },
+  "ray-Vector3Project": {
+    "output": "LNMDBLOEDBDNEDB\n",
+    "path": "src/raymath.h",
+    "sha256": "88d6faf3312865c916f997b0b858ecaa0aabce8d4606236cd2f931fe9baf3333"
+  },
+  "ray-Vector3Reflect": {
+    "output": "DPMAADPOAADPAAA\n",
+    "path": "src/raymath.h",
+    "sha256": "6f48b87fe55ae8a5677c201800510afb5f1d19b3741c28757fca5d094b4f8756"
+  },
+  "ray-Vector3Refract": {
+    "output": "LOFNBLPJLEDPGDK\n",
+    "path": "src/raymath.h",
+    "sha256": "478e985fa4189e579a20d69db5ad68a0e06c39e9d1a31920fa0fe8f323d64baa"
+  },
+  "ray-Vector3Reject": {
+    "output": "DPBIGLNHDNDPHDN\n",
+    "path": "src/raymath.h",
+    "sha256": "39d08bee7fd36764e876aa495f8739967ec61faed5b76d3b255e5967f0313748"
+  },
+  "ray-Vector3RotateByAxisAngle": {
+    "output": "DPFNMLPAONDPAAD\n",
+    "path": "src/raymath.h",
+    "sha256": "833e333b865bf2588588eca26de8fdcf7c35187adda6af603f0145bd44006fed"
+  },
+  "ray-Vector3RotateByQuaternion": {
+    "output": "DPAAALOIAADPIAA\n",
+    "path": "src/raymath.h",
+    "sha256": "2e509024fcfa82c7b510b7f8f8b4983caceb4e87137567403f04b189cca48135"
+  },
+  "ray-Vector3Transform": {
+    "output": "EAIAADPKAAEAHAA\n",
+    "path": "src/raymath.h",
+    "sha256": "093576bafebcb7322e7c3815305c62ba962c5c2ed16058eaa04b05c2d9117ccc"
+  },
+  "ray-Vector3Unproject": {
+    "output": "MAAIADPJAALPOIA\n",
+    "path": "src/raymath.h",
+    "sha256": "977e5b10d9058f271782bd420a2844e91e661f7f742ebada10c74add2f7f7328"
+  },
+  "ray-Wrap": {
+    "output": "DOMAA\n",
+    "path": "src/raymath.h",
+    "sha256": "8caeed0d6b080dbcee066c51195daa437198298bd702ec713f48686f95fc3d2d"
+  }
+}

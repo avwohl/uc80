@@ -107,7 +107,7 @@ def run_case(case, code, comp, mode, name, want, work):
     if image_end(build.image, build.bss, build.com.stat().st_size) > LIMIT:
         row["status"] = "TOO-BIG"
         return row
-    out, total = run_ticks(build.com, timeout=6)
+    out, total = run_ticks(build.com, timeout=getattr(comp, "run_timeout", 6))
     (work / "output").write_text(out)
     if not total:
         row["status"] = "TIMEOUT"

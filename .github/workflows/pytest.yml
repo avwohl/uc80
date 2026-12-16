@@ -26,7 +26,7 @@ jobs:
       run: pytest tests/ -v --tb=short
 
   programs:
-    name: Early Unix and Z80 Bench
+    name: CP/M programs and Z80 Bench
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -45,6 +45,9 @@ jobs:
         echo "Z88DK=$suite/.cache" >> "$GITHUB_ENV"
     - name: Run every historical Unix program in both presets
       run: python bench/early.py --check -j 4
+    - name: Verify the complete historical and modern suite in both presets
+      if: success() || failure()
+      run: python bench/corpus.py --check -j 4
     - name: Check the upstream ModbusMaster checksum with both presets
       if: success() || failure()
       run: python bench/check_modbus.py

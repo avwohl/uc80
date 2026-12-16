@@ -7,6 +7,7 @@ checks before finishing.
 ```sh
 python3 -m pytest tests/
 python3 bench/early.py --check
+python3 bench/corpus.py --check
 python3 bench/check_modbus.py
 python3 bench/check_loop_ir.py
 python3 bench/check_loop_eval.py
@@ -15,7 +16,9 @@ python3 bench/check_z80_bench.py --source snapshot
 
 The early Unix check runs all 139 historical inputs with both uc80
 presets, including programs excluded from comparisons because a peer
-failed. Keep new programs in the full run as the collection grows.
+failed. The corpus check also runs 362 modern inputs for 501 total
+and 500 measured pairs per preset. Keep new programs in the full run
+as the collection grows. See [the full inventory](docs/corpus.md).
 See [the setup and source recipes](docs/early_unix.md) for the tools and
 verified downloads. Report any skipped checks, mismatches or regressions.
 Keep the original sources, generated ports and build artifacts in the
@@ -35,6 +38,8 @@ measure image bytes.
   regardless of their measured performance.
 
 Record the classification, control, evidence and tradeoffs in Markdown.
-Check the measured threshold with `bench/retention_report.py` and review
+Use `bench/corpus.py --check --disable NAME` for an enabled versus
+`--no-NAME` comparison. It uses the exact thresholds from
+`bench/retention_report.py` across the full inventory. Review
 the source and independence of the examples. A preset comparison or a
 win against a peer cannot establish the effect of a single optimization.
