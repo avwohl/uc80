@@ -12,6 +12,7 @@ BENCH = Path(__file__).resolve().parents[1] / "bench"
 sys.path.insert(0, str(BENCH))
 try:
     import early
+    import check_modbus
     import early_report as report
     import early_markdown as markdown
     from early_unix.ports import Case
@@ -148,3 +149,33 @@ def test_full_check_rejects_partial_runs(monkeypatch):
     with pytest.raises(SystemExit) as exc:
         early.main()
     assert exc.value.code == 2
+
+
+def test_modbus_verifies_download_and_cache(tmp_path, monkeypatch):
+    header = b"/* unmodified header */\n"
+    monkeypatch.setattr(check_modbus, "ROOT", tmp_path)
+    monkeypatch.setattr(check_modbus, "SHA256", early.digest(header.decode()))
+    monkeypatch.setattr(check_modbus.urllib.request, "urlopen", lambda *a, **kw: io.BytesIO(header))
+    code = check_modbus.source()
+    assert code.endswith(header.decode() + check_modbus.DRIVER)
+    cached = next(tmp_path.rglob("crc16.h"))
+    assert cached.read_bytes() == header
+    cached.write_bytes(header + b"changed")
+    with pytest.raises(ValueError, match="unexpected ModbusMaster header"):
+        check_modbus.source()
+
+
+def test_modbus_runs_both_presets_on_mismatch(monkeypatch):
+    modes = []
+
+    def run(job):
+        modes.append(job[3])
+        return {"status": "WRONG" if len(modes) == 1 else "PASS"}
+
+    monkeypatch.delenv("UC80_BENCH_FLAGS", raising=False)
+    monkeypatch.setattr(check_modbus.LocalUc80, "available", lambda self: True)
+    monkeypatch.setattr(check_modbus, "ticks_path", lambda: Path(__file__))
+    monkeypatch.setattr(check_modbus, "source", lambda: "")
+    monkeypatch.setattr(check_modbus, "measure", run)
+    assert check_modbus.main() == 1
+    assert modes == ["size", "speed"]

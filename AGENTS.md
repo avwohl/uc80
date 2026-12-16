@@ -7,6 +7,7 @@ checks before finishing.
 ```sh
 python3 -m pytest tests/
 python3 bench/early.py --check
+python3 bench/check_modbus.py
 python3 bench/check_z80_bench.py --source snapshot
 ```
 

@@ -16,6 +16,10 @@ Three of those workloads are CRCs. The Unix improvements therefore came
 from other changes. The Unix set has no dedicated CRC test and says little
 about applications that spend most of their time computing CRCs.
 
+The [release audit](early_unix/audit.md) isolates the changes from 0.10.2
+to 0.10.3 and checks the new CRC rule with a serial communications library.
+The speed gains from 0.10.3 carried over to 0.10.4 on all 138 passing inputs.
+
 ## Did 100 programs see a substantial improvement?
 
 **108 of 111 improved on at least one measure compared with the current
@@ -111,6 +115,7 @@ suite=$(python3 bench/import_suites.py --source snapshot z80-bench)
 "$suite/tools/build-ticks.sh"
 export Z88DK="$suite/.cache"
 python3 bench/early.py --check
+python3 bench/check_modbus.py
 ```
 
 For peer comparisons, set `Z88DK` back to a complete z88dk installation.
