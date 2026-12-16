@@ -2,6 +2,8 @@
 
 16 December 2026 · [Compiler at d9d5acd](https://github.com/avwohl/uc80/tree/d9d5acd) · [Six-compiler results](corpus_peers.md) · [Speed profiles](../bench/results/corpus_speed_profiles.csv.gz)
 
+**Follow-up.** See the [four controlled trials and independent checks](optimization_followup.md).
+
 **Start with keeping local values in registers across part of a function.**
 The opportunity appears in all six source families. For size, first measure
 how many bytes belong to the application, the driver and the linked runtime.

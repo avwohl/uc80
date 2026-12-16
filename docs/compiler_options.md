@@ -55,6 +55,13 @@ store. Use `--no-loop-eval` to keep that work at runtime. The pass runs
 in whole-program CP/M builds with 16-bit `int`. A volatile input or an
 unknown call prevents evaluation.
 
+In the speed preset uc80 can also evaluate direct calls on known integer
+arguments and fully initialized local integer arrays. The interpreter
+allows local scalar updates and bounded reads. Unknown effects or exhausted
+work limits leave the call in place. Use `--no-call-eval` to disable just
+this step. It also requires loop evaluation, constant propagation and
+16-bit pointers. See the [trials and independent checks](optimization_followup.md).
+
 The speed preset also uses `LDIR` for forward byte copies and fills
 controlled by a pre-decremented 16-bit counter. It preserves the final
 pointers and count. Use `--no-byte-transfer` to disable this transformation.
