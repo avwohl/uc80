@@ -56,8 +56,10 @@ infer from a shortfall alone that a transformation recognizes a benchmark.
 
 The current full suite is [139 historical Unix inputs](early_unix.md).
 Always run the complete inventory, including programs on which another
-compiler failed. The 111-program intersection is only for comparisons
-between compilers. Include additions to the suite in future runs.
+compiler failed. The intersection of successful builds is only for
+comparisons between compilers. It covered 111 programs in the release
+study and 112 in the [six-compiler rerun](peer_gaps.md).
+Include additions to the suite in future runs.
 
 For each correctly executing pair divide the enabled measurement by
 the disabled measurement. The percentage reduction is
