@@ -1,6 +1,7 @@
 """Offline checks for optimization controls, complete pairs and inclusive cutoffs."""
 
 import csv
+import gzip
 import os
 import sys
 from pathlib import Path
@@ -213,6 +214,48 @@ def test_peer_controls_match_the_recorded_methods_and_results():
     assert transfers.decision == "Review"
     assert len(printf_size.changed) == len(printf_speed.changed) == 78
     assert all(len(r.unix) == 138 for r in (evaluation, printf_speed, printf_size))
+
+
+def test_six_compiler_followup_matches_the_recorded_decisions():
+    rows = report.load(run.PASS_CONTROLS, saved=True)
+    checks = report.results(rows, run.PASS_CONTROLS)
+    assert len(rows) == 864 and len(checks) == 4
+    assert all(r.decision == "Meets" and r.excluded == ["exp"]
+               and len(r.unix) == 138 for r in checks)
+    assert report.render(rows, checks) == report.PASS_REPORT.read_text()
+    assert report.load(["native-math"], saved=True) == {
+        k: row for k, row in rows.items() if k[0] in {"on", "native-math"}}
+
+
+def test_rejected_trials_compare_every_program_with_the_unchanged_compiler():
+    inventory = {k: run.MODES for k in ("baseline", "dead", "bounds", "byte-reuse")}
+    inventory.update(dict.fromkeys(("console", "invariant", "range", "across"), ("speed",)))
+    with gzip.open(BENCH / "results/peer_trials.csv.gz", "rt", newline="") as f:
+        rows = report.read_rows(csv.DictReader(f), inventory, supplements=True)
+    original = report.early_report.read_rows([BENCH / "results/early_current.csv"], history=False)
+    for (control, mode, name), row in rows.items():
+        if control == "baseline" and name not in report.SUPPLEMENTS:
+            peer_run = original[name, "uc80", mode]
+            for field in ("source", "status", "image", "bss", "cycles"):
+                assert row[field] == peer_run[field]
+    for trial, modes in inventory.items():
+        if trial == "baseline":
+            continue
+        # These are separate prototypes, each compared to the same baseline.
+        paired = {("on" if c == trial else c, m, n): row for (c, m, n), row in rows.items()
+                  if c in (trial, "baseline") and m in modes}
+        for mode in modes:
+            result = report.evaluate(paired, "baseline", mode)
+            assert not result.problems and result.excluded == ["exp"] and len(result.unix) == 138
+            if trial in ("dead", "bounds", "across"):
+                assert not report.general_pass(result.unix)
+            elif trial == "byte-reuse" and mode == "speed":
+                # All 23 use the same take() implementation in early_unix/streams.py.
+                assert result.qualifying == set(
+                    "fgets gets rdwr wc rev sum tr cat comm cmp look split head expand fold "
+                    "colrm unexpand what soelim uuencode uudecode fortune sort-lines".split())
+            else:
+                assert len(result.qualifying) < 3
 
 
 def test_recorded_seed_probe_keeps_volatile_input_dynamic():

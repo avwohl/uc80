@@ -26,7 +26,7 @@ from uc_core.volatility import VolatileInfo, declared_names
 from uc_core.volatility import children as _children
 from .volatile_fence import VOL_BEGIN, VOL_END
 from . import absaddr
-from . import byte_loops, byte_transfer, ir_loops, small_printf, word_updates
+from . import byte_loops, byte_transfer, ir_loops, resident, small_printf, word_updates
 from . import bitint
 from . import ptrabs
 from . import regcc
@@ -2834,7 +2834,12 @@ class CallGraphAnalyzer:
                     and not self._args_touch_volatile(
                         new_args, func_bodies[expr.func.name.text])):
                 func = func_bodies[expr.func.name.text]
+                # Substituting an array for a pointer parameter in sizeof
+                # would use the size of the array at the call site. Keep
+                # type-sensitive expressions in their original scope.
+                from .ast_opt import _has_type_use
                 if (self._is_trivial_function(func)
+                        and not _has_type_use(func.body)
                         and not self._body_writes_params(func)):
                     # Build parameter → argument map via the FnDeclarator.
                     param_map: dict[str, object] = {}
@@ -4286,6 +4291,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         self._current_sret_size: int | None = None
         self._auto_alignment = 1
         self.optimize_code_speed = False
+        self.resident_loops = False
         self.byte_transfer = False
         self.loop_ir = False
         self.enable_small_printf = False
@@ -11600,6 +11606,9 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         if (self.optimize_code_speed and self._byte_loop_address_taken is not None
                 and byte_loops.try_emit_reader_copy(self, stmt)):
             return
+        if resident.try_emit(self, stmt):
+            self._byte_loop_lowered = True
+            return
         start_label = self.ctx.new_label("WHILE")
         end_label = self.ctx.new_label("ENDWHILE")
 
@@ -11624,6 +11633,9 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         """Generate code for do-while loop."""
         if (self.optimize_code_speed and self._byte_loop_address_taken is not None
                 and (byte_loops.try_emit_stride(self, stmt) or byte_transfer.try_emit(self, stmt))):
+            self._byte_loop_lowered = True
+            return
+        if resident.try_emit(self, stmt):
             self._byte_loop_lowered = True
             return
         start_label = self.ctx.new_label("DO")
@@ -11688,6 +11700,9 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                 and byte_loops.try_emit_store(self, stmt)):
             if not self.optimize_code_size:
                 self._byte_loop_lowered = True
+            return
+        if resident.try_emit(self, stmt):
+            self._byte_loop_lowered = True
             return
         start_label = self.ctx.new_label("FOR")
         update_label = self.ctx.new_label("FORUPD")

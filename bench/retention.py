@@ -147,6 +147,13 @@ PEER_CONTROLS = {
 }
 CONTROLS.update(PEER_CONTROLS)
 
+PASS_CONTROLS = {
+    "resident-loops": general("main", "not args.no_resident_loops", "False"),
+    "known-args": Control("main", "not args.no_known_args", "False", "general", MODES),
+    "native-math": general("main", "not args.no_native_math", "False"),
+}
+CONTROLS.update(PASS_CONTROLS)
+
 
 def variant(root, control):
     """Copy Python modules only. Both sides use the same library tree."""

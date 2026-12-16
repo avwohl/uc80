@@ -5,6 +5,8 @@ time. They also apply to code already in the compiler. The
 [0.10.4 audit](early_unix/retention.md) records where the release falls
 short. Its [release comparison](early_unix/audit.md) measures the
 combined effect of many changes and cannot qualify individual rules.
+The [six-compiler follow-up](peer_passes.md) records both accepted and
+rejected changes with [individual controls](early_unix/peer_passes.md).
 
 | Rule | Evidence required |
 |---|---|
@@ -160,3 +162,14 @@ python3 bench/retention_report.py --saved --check loop-eval byte-transfer small-
 For fresh measurements run `python3 bench/retention.py on loop-eval byte-transfer small-printf`
 and omit `--saved` from the check. Adding `--write` records all three
 controls together and regenerates their Markdown tables.
+
+For the [six-compiler follow-up](early_unix/peer_passes.md), check its
+separate snapshot with the following command.
+
+```sh
+python3 bench/retention_report.py --saved --check resident-loops known-args native-math
+```
+
+The [experimental results](peer_passes.md#experiments-and-controls)
+also show why 23 programs using the same input routine count as just
+one example for a specialized byte optimization.

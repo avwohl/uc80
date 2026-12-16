@@ -1394,6 +1394,18 @@ def main() -> int:
         help="Leave loops with compile-time integer inputs for execution at runtime"
     )
     parser.add_argument(
+        "--no-known-args", action="store_true",
+        help="Keep common arguments of internal functions at their call sites"
+    )
+    parser.add_argument(
+        "--no-native-math", action="store_true",
+        help="Retain the small math interpreter in speed mode"
+    )
+    parser.add_argument(
+        "--no-resident-loops", action="store_true",
+        help="Disable register allocation for complete small loops"
+    )
+    parser.add_argument(
         "--no-byte-transfer", action="store_true",
         help="Disable block transfers for pre-decrement copy and fill loops"
     )
@@ -2002,6 +2014,15 @@ def main() -> int:
             from . import loop_eval
             skip = set(optnone_names) | {n for n, _, _ in sdcc_found.naked}
             loop_eval.run(merged_ast, ast_opt, skip)
+        if (ast_opt is not None and whole_program and (args.opt_code_speed or args.opt_code_size)
+                and enable_const_propagation and type_config.int_size == 2
+                and not args.no_known_args and not args.no_optimize and not rom
+                and not (mac_files or args.startup_lib or args.runtime_lib or args.embed_lib
+                         or args.isr_safe or roots.isrs or optnone_all or optnone_names
+                         or sdcc_found.absolute or sdcc_found.naked or sdcc_found.stack_calls
+                         or args.asm_syntax == "sdas")):
+            from . import known_args
+            known_args.run(merged_ast, set(roots.keep) | set(roots.public) | set(roots.regcall or ()))
         gen = CodeGenerator(module_name, enable_shared_storage, enable_dead_elimination,
                            enable_inlining, enable_const_propagation, whole_program,
                            embed_runtime=embed_runtime,
@@ -2084,6 +2105,7 @@ def main() -> int:
         gen.enable_rl_addr_taken = not args.no_rl_addr_taken
         gen.enable_range_div = not args.no_range_div
         gen.optimize_code_speed = args.opt_code_speed and not args.no_optimize
+        gen.resident_loops = gen.optimize_code_speed and not args.no_resident_loops
         gen.byte_transfer = gen.optimize_code_speed and not args.no_byte_transfer
         gen.loop_ir = gen.optimize_code_speed and not args.no_loop_ir
         gen.enable_small_printf = (
@@ -2936,6 +2958,12 @@ def main() -> int:
         # one.  Done last, so appended .mac files count as uses and names
         # whose last use asm DCE or the peephole pass deleted go too.
         code = drop_unreferenced_externs(code)
+        if (gen.fast_embedded_runtime and not args.no_native_math and whole_program
+                and embed_startup and not (mac_files or args.startup_lib or args.embed_lib
+                                           or args.isr_safe or roots.isrs or optnone_all or optnone_names)
+                and not large_program(merged_ast)):
+            from . import native_math
+            code = native_math.embed(code, _tail_insert_index)
 
         # -g: the IX range of each frame=ix function (ixrange.py).  The last
         # step on the text: it adds labels, and a label would stop a pass.

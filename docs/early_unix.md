@@ -1,10 +1,12 @@
 # Does the Z80 Bench speedup carry over to early Unix?
 
 **16 December update.** The [fresh six-compiler comparison](peer_gaps.md)
-covers all 139 programs with current uc80 and five peers. It includes
+covers all 139 programs with uc80 d385b78 and five peers. It includes
 [every result and the remaining gaps](early_unix/current.md), instruction
-profiles and separate experiments on ways to close the gaps. The release
-comparisons below retain their original measurements.
+profiles and separate experiments on ways to close the gaps. The
+[follow-up](peer_passes.md) measures three compiler changes against
+that baseline and [checks each change separately](early_unix/peer_passes.md).
+The release comparisons below retain their original measurements.
 
 15 December 2026 · [Preset gains](early_unix/optimizations.md) · [By program](early_unix/programs.md) · [All builds](early_unix/builds.md) · [CRC experiment](early_unix/crc.md) · [Compiler survey](compiler_survey.md)
 

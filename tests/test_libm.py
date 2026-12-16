@@ -246,9 +246,12 @@ def judge(name, args, got_bits, ref):
     return None
 
 
+@pytest.mark.parametrize("options", [(), ("--opt-code-speed",)], ids=["default", "speed"])
 @pytest.mark.parametrize("names", GROUPS, ids=lambda g: "-".join(g))
-def test_math_functions_match_python(tmp_path, names):
-    out = build_and_run(tmp_path, c_program(names))
+def test_math_functions_match_python(tmp_path, names, options):
+    out = build_and_run(tmp_path, c_program(names), args=options)
+    if options:
+        assert "@mathstack:" in (tmp_path / "prog.mac").read_text()
     bad = []
     seen = set()
     for line in out.split("\n"):

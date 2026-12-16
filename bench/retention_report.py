@@ -14,7 +14,7 @@ import early
 import early_report
 import check_loop_ir
 from early_markdown import table
-from retention import (CONTROLS, FIELDS, MODES, PEER_CONTROLS, RELEASE_CONTROLS,
+from retention import (CONTROLS, FIELDS, MODES, PASS_CONTROLS, PEER_CONTROLS, RELEASE_CONTROLS,
                        WORK, checksum, latest_compiler_change)
 
 SAVED = early.BENCH / "results/retention.csv.gz"
@@ -22,6 +22,10 @@ LOOP_SAVED = early.BENCH / "results/loop_ir.csv.gz"
 PEER_SAVED = early.BENCH / "results/peer_improvements.csv.gz"
 REPORT = early.BENCH.parent / "docs/early_unix/retention.md"
 PEER_REPORT = REPORT.with_name("peer_improvements.md")
+PASS_SAVED = SAVED.with_name("peer_passes.csv.gz")
+PASS_REPORT = REPORT.with_name("peer_passes.md")
+SNAPSHOTS = ((PEER_CONTROLS, PEER_SAVED, PEER_REPORT),
+             (PASS_CONTROLS, PASS_SAVED, PASS_REPORT))
 METRIC = {"speed": "cycles", "size": "image"}
 MODBUS_SOURCE = "5c70a43b71db582b5c98554dbb531ba9d4a8c2c626dd8d718244a5ae5f06281f"
 
@@ -83,10 +87,12 @@ def read_rows(records, controls, *, supplements=False):
 def load(names, saved=False):
     controls = {"on": MODES, **{n: CONTROLS[n].modes for n in names}}
     if saved:
-        if names and set(names) <= PEER_CONTROLS.keys():
+        for group, path, _ in SNAPSHOTS:
+            if not names or not set(names) <= group.keys():
+                continue
             # Even when inspecting just one control, validate the complete snapshot.
-            inventory = {"on": MODES, **{n: c.modes for n, c in PEER_CONTROLS.items()}}
-            with gzip.open(PEER_SAVED, "rt", newline="") as f:
+            inventory = {"on": MODES, **{n: c.modes for n, c in group.items()}}
+            with gzip.open(path, "rt", newline="") as f:
                 rows = read_rows(csv.DictReader(f), inventory, supplements=True)
             return {k: row for k, row in rows.items() if k[0] in controls}
         current = tuple(names) == ("loop-ir",)
@@ -182,9 +188,11 @@ def results(rows, names):
     return [evaluate(rows, name, mode) for name in names for mode in CONTROLS[name].modes]
 
 
-def peer_comparison(rows):
+def peer_comparison(rows, *, rerun=False):
     """Compare the combined build with the unchanged historical peer matrix."""
-    baseline = early_report.read_rows([early_report.SAVED])
+    path = early_report.SAVED.with_name("early_current.csv") if rerun else early_report.SAVED
+    version = "d385b78" if rerun else "0.10.4"
+    baseline = early_report.read_rows([path], history=not rerun)
     shared = early_report.common(baseline)
     names = {c.name for c in early.cases()}
     totals, contest, comparisons = [], [], []
@@ -202,7 +210,7 @@ def peer_comparison(rows):
                        f"{1 - geometric_mean(a/b for a, b in pairs):.3%}"])
         best = {n: min((early_report.metric(baseline, n, cc, mode), cc)
                        for cc in early.PEERS) for n in shared}
-        for label, values in (("0.10.4", old), ("Combined", new)):
+        for label, values in ((version, old), ("Combined", new)):
             ratios = [values[n] / best[n][0] for n in sorted(shared)]
             contest.append([field, label, len(ratios), sum(r < 1 for r in ratios),
                             f"{geometric_mean(ratios):.3f}"])
@@ -212,15 +220,15 @@ def peer_comparison(rows):
                 lines.append((new[n] / score, [f"[{n}](builds.md#{n})", old[n], new[n],
                                                cc, score, f"{new[n]/score:.3f}"]))
         comparisons += ["### Speed comparisons" if mode == "speed" else "### Image size comparisons",
-                        table(["Program", "0.10.4", "Combined", "Best peer", "Peer result", "Ratio"],
+                        table(["Program", version, "Combined", "Best peer", "Peer result", "Ratio"],
                               [r for _, r in sorted(lines, reverse=True)], (1, 2, 4, 5))]
-    sections = ["## Combined changes compared with 0.10.4",
+    sections = [f"## Combined changes compared with {version}",
                 "All correct Unix pairs, with ties included in the geometric mean.",
                 table(["Metric", "Pairs", "Improved", "Regressed", "Mean reduction"],
                       totals, (1, 2, 3, 4)),
                 "## Comparison with the five peers",
                 "Only the programs that passed every build in the [historical matrix]"
-                "(../../bench/results/early_unix.csv) enter this comparison. Wins are "
+                f"(../../bench/results/{path.name}) enter this comparison. Wins are "
                 "strict. The ratio is the geometric mean of uc80 divided by the best "
                 "peer for each program. Lower is better. The detailed tables include every "
                 "program where a peer matched or beat either uc80 build.",
@@ -235,6 +243,7 @@ def render(rows, checks):
     pending = len(checks) - passed - failed
     controls = {r.control for r in checks}
     peers = controls == PEER_CONTROLS.keys()
+    passes = controls == PASS_CONTROLS.keys()
     inputs = len({n for c, _, n in rows if c == "on" and n not in SUPPLEMENTS})
     unchanged = sum(not (r.problems or r.changed) for r in checks)
     if any(name.startswith("ir-") for _, _, name in rows):
@@ -244,6 +253,10 @@ def render(rows, checks):
             compiler = "the peer comparison"
             links = ("[Analysis](../peer_improvements.md) · "
                      "[Build records](../../bench/results/peer_improvements.csv.gz)")
+        if passes:
+            compiler = "the six-compiler follow-up"
+            links = ("[Analysis](../peer_passes.md) · [Original comparison](current.md) · "
+                     "[Build records](../../bench/results/peer_passes.csv.gz)")
         source = ""
         extra = "ModbusMaster driver and four loop extracts"
     else:
@@ -261,7 +274,11 @@ def render(rows, checks):
         summary += f" In {unchanged} comparisons all correctly executing binaries were identical."
     if failed:
         summary += " A shortfall alone does not establish that a rule targets a benchmark."
-    if peers:
+    if passes:
+        review = ("All three changes are general optimizations. Each must improve its "
+                  "preset's geometric mean by at least 1% with no correctness regressions. "
+                  "The [controls](../../bench/retention.py) keep the other passes enabled.")
+    elif peers:
         review = ("The [source review](../peer_improvements.md#what-changed) explains "
                   "which inputs can be evaluated at compile time and which three byte "
                   "transfer examples count as independent. The [control list]"
@@ -296,8 +313,8 @@ def render(rows, checks):
         sections += ["## Invalid comparisons", "\n".join(problems)]
     else:
         sections.append("No new build, execution or output failure appeared in these comparisons.")
-    if peers:
-        sections.extend(peer_comparison(rows))
+    if peers or passes:
+        sections.extend(peer_comparison(rows, rerun=passes))
     sections += ["## Changed executables",
                  "All correctly executing pairs with different binary hashes are shown. "
                  "On means enabled, off means disabled. Both cycle counts and image sizes "
@@ -319,20 +336,22 @@ def main():
         ap.error("unknown control")
     if len(set(args.controls)) != len(args.controls):
         ap.error("duplicate control")
+    snapshot = None
     if args.controls and (args.write or args.saved) and args.controls != ["loop-ir"]:
-        if not set(args.controls) <= PEER_CONTROLS.keys():
-            ap.error("choose loop-ir, peer controls, or omit names for the whole audit")
-        if args.write and set(args.controls) != PEER_CONTROLS.keys():
-            ap.error("include all peer controls when recording this audit")
-        args.controls = [n for n in PEER_CONTROLS if n in args.controls]
+        snapshot = next((s for s in SNAPSHOTS if set(args.controls) <= s[0].keys()), None)
+        if not snapshot:
+            ap.error("choose controls from one snapshot, loop-ir, or omit names for the whole audit")
+        if args.write and set(args.controls) != snapshot[0].keys():
+            ap.error("include all controls in the snapshot when recording this audit")
+        args.controls = [n for n in snapshot[0] if n in args.controls]
     names = args.controls or (RELEASE_CONTROLS if args.saved else list(CONTROLS))
     rows = load(names, args.saved)
     checks = results(rows, names)
     if args.write:
         # Never overwrite the historical comparison with results for a different compiler.
-        if set(args.controls) == PEER_CONTROLS.keys():
-            save(rows, PEER_SAVED)
-            PEER_REPORT.write_text(render(rows, checks))
+        if snapshot:
+            save(rows, snapshot[1])
+            snapshot[2].write_text(render(rows, checks))
         elif args.controls:
             save(rows, LOOP_SAVED)
         else:

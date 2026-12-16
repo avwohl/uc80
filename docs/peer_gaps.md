@@ -2,10 +2,9 @@
 
 16 December 2026 · [Every program, peer and failure](early_unix/current.md) · [Optimization policy](optimization_policy.md)
 
-**Start with register allocation inside loops and constant propagation across
-calls.** Those two changes address several different losses. The largest
-individual gaps are in floating-point code, where the math library needs
-separate work.
+**Follow-up.** The [compiler experiments](peer_passes.md) raised uc80's
+speed wins from 81 to 92 and size wins from 98 to 99. The figures below
+describe the original comparison that motivated those experiments.
 
 I tested [uc80 d385b78](https://github.com/avwohl/uc80/commit/d385b78667d5acf55817796d7133113e96ae545f)
 against the five peers on all 139 sources in both presets. On the 112

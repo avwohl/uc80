@@ -57,7 +57,7 @@ and `crt0.rel`; see [docs/compiler_options.md](https://github.com/avwohl/uc80/bl
 See the [optimization policy and individual checks](docs/optimization_policy.md).
 The [integer loop report](docs/loop_ir.md) measures equivalent source forms and the cost of faster CRCs.
 The [peer comparison](docs/peer_improvements.md) covers compile-time evaluation, byte transfers and formatted output.
-The [six-compiler rerun](docs/peer_gaps.md) found uc80 fastest on 81 of 112 common programs and smallest on 98.
+The [follow-up to the six-compiler comparison](docs/peer_passes.md) raised speed wins from 81 to 92 of 112 and size wins from 98 to 99.
 
 The [early Unix comparison](https://github.com/avwohl/uc80/blob/main/docs/early_unix.md)
 covers 139 programs, including command ports, extracts and library drivers.

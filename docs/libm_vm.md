@@ -2,13 +2,18 @@
 
 Back to the [README](../README.md) and the [math library](libm.md).
 
+The size and default presets use this interpreter. In eligible CP/M
+speed builds, [native math](peer_passes.md#native-math) compiles the
+same programs directly to Z80 instructions. Use `--no-native-math` to
+keep the interpreter in speed mode.
+
 ## Why an interpreter
 
 The compiler writes 25 to 40 bytes of code for each float operation. A
 math function has 20 to 100 float operations, so a compiled `pow` was 3.7 KB.
 The math functions that do float work are now byte programs for a small
 stack machine. One operation is one byte or two bytes. The interpreter
-`lc_vm` is 700 bytes and all programs share it.
+`lc_vm` is 756 bytes and all programs share it.
 
 The results are bit for bit the same as the results of the C versions that
 the programs replaced, with one exception: the table of `pow` has 16 values

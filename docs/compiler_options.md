@@ -41,6 +41,12 @@ uc80 --opt-code-size main.c utils.c -o program-small.mac
 uc80 --opt-code-speed main.c utils.c -o program-fast.mac
 ```
 
+Both presets can remove a parameter when all callers supply the same
+constant, object address or function and the compiler can account for
+every entry to the function. This requires a whole-program CP/M build
+with 16-bit `int`. Use `--no-known-args` to disable this step before
+inlining.
+
 ### Optimize for speed
 
 With `--opt-code-speed`, uc80 can evaluate a bounded integer loop before
@@ -53,6 +59,13 @@ The speed preset also uses `LDIR` for forward byte copies and fills
 controlled by a pre-decremented 16-bit counter. It preserves the final
 pointers and count. Use `--no-byte-transfer` to disable this transformation.
 See the [measurements and examples](peer_improvements.md).
+
+For small loops uc80 can keep a count and two pointers, or a wide
+value, in registers across iterations. Use `--no-resident-loops` to
+disable this allocation. With the built-in CP/M runtime, the compiler
+can also generate native Z80 code for the math library's byte programs.
+This can increase image size. Use `--no-native-math` to retain the
+interpreter. See the [measurements and limits](peer_passes.md).
 
 The default build lowers recognized MSB-first software CRC loops to
 compact carry-driven shifts. It folds division of normal floating-point
