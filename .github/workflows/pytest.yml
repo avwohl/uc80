@@ -60,6 +60,9 @@ jobs:
     - name: Check direct calls on independent sources with fixed, volatile and runtime inputs
       if: success() || failure()
       run: python bench/check_call_eval.py
+    - name: Check output calls against upstream C examples in both presets
+      if: success() || failure()
+      run: python bench/check_literal_output.py
     - name: Run the Z80 Bench workloads and feature probes
       if: success() || failure()
       run: python bench/check_z80_bench.py --source snapshot -j 4

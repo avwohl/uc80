@@ -1,0 +1,697 @@
+# Individual optimization results
+
+[Decisions](address_optimization.md) · [Measurements](../bench/results/address_trials.csv.gz)
+
+Each trial uses the same control with all three changes disabled. Positive savings are improvements. Wins and the 1% rule use speed cycles or size image bytes. The sensitivity column replaces the two biggest wins with ties. Only the full result determines whether the threshold is met.
+
+| Trial | Preset | Pairs | Wins | Losses | Cycles saved | Bytes saved | Without top two gains | ≥1% |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| rows | speed | 500 | 3 | 0 | 0.34568% | 0.00998% | 0.05329% | No |
+| induction | speed | 500 | 4 | 0 | 0.38011% | -0.01051% | 0.07739% | No |
+| literal-output | speed | 500 | 310 | 0 | 1.07788% | 4.75309% | 1.03211% | Yes |
+| literal-output | size | 500 | 309 | 0 | 0.94615% | 5.33628% | 5.20627% | Yes |
+
+## Sensitivity to the output driver
+
+The algorithm, DSP, embedded library and raymath ports use the same line ending. The other group contains all correct Unix and Exercism programs.
+
+| Preset | Driver | Programs | Changed | Cycles saved | Bytes saved |
+| --- | --- | ---: | ---: | ---: | ---: |
+| speed | Shared | 310 | 310 | 1.73276% | 7.55390% |
+| speed | Other | 190 | 0 | 0.00000% | 0.00000% |
+| size | Shared | 310 | 310 | 1.52162% | 8.46517% |
+| size | Other | 190 | 0 | 0.00000% | 0.00000% |
+
+## Best passing peer per program
+
+Only uc80 changes in the [archived six-compiler comparison](corpus_peers.md). Peer wins have no bearing on the 1% rule.
+
+| Preset | Literal output | Wins | Ties | Losses | No peer | uc80 failed |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| speed | Off | 394 | 0 | 94 | 12 | 1 |
+| speed | On | 395 | 0 | 93 | 12 | 1 |
+| size | Off | 393 | 0 | 95 | 12 | 1 |
+| size | On | 422 | 1 | 65 | 12 | 1 |
+
+## Results by source family
+
+| Trial | Preset | Family | Programs | Family saving | Rest of suite |
+| --- | --- | --- | ---: | ---: | ---: |
+| rows | speed | unix | 138 | 0.00000% | 0.47715% |
+| rows | speed | ray | 63 | 0.00000% | 0.39542% |
+| rows | speed | dsp | 82 | 0.00000% | 0.41336% |
+| rows | speed | algo | 136 | 0.71560% | 0.20712% |
+| rows | speed | ex | 52 | 1.44086% | 0.21778% |
+| rows | speed | lib | 29 | 0.00000% | 0.36693% |
+| induction | speed | unix | 138 | 0.00000% | 0.52463% |
+| induction | speed | ray | 63 | 0.00000% | 0.43479% |
+| induction | speed | dsp | 82 | 0.00000% | 0.45451% |
+| induction | speed | algo | 136 | 0.83210% | 0.21070% |
+| induction | speed | ex | 52 | 1.46563% | 0.25334% |
+| induction | speed | lib | 29 | 0.00000% | 0.40346% |
+| literal-output | speed | unix | 138 | 0.00000% | 1.48572% |
+| literal-output | speed | ray | 63 | 1.04031% | 1.08329% |
+| literal-output | speed | dsp | 82 | 0.39454% | 1.21138% |
+| literal-output | speed | algo | 136 | 3.00495% | 0.34809% |
+| literal-output | speed | ex | 52 | 0.00000% | 1.20223% |
+| literal-output | speed | lib | 29 | 0.98227% | 1.08376% |
+| literal-output | size | unix | 138 | 0.00000% | 7.29475% |
+| literal-output | size | ray | 63 | 3.47838% | 5.60116% |
+| literal-output | size | dsp | 82 | 5.34841% | 5.33391% |
+| literal-output | size | algo | 136 | 13.71286% | 2.00197% |
+| literal-output | size | ex | 52 | 0.00000% | 5.93693% |
+| literal-output | size | lib | 29 | 2.12666% | 5.53043% |
+
+## All changed executables
+
+V7 `exp` produced the known mismatch throughout and has no score. Every other omitted pair had identical executable hashes.
+
+| Trial | Preset | Program | Cycles off | Cycles on | Bytes off | Bytes on | Saved |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `rows` | speed | algo-62 | 89788 | 44134 | 933 | 933 | 50.84644% |
+| `rows` | speed | algo-63 | 19804 | 15171 | 1051 | 1030 | 23.39426% |
+| `rows` | speed | ex-knapsack | 33613508 | 15803518 | 3791 | 3680 | 52.98462% |
+| `induction` | speed | algo-62 | 89788 | 40401 | 933 | 978 | 55.00401% |
+| `induction` | speed | algo-63 | 19804 | 14127 | 1051 | 1081 | 28.66593% |
+| `induction` | speed | ex-diamond | 323744 | 308173 | 5253 | 5260 | 4.80966% |
+| `induction` | speed | ex-knapsack | 33613508 | 16386383 | 3791 | 3701 | 51.25060% |
+| `literal-output` | speed | algo-1 | 26831 | 26615 | 749 | 670 | 0.80504% |
+| `literal-output` | speed | algo-10 | 7070 | 6854 | 464 | 385 | 3.05516% |
+| `literal-output` | speed | algo-1008 | 16984 | 16768 | 722 | 643 | 1.27179% |
+| `literal-output` | speed | algo-101 | 4449 | 4233 | 649 | 570 | 4.85502% |
+| `literal-output` | speed | algo-1019 | 13884 | 13668 | 775 | 696 | 1.55575% |
+| `literal-output` | speed | algo-1026 | 18266 | 18050 | 991 | 912 | 1.18252% |
+| `literal-output` | speed | algo-104 | 6322 | 6106 | 534 | 455 | 3.41664% |
+| `literal-output` | speed | algo-108 | 30069 | 29853 | 666 | 587 | 0.71835% |
+| `literal-output` | speed | algo-1089 | 11821 | 11605 | 648 | 569 | 1.82726% |
+| `literal-output` | speed | algo-109 | 19846 | 19630 | 691 | 612 | 1.08838% |
+| `literal-output` | speed | algo-11 | 2342 | 2126 | 361 | 282 | 9.22289% |
+| `literal-output` | speed | algo-110 | 14212 | 13996 | 688 | 609 | 1.51984% |
+| `literal-output` | speed | algo-112 | 10044 | 9828 | 622 | 543 | 2.15054% |
+| `literal-output` | speed | algo-1137 | 1978 | 1762 | 277 | 198 | 10.92012% |
+| `literal-output` | speed | algo-1147 | 28185 | 27969 | 1251 | 1172 | 0.76637% |
+| `literal-output` | speed | algo-1184 | 2342 | 2126 | 361 | 282 | 9.22289% |
+| `literal-output` | speed | algo-1189 | 6090 | 5874 | 533 | 454 | 3.54680% |
+| `literal-output` | speed | algo-119 | 23223 | 23007 | 547 | 468 | 0.93011% |
+| `literal-output` | speed | algo-12 | 20089 | 19953 | 2318 | 2315 | 0.67699% |
+| `literal-output` | speed | algo-1207 | 8255231 | 8255015 | 1136 | 1057 | 0.00262% |
+| `literal-output` | speed | algo-121 | 2342 | 2126 | 361 | 282 | 9.22289% |
+| `literal-output` | speed | algo-124 | 34311 | 34095 | 745 | 666 | 0.62954% |
+| `literal-output` | speed | algo-125 | 15069 | 14853 | 683 | 604 | 1.43341% |
+| `literal-output` | speed | algo-1283 | 32966 | 32750 | 1123 | 1044 | 0.65522% |
+| `literal-output` | speed | algo-13 | 9103 | 8887 | 650 | 571 | 2.37284% |
+| `literal-output` | speed | algo-136 | 2264 | 2048 | 343 | 264 | 9.54064% |
+| `literal-output` | speed | algo-141 | 6232 | 6020 | 544 | 467 | 3.40180% |
+| `literal-output` | speed | algo-142 | 6279 | 6063 | 572 | 493 | 3.44004% |
+| `literal-output` | speed | algo-1524 | 12034 | 11818 | 721 | 642 | 1.79491% |
+| `literal-output` | speed | algo-153 | 2186 | 1970 | 325 | 246 | 9.88106% |
+| `literal-output` | speed | algo-16 | 64233 | 64017 | 1079 | 1000 | 0.33628% |
+| `literal-output` | speed | algo-160 | 7202 | 6990 | 598 | 521 | 2.94363% |
+| `literal-output` | speed | algo-1653 | 10177 | 9961 | 486 | 407 | 2.12243% |
+| `literal-output` | speed | algo-1657 | 136620 | 136404 | 1941 | 1862 | 0.15810% |
+| `literal-output` | speed | algo-169 | 2182 | 1966 | 322 | 243 | 9.89918% |
+| `literal-output` | speed | algo-1695 | 993071 | 992855 | 813 | 734 | 0.02175% |
+| `literal-output` | speed | algo-17 | 53867 | 53731 | 1191 | 1188 | 0.25247% |
+| `literal-output` | speed | algo-1704 | 6819 | 6603 | 455 | 376 | 3.16762% |
+| `literal-output` | speed | algo-1752 | 4547 | 4331 | 512 | 433 | 4.75038% |
+| `literal-output` | speed | algo-1769 | 15348 | 15132 | 645 | 566 | 1.40735% |
+| `literal-output` | speed | algo-1833 | 36575 | 36359 | 844 | 765 | 0.59057% |
+| `literal-output` | speed | algo-1838 | 63220 | 63004 | 2145 | 2066 | 0.34166% |
+| `literal-output` | speed | algo-189 | 24204 | 23988 | 468 | 389 | 0.89241% |
+| `literal-output` | speed | algo-190 | 24165 | 23949 | 505 | 426 | 0.89385% |
+| `literal-output` | speed | algo-191 | 18238 | 18022 | 447 | 368 | 1.18434% |
+| `literal-output` | speed | algo-2 | 19065 | 18851 | 947 | 869 | 1.12248% |
+| `literal-output` | speed | algo-20 | 8801 | 8585 | 923 | 844 | 2.45427% |
+| `literal-output` | speed | algo-201 | 1978 | 1762 | 277 | 198 | 10.92012% |
+| `literal-output` | speed | algo-2024 | 37118 | 36902 | 571 | 492 | 0.58193% |
+| `literal-output` | speed | algo-203 | 8105 | 7889 | 516 | 437 | 2.66502% |
+| `literal-output` | speed | algo-206 | 9070 | 8854 | 500 | 421 | 2.38148% |
+| `literal-output` | speed | algo-2095 | 9188 | 8972 | 627 | 548 | 2.35089% |
+| `literal-output` | speed | algo-21 | 14749 | 14533 | 722 | 643 | 1.46451% |
+| `literal-output` | speed | algo-2125 | 8039 | 7823 | 646 | 567 | 2.68690% |
+| `literal-output` | speed | algo-2130 | 9265 | 9053 | 691 | 614 | 2.28818% |
+| `literal-output` | speed | algo-215 | 34736 | 34520 | 753 | 674 | 0.62183% |
+| `literal-output` | speed | algo-217 | 33215 | 32999 | 820 | 741 | 0.65031% |
+| `literal-output` | speed | algo-2222 | 15277 | 15061 | 522 | 443 | 1.41389% |
+| `literal-output` | speed | algo-223 | 3953 | 3737 | 727 | 648 | 5.46420% |
+| `literal-output` | speed | algo-2256 | 54439 | 54223 | 1262 | 1183 | 0.39677% |
+| `literal-output` | speed | algo-226 | 11954 | 11738 | 540 | 461 | 1.80693% |
+| `literal-output` | speed | algo-2270 | 2342 | 2126 | 361 | 282 | 9.22289% |
+| `literal-output` | speed | algo-2279 | 11007 | 10791 | 1303 | 1224 | 1.96239% |
+| `literal-output` | speed | algo-230 | 5957 | 5741 | 568 | 489 | 3.62599% |
+| `literal-output` | speed | algo-231 | 2076 | 1860 | 305 | 226 | 10.40462% |
+| `literal-output` | speed | algo-234 | 7465 | 7253 | 654 | 577 | 2.83992% |
+| `literal-output` | speed | algo-236 | 22516 | 22300 | 1213 | 1134 | 0.95932% |
+| `literal-output` | speed | algo-24 | 9275 | 9059 | 523 | 444 | 2.32884% |
+| `literal-output` | speed | algo-242 | 19109 | 18893 | 575 | 496 | 1.13036% |
+| `literal-output` | speed | algo-26 | 10098 | 9882 | 452 | 373 | 2.13904% |
+| `literal-output` | speed | algo-268 | 2212 | 1996 | 331 | 252 | 9.76492% |
+| `literal-output` | speed | algo-27 | 14302 | 14086 | 467 | 388 | 1.51028% |
+| `literal-output` | speed | algo-274 | 31861 | 31645 | 1372 | 1293 | 0.67794% |
+| `literal-output` | speed | algo-278 | 6156 | 5940 | 384 | 305 | 3.50877% |
+| `literal-output` | speed | algo-28 | 10948 | 10732 | 624 | 545 | 1.97296% |
+| `literal-output` | speed | algo-283 | 12001 | 11785 | 457 | 378 | 1.79985% |
+| `literal-output` | speed | algo-287 | 21217 | 21001 | 793 | 714 | 1.01805% |
+| `literal-output` | speed | algo-29 | 1978 | 1762 | 277 | 198 | 10.92012% |
+| `literal-output` | speed | algo-3 | 21488 | 21272 | 574 | 495 | 1.00521% |
+| `literal-output` | speed | algo-32 | 39350 | 39134 | 1244 | 1165 | 0.54892% |
+| `literal-output` | speed | algo-344 | 7596 | 7460 | 269 | 265 | 1.79042% |
+| `literal-output` | speed | algo-35 | 2290 | 2074 | 349 | 270 | 9.43231% |
+| `literal-output` | speed | algo-367 | 183398 | 183182 | 654 | 575 | 0.11778% |
+| `literal-output` | speed | algo-38 | 46506 | 46370 | 4327 | 4326 | 0.29244% |
+| `literal-output` | speed | algo-387 | 40618 | 40402 | 657 | 578 | 0.53178% |
+| `literal-output` | speed | algo-389 | 9902 | 9686 | 454 | 375 | 2.18138% |
+| `literal-output` | speed | algo-4 | 28491 | 28275 | 6262 | 6186 | 0.75813% |
+| `literal-output` | speed | algo-404 | 6026 | 5810 | 597 | 518 | 3.58447% |
+| `literal-output` | speed | algo-42 | 16880 | 16664 | 988 | 909 | 1.27962% |
+| `literal-output` | speed | algo-434 | 13927 | 13711 | 436 | 357 | 1.55094% |
+| `literal-output` | speed | algo-442 | 22314 | 22098 | 990 | 911 | 0.96800% |
+| `literal-output` | speed | algo-45 | 19925 | 19709 | 1123 | 1044 | 1.08407% |
+| `literal-output` | speed | algo-461 | 10639 | 10423 | 455 | 376 | 2.03027% |
+| `literal-output` | speed | algo-476 | 1978 | 1762 | 277 | 198 | 10.92012% |
+| `literal-output` | speed | algo-485 | 2256 | 2040 | 337 | 258 | 9.57447% |
+| `literal-output` | speed | algo-50 | 12462 | 12246 | 4982 | 4906 | 1.73327% |
+| `literal-output` | speed | algo-509 | 55773 | 55557 | 319 | 240 | 0.38728% |
+| `literal-output` | speed | algo-520 | 4636 | 4420 | 447 | 368 | 4.65919% |
+| `literal-output` | speed | algo-53 | 2238 | 2022 | 337 | 258 | 9.65147% |
+| `literal-output` | speed | algo-540 | 2214 | 1998 | 328 | 249 | 9.75610% |
+| `literal-output` | speed | algo-561 | 34447 | 34231 | 799 | 720 | 0.62705% |
+| `literal-output` | speed | algo-567 | 20453 | 20237 | 1150 | 1071 | 1.05608% |
+| `literal-output` | speed | algo-617 | 21451 | 21235 | 874 | 795 | 1.00695% |
+| `literal-output` | speed | algo-62 | 89788 | 89572 | 933 | 854 | 0.24057% |
+| `literal-output` | speed | algo-63 | 19804 | 19588 | 1051 | 972 | 1.09069% |
+| `literal-output` | speed | algo-647 | 34257 | 34041 | 540 | 461 | 0.63053% |
+| `literal-output` | speed | algo-66 | 7149 | 6933 | 639 | 560 | 3.02140% |
+| `literal-output` | speed | algo-669 | 9423 | 9207 | 643 | 564 | 2.29226% |
+| `literal-output` | speed | algo-674 | 2342 | 2126 | 361 | 282 | 9.22289% |
+| `literal-output` | speed | algo-69 | 95612 | 95396 | 1366 | 1287 | 0.22591% |
+| `literal-output` | speed | algo-7 | 1978 | 1762 | 277 | 198 | 10.92012% |
+| `literal-output` | speed | algo-700 | 4644 | 4428 | 542 | 463 | 4.65116% |
+| `literal-output` | speed | algo-701 | 11179 | 10963 | 704 | 625 | 1.93219% |
+| `literal-output` | speed | algo-704 | 2290 | 2074 | 349 | 270 | 9.43231% |
+| `literal-output` | speed | algo-709 | 21425 | 21289 | 274 | 270 | 0.63477% |
+| `literal-output` | speed | algo-75 | 16203 | 15987 | 548 | 469 | 1.33309% |
+| `literal-output` | speed | algo-771 | 24857 | 24641 | 520 | 441 | 0.86897% |
+| `literal-output` | speed | algo-79 | 28519 | 28303 | 1360 | 1281 | 0.75739% |
+| `literal-output` | speed | algo-8 | 1064595 | 1064379 | 12530 | 12454 | 0.02029% |
+| `literal-output` | speed | algo-807 | 20765 | 20549 | 1188 | 1109 | 1.04021% |
+| `literal-output` | speed | algo-82 | 7445 | 7229 | 576 | 497 | 2.90128% |
+| `literal-output` | speed | algo-83 | 8227 | 8011 | 539 | 460 | 2.62550% |
+| `literal-output` | speed | algo-852 | 2264 | 2048 | 343 | 264 | 9.54064% |
+| `literal-output` | speed | algo-876 | 6027 | 5815 | 532 | 455 | 3.51750% |
+| `literal-output` | speed | algo-9 | 9271 | 9055 | 639 | 560 | 2.32985% |
+| `literal-output` | speed | algo-905 | 17949 | 17733 | 693 | 614 | 1.20341% |
+| `literal-output` | speed | algo-917 | 11088 | 10952 | 360 | 356 | 1.22655% |
+| `literal-output` | speed | algo-931 | 18770 | 18554 | 1155 | 1076 | 1.15077% |
+| `literal-output` | speed | algo-938 | 9884 | 9668 | 647 | 568 | 2.18535% |
+| `literal-output` | speed | algo-94 | 14895 | 14679 | 756 | 677 | 1.45015% |
+| `literal-output` | speed | algo-953 | 12409 | 12193 | 674 | 595 | 1.74067% |
+| `literal-output` | speed | algo-965 | 4205 | 3989 | 597 | 518 | 5.13674% |
+| `literal-output` | speed | algo-977 | 14652 | 14436 | 843 | 764 | 1.47420% |
+| `literal-output` | speed | algo-979 | 33435 | 33219 | 1105 | 1026 | 0.64603% |
+| `literal-output` | speed | algo-98 | 12643 | 12427 | 724 | 645 | 1.70846% |
+| `literal-output` | speed | algo-997 | 8413 | 8197 | 946 | 867 | 2.56746% |
+| `literal-output` | speed | dsp-abs | 35077 | 34861 | 590 | 511 | 0.61579% |
+| `literal-output` | speed | dsp-absmax | 19987 | 19771 | 932 | 853 | 1.08070% |
+| `literal-output` | speed | dsp-absmin | 20565 | 20349 | 932 | 853 | 1.05033% |
+| `literal-output` | speed | dsp-accumulate | 23501 | 23285 | 1502 | 1423 | 0.91911% |
+| `literal-output` | speed | dsp-add | 46965 | 46749 | 1572 | 1493 | 0.45992% |
+| `literal-output` | speed | dsp-bartlett | 90194 | 89978 | 5494 | 5418 | 0.23948% |
+| `literal-output` | speed | dsp-barycenter | 68996 | 68780 | 5622 | 5546 | 0.31306% |
+| `literal-output` | speed | dsp-biquad_cascade_df1 | 344671 | 344455 | 5622 | 5546 | 0.06267% |
+| `literal-output` | speed | dsp-biquad_cascade_df2T | 329754 | 329538 | 5366 | 5290 | 0.06550% |
+| `literal-output` | speed | dsp-biquad_cascade_stereo_df2T | 322460 | 322244 | 5878 | 5802 | 0.06699% |
+| `literal-output` | speed | dsp-bitonic_sort | 153321 | 153105 | 1521 | 1442 | 0.14088% |
+| `literal-output` | speed | dsp-blackman_harris_92db | 2590017 | 2589801 | 7976 | 7900 | 0.00834% |
+| `literal-output` | speed | dsp-braycurtis_distance | 87485 | 87269 | 2221 | 2142 | 0.24690% |
+| `literal-output` | speed | dsp-bubble_sort | 127565 | 127349 | 1020 | 941 | 0.16933% |
+| `literal-output` | speed | dsp-canberra_distance | 152057 | 151841 | 2309 | 2230 | 0.14205% |
+| `literal-output` | speed | dsp-chebyshev_distance | 40989 | 40773 | 1950 | 1871 | 0.52697% |
+| `literal-output` | speed | dsp-cityblock_distance | 50632 | 50416 | 1640 | 1561 | 0.42661% |
+| `literal-output` | speed | dsp-clip | 48227 | 48011 | 904 | 825 | 0.44788% |
+| `literal-output` | speed | dsp-cmplx_conj | 30370 | 30154 | 603 | 524 | 0.71123% |
+| `literal-output` | speed | dsp-cmplx_dot_prod | 67261 | 67045 | 5110 | 5034 | 0.32114% |
+| `literal-output` | speed | dsp-cmplx_mag | 148091 | 147875 | 4537 | 4461 | 0.14586% |
+| `literal-output` | speed | dsp-cmplx_mag_squared | 51237 | 51021 | 4278 | 4202 | 0.42157% |
+| `literal-output` | speed | dsp-cmplx_mult_cmplx | 76311 | 76095 | 5110 | 5034 | 0.28305% |
+| `literal-output` | speed | dsp-cmplx_mult_real | 46255 | 46039 | 4086 | 4010 | 0.46698% |
+| `literal-output` | speed | dsp-conv | 438633 | 438417 | 5110 | 5034 | 0.04924% |
+| `literal-output` | speed | dsp-conv_partial | 259605 | 259389 | 5110 | 5034 | 0.08320% |
+| `literal-output` | speed | dsp-copy | 31133 | 30917 | 566 | 487 | 0.69380% |
+| `literal-output` | speed | dsp-correlate | 456888 | 456672 | 5366 | 5290 | 0.04728% |
+| `literal-output` | speed | dsp-correlation_distance | 260828 | 260612 | 6905 | 6829 | 0.08281% |
+| `literal-output` | speed | dsp-cosine_distance | 142622 | 142406 | 6393 | 6317 | 0.15145% |
+| `literal-output` | speed | dsp-dot_prod | 37444 | 37228 | 4854 | 4778 | 0.57686% |
+| `literal-output` | speed | dsp-entropy | 993254 | 993038 | 6543 | 6467 | 0.02175% |
+| `literal-output` | speed | dsp-euclidean_distance | 83278 | 83062 | 4601 | 4525 | 0.25937% |
+| `literal-output` | speed | dsp-fir | 165134 | 164918 | 5110 | 5034 | 0.13080% |
+| `literal-output` | speed | dsp-fir_decimate | 99628 | 99412 | 5622 | 5546 | 0.21681% |
+| `literal-output` | speed | dsp-fir_interpolate | 328318 | 328102 | 5366 | 5290 | 0.06579% |
+| `literal-output` | speed | dsp-fir_lattice | 349352 | 349136 | 5366 | 5290 | 0.06183% |
+| `literal-output` | speed | dsp-hamming | 849291 | 849075 | 7976 | 7900 | 0.02543% |
+| `literal-output` | speed | dsp-hanning | 822225 | 822009 | 7976 | 7900 | 0.02627% |
+| `literal-output` | speed | dsp-heap_sort | 240313 | 240097 | 1559 | 1480 | 0.08988% |
+| `literal-output` | speed | dsp-hft90d | 3456147 | 3455931 | 8232 | 8156 | 0.00625% |
+| `literal-output` | speed | dsp-iir_lattice | 565762 | 565546 | 5366 | 5290 | 0.03818% |
+| `literal-output` | speed | dsp-insertion_sort | 85315 | 85099 | 976 | 897 | 0.25318% |
+| `literal-output` | speed | dsp-jensenshannon_distance | 1962586 | 1962370 | 7601 | 7525 | 0.01101% |
+| `literal-output` | speed | dsp-kullback_leibler | 876660 | 876444 | 7086 | 7010 | 0.02464% |
+| `literal-output` | speed | dsp-logsumexp | 1004901 | 1004685 | 5448 | 5369 | 0.02149% |
+| `literal-output` | speed | dsp-mat_add | 15014 | 14798 | 1777 | 1698 | 1.43866% |
+| `literal-output` | speed | dsp-mat_cmplx_mult | 75977 | 75761 | 5622 | 5546 | 0.28430% |
+| `literal-output` | speed | dsp-mat_cmplx_trans | 17477 | 17261 | 750 | 671 | 1.23591% |
+| `literal-output` | speed | dsp-mat_mult | 26581 | 26365 | 5110 | 5034 | 0.81261% |
+| `literal-output` | speed | dsp-mat_scale | 14251 | 14035 | 4086 | 4010 | 1.51568% |
+| `literal-output` | speed | dsp-mat_sub | 15191 | 14975 | 1790 | 1711 | 1.42189% |
+| `literal-output` | speed | dsp-mat_trans | 11929 | 11713 | 787 | 708 | 1.81071% |
+| `literal-output` | speed | dsp-mat_vec_mult | 15644 | 15428 | 5878 | 5802 | 1.38072% |
+| `literal-output` | speed | dsp-max | 16699 | 16483 | 893 | 814 | 1.29349% |
+| `literal-output` | speed | dsp-mean | 28421 | 28205 | 2113 | 2034 | 0.76000% |
+| `literal-output` | speed | dsp-merge_sort | 155571 | 155355 | 1484 | 1405 | 0.13884% |
+| `literal-output` | speed | dsp-min | 15523 | 15307 | 893 | 814 | 1.39148% |
+| `literal-output` | speed | dsp-minkowski_distance | 4493340 | 4493124 | 9776 | 9697 | 0.00481% |
+| `literal-output` | speed | dsp-mse | 73125 | 72909 | 4854 | 4778 | 0.29538% |
+| `literal-output` | speed | dsp-mult | 46679 | 46463 | 3830 | 3754 | 0.46273% |
+| `literal-output` | speed | dsp-negate | 31373 | 31157 | 570 | 491 | 0.68849% |
+| `literal-output` | speed | dsp-nuttall3 | 1639607 | 1639391 | 7976 | 7900 | 0.01317% |
+| `literal-output` | speed | dsp-offset | 46372 | 46156 | 1504 | 1425 | 0.46580% |
+| `literal-output` | speed | dsp-power | 47785 | 47569 | 4022 | 3946 | 0.45202% |
+| `literal-output` | speed | dsp-quaternion2rotation | 178961 | 178745 | 6070 | 5994 | 0.12070% |
+| `literal-output` | speed | dsp-quaternion_conjugate | 29841 | 29625 | 683 | 604 | 0.72384% |
+| `literal-output` | speed | dsp-quaternion_inverse | 128774 | 128558 | 5814 | 5738 | 0.16774% |
+| `literal-output` | speed | dsp-quaternion_norm | 88273 | 88057 | 5305 | 5229 | 0.24470% |
+| `literal-output` | speed | dsp-quaternion_normalize | 177930 | 177714 | 6073 | 5997 | 0.12140% |
+| `literal-output` | speed | dsp-quaternion_product | 137313 | 137097 | 6134 | 6058 | 0.15730% |
+| `literal-output` | speed | dsp-quick_sort | 135872 | 135656 | 1543 | 1464 | 0.15897% |
+| `literal-output` | speed | dsp-rms | 65219 | 65003 | 5049 | 4973 | 0.33119% |
+| `literal-output` | speed | dsp-scale | 44674 | 44458 | 3766 | 3690 | 0.48350% |
+| `literal-output` | speed | dsp-selection_sort | 142773 | 142557 | 1072 | 993 | 0.15129% |
+| `literal-output` | speed | dsp-std | 107486 | 107270 | 5305 | 5229 | 0.20096% |
+| `literal-output` | speed | dsp-sub | 48192 | 47976 | 1580 | 1501 | 0.44821% |
+| `literal-output` | speed | dsp-var | 94753 | 94537 | 5046 | 4970 | 0.22796% |
+| `literal-output` | speed | dsp-vexp | 1013996 | 1013780 | 3560 | 3481 | 0.02130% |
+| `literal-output` | speed | dsp-vlog | 1596684 | 1596468 | 3485 | 3406 | 0.01353% |
+| `literal-output` | speed | dsp-weighted_average | 57347 | 57131 | 5366 | 5290 | 0.37665% |
+| `literal-output` | speed | dsp-welch | 112847 | 112631 | 5750 | 5674 | 0.19141% |
+| `literal-output` | speed | lib-atof | 169235 | 169099 | 9796 | 9767 | 0.08036% |
+| `literal-output` | speed | lib-atoi | 18992 | 18856 | 2207 | 2175 | 0.71609% |
+| `literal-output` | speed | lib-atol | 30431 | 30295 | 2321 | 2289 | 0.44691% |
+| `literal-output` | speed | lib-bsearch | 4649 | 4513 | 658 | 626 | 2.92536% |
+| `literal-output` | speed | lib-heapsort | 110910 | 110774 | 1651 | 1619 | 0.12262% |
+| `literal-output` | speed | lib-memchr | 11234 | 11098 | 425 | 421 | 1.21061% |
+| `literal-output` | speed | lib-memcmp | 9633 | 9497 | 641 | 609 | 1.41181% |
+| `literal-output` | speed | lib-memmem | 12389 | 12253 | 602 | 598 | 1.09775% |
+| `literal-output` | speed | lib-memrchr | 7240 | 7104 | 448 | 444 | 1.87845% |
+| `literal-output` | speed | lib-memset | 14770 | 14634 | 738 | 734 | 0.92079% |
+| `literal-output` | speed | lib-strcat | 22910 | 22774 | 430 | 426 | 0.59363% |
+| `literal-output` | speed | lib-strchr | 50957 | 50821 | 1015 | 1011 | 0.26689% |
+| `literal-output` | speed | lib-strchrnul | 71210 | 71074 | 1001 | 997 | 0.19098% |
+| `literal-output` | speed | lib-strcmp | 6712 | 6576 | 596 | 564 | 2.02622% |
+| `literal-output` | speed | lib-strcpy | 14504 | 14368 | 416 | 412 | 0.93767% |
+| `literal-output` | speed | lib-strcspn | 22895 | 22759 | 1410 | 1378 | 0.59402% |
+| `literal-output` | speed | lib-strdup | 15003 | 14867 | 557 | 553 | 0.90649% |
+| `literal-output` | speed | lib-strncat | 16951 | 16815 | 511 | 507 | 0.80231% |
+| `literal-output` | speed | lib-strncmp | 9500 | 9364 | 651 | 619 | 1.43158% |
+| `literal-output` | speed | lib-strncpy | 13494 | 13358 | 536 | 532 | 1.00786% |
+| `literal-output` | speed | lib-strndup | 13748 | 13612 | 593 | 589 | 0.98923% |
+| `literal-output` | speed | lib-strnlen | 6940 | 6804 | 504 | 472 | 1.95965% |
+| `literal-output` | speed | lib-strnstr | 13276 | 13140 | 566 | 562 | 1.02440% |
+| `literal-output` | speed | lib-strrchr | 5784 | 5648 | 469 | 465 | 2.35131% |
+| `literal-output` | speed | lib-strspn | 30031 | 29895 | 740 | 708 | 0.45287% |
+| `literal-output` | speed | lib-strstr | 11008 | 10872 | 449 | 445 | 1.23547% |
+| `literal-output` | speed | lib-strtok | 32808 | 32752 | 589 | 589 | 0.17069% |
+| `literal-output` | speed | lib-strtol | 41345 | 41209 | 3593 | 3561 | 0.32894% |
+| `literal-output` | speed | lib-strtoul | 40863 | 40727 | 3496 | 3464 | 0.33282% |
+| `literal-output` | speed | ray-Clamp | 3038 | 2822 | 702 | 623 | 7.10994% |
+| `literal-output` | speed | ray-FloatEquals | 9247 | 9031 | 5338 | 5262 | 2.33589% |
+| `literal-output` | speed | ray-Lerp | 5262 | 5046 | 4738 | 4662 | 4.10490% |
+| `literal-output` | speed | ray-MatrixAdd | 36861 | 36645 | 2890 | 2811 | 0.58599% |
+| `literal-output` | speed | ray-MatrixCompose | 138319 | 138103 | 12958 | 12882 | 0.15616% |
+| `literal-output` | speed | ray-MatrixDeterminant | 31057 | 30841 | 6838 | 6762 | 0.69550% |
+| `literal-output` | speed | ray-MatrixFrustum | 60744 | 60528 | 6286 | 6210 | 0.35559% |
+| `literal-output` | speed | ray-MatrixInvert | 98425 | 98209 | 10422 | 10346 | 0.21946% |
+| `literal-output` | speed | ray-MatrixLookAt | 133006 | 132790 | 7837 | 7761 | 0.16240% |
+| `literal-output` | speed | ray-MatrixMultiply | 83611 | 83395 | 9718 | 9642 | 0.25834% |
+| `literal-output` | speed | ray-MatrixMultiplyValue | 35826 | 35610 | 4794 | 4718 | 0.60291% |
+| `literal-output` | speed | ray-MatrixOrtho | 58985 | 58769 | 2798 | 2719 | 0.36619% |
+| `literal-output` | speed | ray-MatrixPerspective | 88547 | 88331 | 8726 | 8650 | 0.24394% |
+| `literal-output` | speed | ray-MatrixRotate | 220892 | 220676 | 10510 | 10434 | 0.09779% |
+| `literal-output` | speed | ray-MatrixRotateXYZ | 253904 | 253688 | 9000 | 8924 | 0.08507% |
+| `literal-output` | speed | ray-MatrixRotateZYX | 250350 | 250134 | 9000 | 8924 | 0.08628% |
+| `literal-output` | speed | ray-MatrixScale | 23147 | 22931 | 822 | 743 | 0.93317% |
+| `literal-output` | speed | ray-MatrixSubtract | 37609 | 37393 | 2898 | 2819 | 0.57433% |
+| `literal-output` | speed | ray-MatrixTrace | 6723 | 6507 | 1711 | 1632 | 3.21285% |
+| `literal-output` | speed | ray-MatrixTranslate | 23207 | 22991 | 840 | 761 | 0.93075% |
+| `literal-output` | speed | ray-MatrixTranspose | 26014 | 25798 | 1314 | 1235 | 0.83032% |
+| `literal-output` | speed | ray-Normalize | 9193 | 8977 | 1938 | 1859 | 2.34961% |
+| `literal-output` | speed | ray-QuaternionCubicHermiteSpline | 84383 | 84167 | 8893 | 8817 | 0.25598% |
+| `literal-output` | speed | ray-QuaternionFromAxisAngle | 131469 | 131253 | 9742 | 9666 | 0.16430% |
+| `literal-output` | speed | ray-QuaternionFromEuler | 201117 | 200901 | 8744 | 8668 | 0.10740% |
+| `literal-output` | speed | ray-QuaternionFromMatrix | 39184 | 38968 | 7353 | 7277 | 0.55125% |
+| `literal-output` | speed | ray-QuaternionFromVector3ToVector3 | 73473 | 73257 | 7595 | 7519 | 0.29399% |
+| `literal-output` | speed | ray-QuaternionLerp | 17677 | 17461 | 5274 | 5198 | 1.22193% |
+| `literal-output` | speed | ray-QuaternionMultiply | 20567 | 20351 | 5782 | 5706 | 1.05023% |
+| `literal-output` | speed | ray-QuaternionNlerp | 52091 | 51875 | 6813 | 6737 | 0.41466% |
+| `literal-output` | speed | ray-QuaternionNormalize | 33377 | 33161 | 6025 | 5949 | 0.64715% |
+| `literal-output` | speed | ray-QuaternionSlerp | 129750 | 129534 | 12773 | 12697 | 0.16647% |
+| `literal-output` | speed | ray-QuaternionToEuler | 56897 | 56681 | 10984 | 10908 | 0.37963% |
+| `literal-output` | speed | ray-QuaternionToMatrix | 47529 | 47313 | 6022 | 5946 | 0.45446% |
+| `literal-output` | speed | ray-Remap | 13323 | 13107 | 5258 | 5182 | 1.62126% |
+| `literal-output` | speed | ray-Vector2Angle | 24266 | 24050 | 9003 | 8927 | 0.89013% |
+| `literal-output` | speed | ray-Vector2CrossProduct | 5219 | 5003 | 4742 | 4666 | 4.13872% |
+| `literal-output` | speed | ray-Vector2LineAngle | 85160 | 84944 | 6059 | 5980 | 0.25364% |
+| `literal-output` | speed | ray-Vector2Rotate | 107401 | 107185 | 8232 | 8156 | 0.20112% |
+| `literal-output` | speed | ray-Vector3Angle | 106877 | 106661 | 9526 | 9450 | 0.20210% |
+| `literal-output` | speed | ray-Vector3Barycenter | 57703 | 57487 | 7334 | 7258 | 0.37433% |
+| `literal-output` | speed | ray-Vector3Clamp | 14162 | 13946 | 1648 | 1569 | 1.52521% |
+| `literal-output` | speed | ray-Vector3ClampValue | 26520 | 26304 | 6285 | 6209 | 0.81448% |
+| `literal-output` | speed | ray-Vector3CrossProduct | 14257 | 14041 | 5006 | 4930 | 1.51505% |
+| `literal-output` | speed | ray-Vector3CubicHermite | 66134 | 65918 | 6826 | 6750 | 0.32661% |
+| `literal-output` | speed | ray-Vector3Distance | 24785 | 24569 | 4497 | 4421 | 0.87149% |
+| `literal-output` | speed | ray-Vector3DotProduct | 6452 | 6236 | 4750 | 4674 | 3.34780% |
+| `literal-output` | speed | ray-Vector3Length | 19306 | 19090 | 4997 | 4921 | 1.11882% |
+| `literal-output` | speed | ray-Vector3Lerp | 14955 | 14739 | 5010 | 4934 | 1.44433% |
+| `literal-output` | speed | ray-Vector3Max | 10420 | 10204 | 1198 | 1119 | 2.07294% |
+| `literal-output` | speed | ray-Vector3Min | 9913 | 9697 | 1198 | 1119 | 2.17896% |
+| `literal-output` | speed | ray-Vector3MoveTowards | 52076 | 51860 | 6549 | 6473 | 0.41478% |
+| `literal-output` | speed | ray-Vector3Normalize | 29841 | 29625 | 5765 | 5689 | 0.72384% |
+| `literal-output` | speed | ray-Vector3Perpendicular | 12655 | 12439 | 5532 | 5456 | 1.70684% |
+| `literal-output` | speed | ray-Vector3Project | 21758 | 21542 | 5774 | 5698 | 0.99274% |
+| `literal-output` | speed | ray-Vector3Reflect | 15363 | 15147 | 5262 | 5186 | 1.40598% |
+| `literal-output` | speed | ray-Vector3Refract | 43309 | 43093 | 6293 | 6217 | 0.49874% |
+| `literal-output` | speed | ray-Vector3Reject | 25111 | 24895 | 5774 | 5698 | 0.86018% |
+| `literal-output` | speed | ray-Vector3RotateByAxisAngle | 138460 | 138244 | 10522 | 10446 | 0.15600% |
+| `literal-output` | speed | ray-Vector3RotateByQuaternion | 42791 | 42575 | 7314 | 7238 | 0.50478% |
+| `literal-output` | speed | ray-Vector3Transform | 20320 | 20104 | 5826 | 5750 | 1.06299% |
+| `literal-output` | speed | ray-Vector3Unproject | 182794 | 182578 | 15618 | 15542 | 0.11817% |
+| `literal-output` | speed | ray-Wrap | 12598 | 12382 | 6392 | 6316 | 1.71456% |
+| `literal-output` | size | algo-1 | 26831 | 26615 | 749 | 670 | 10.54740% |
+| `literal-output` | size | algo-10 | 5673 | 5457 | 437 | 358 | 18.07780% |
+| `literal-output` | size | algo-1008 | 17313 | 17097 | 718 | 639 | 11.00279% |
+| `literal-output` | size | algo-101 | 4746 | 4530 | 648 | 569 | 12.19136% |
+| `literal-output` | size | algo-1019 | 14039 | 13823 | 760 | 681 | 10.39474% |
+| `literal-output` | size | algo-1026 | 19625 | 19409 | 866 | 787 | 9.12240% |
+| `literal-output` | size | algo-104 | 6590 | 6374 | 528 | 449 | 14.96212% |
+| `literal-output` | size | algo-108 | 30069 | 29853 | 666 | 587 | 11.86186% |
+| `literal-output` | size | algo-1089 | 12538 | 12322 | 635 | 556 | 12.44094% |
+| `literal-output` | size | algo-109 | 19901 | 19685 | 680 | 601 | 11.61765% |
+| `literal-output` | size | algo-11 | 2396 | 2180 | 356 | 277 | 22.19101% |
+| `literal-output` | size | algo-110 | 16154 | 15938 | 662 | 583 | 11.93353% |
+| `literal-output` | size | algo-112 | 9304 | 9088 | 583 | 504 | 13.55060% |
+| `literal-output` | size | algo-1137 | 2032 | 1816 | 272 | 193 | 29.04412% |
+| `literal-output` | size | algo-1147 | 29447 | 29231 | 1215 | 1136 | 6.50206% |
+| `literal-output` | size | algo-1184 | 2396 | 2180 | 356 | 277 | 22.19101% |
+| `literal-output` | size | algo-1189 | 6939 | 6723 | 498 | 419 | 15.86345% |
+| `literal-output` | size | algo-119 | 23970 | 23754 | 534 | 455 | 14.79401% |
+| `literal-output` | size | algo-12 | 20089 | 19953 | 2316 | 2313 | 0.12953% |
+| `literal-output` | size | algo-1207 | 8528034 | 8527818 | 1108 | 1029 | 7.12996% |
+| `literal-output` | size | algo-121 | 2396 | 2180 | 356 | 277 | 22.19101% |
+| `literal-output` | size | algo-124 | 36067 | 35851 | 738 | 659 | 10.70461% |
+| `literal-output` | size | algo-125 | 19119 | 18903 | 628 | 549 | 12.57962% |
+| `literal-output` | size | algo-1283 | 43236 | 43020 | 1058 | 979 | 7.46692% |
+| `literal-output` | size | algo-13 | 9538 | 9322 | 606 | 527 | 13.03630% |
+| `literal-output` | size | algo-136 | 2318 | 2102 | 338 | 259 | 23.37278% |
+| `literal-output` | size | algo-141 | 6349 | 6137 | 539 | 462 | 14.28571% |
+| `literal-output` | size | algo-142 | 6563 | 6347 | 565 | 486 | 13.98230% |
+| `literal-output` | size | algo-1524 | 21625 | 21409 | 700 | 621 | 11.28571% |
+| `literal-output` | size | algo-153 | 2240 | 2024 | 320 | 241 | 24.68750% |
+| `literal-output` | size | algo-16 | 66140 | 65924 | 1080 | 1001 | 7.31481% |
+| `literal-output` | size | algo-160 | 7382 | 7170 | 593 | 516 | 12.98482% |
+| `literal-output` | size | algo-1653 | 11397 | 11181 | 474 | 395 | 16.66667% |
+| `literal-output` | size | algo-1657 | 141518 | 141302 | 1921 | 1842 | 4.11244% |
+| `literal-output` | size | algo-169 | 2236 | 2020 | 317 | 238 | 24.92114% |
+| `literal-output` | size | algo-1695 | 994282 | 994066 | 794 | 715 | 9.94962% |
+| `literal-output` | size | algo-17 | 58822 | 58686 | 1158 | 1155 | 0.25907% |
+| `literal-output` | size | algo-1704 | 6873 | 6657 | 450 | 371 | 17.55556% |
+| `literal-output` | size | algo-1752 | 4899 | 4683 | 497 | 418 | 15.89537% |
+| `literal-output` | size | algo-1769 | 15644 | 15428 | 634 | 555 | 12.46057% |
+| `literal-output` | size | algo-1833 | 38191 | 37975 | 836 | 757 | 9.44976% |
+| `literal-output` | size | algo-1838 | 171400 | 171184 | 2017 | 1938 | 3.91671% |
+| `literal-output` | size | algo-189 | 25939 | 25723 | 467 | 388 | 16.91649% |
+| `literal-output` | size | algo-190 | 24747 | 24531 | 503 | 424 | 15.70577% |
+| `literal-output` | size | algo-191 | 18292 | 18076 | 442 | 363 | 17.87330% |
+| `literal-output` | size | algo-2 | 19817 | 19603 | 920 | 842 | 8.47826% |
+| `literal-output` | size | algo-20 | 9808 | 9592 | 897 | 818 | 8.80713% |
+| `literal-output` | size | algo-201 | 2032 | 1816 | 272 | 193 | 29.04412% |
+| `literal-output` | size | algo-2024 | 42244 | 42028 | 569 | 490 | 13.88401% |
+| `literal-output` | size | algo-203 | 8137 | 7921 | 511 | 432 | 15.45988% |
+| `literal-output` | size | algo-206 | 9129 | 8913 | 494 | 415 | 15.99190% |
+| `literal-output` | size | algo-2095 | 9505 | 9289 | 612 | 533 | 12.90850% |
+| `literal-output` | size | algo-21 | 15303 | 15087 | 713 | 634 | 11.07994% |
+| `literal-output` | size | algo-2125 | 8571 | 8355 | 616 | 537 | 12.82468% |
+| `literal-output` | size | algo-2130 | 9877 | 9665 | 677 | 600 | 11.37371% |
+| `literal-output` | size | algo-215 | 35851 | 35635 | 752 | 673 | 10.50532% |
+| `literal-output` | size | algo-217 | 34318 | 34102 | 805 | 726 | 9.81366% |
+| `literal-output` | size | algo-2222 | 15363 | 15147 | 524 | 445 | 15.07634% |
+| `literal-output` | size | algo-223 | 4203 | 3987 | 688 | 609 | 11.48256% |
+| `literal-output` | size | algo-2256 | 331258 | 331042 | 947 | 868 | 8.34213% |
+| `literal-output` | size | algo-226 | 12924 | 12708 | 537 | 458 | 14.71136% |
+| `literal-output` | size | algo-2270 | 2396 | 2180 | 356 | 277 | 22.19101% |
+| `literal-output` | size | algo-2279 | 11339 | 11123 | 1297 | 1218 | 6.09098% |
+| `literal-output` | size | algo-230 | 6257 | 6041 | 564 | 485 | 14.00709% |
+| `literal-output` | size | algo-231 | 2125 | 1909 | 296 | 217 | 26.68919% |
+| `literal-output` | size | algo-234 | 7627 | 7415 | 638 | 561 | 12.06897% |
+| `literal-output` | size | algo-236 | 23557 | 23341 | 1202 | 1123 | 6.57238% |
+| `literal-output` | size | algo-24 | 9449 | 9233 | 523 | 444 | 15.10516% |
+| `literal-output` | size | algo-242 | 20121 | 19905 | 547 | 468 | 14.44241% |
+| `literal-output` | size | algo-26 | 10123 | 9907 | 448 | 369 | 17.63393% |
+| `literal-output` | size | algo-268 | 2266 | 2050 | 326 | 247 | 24.23313% |
+| `literal-output` | size | algo-27 | 14743 | 14527 | 452 | 373 | 17.47788% |
+| `literal-output` | size | algo-274 | 32515 | 32299 | 1356 | 1277 | 5.82596% |
+| `literal-output` | size | algo-278 | 6673 | 6457 | 365 | 286 | 21.64384% |
+| `literal-output` | size | algo-28 | 12433 | 12217 | 616 | 537 | 12.82468% |
+| `literal-output` | size | algo-283 | 12031 | 11815 | 458 | 379 | 17.24891% |
+| `literal-output` | size | algo-287 | 21936 | 21720 | 779 | 700 | 10.14121% |
+| `literal-output` | size | algo-29 | 2032 | 1816 | 272 | 193 | 29.04412% |
+| `literal-output` | size | algo-3 | 24839 | 24623 | 531 | 452 | 14.87759% |
+| `literal-output` | size | algo-32 | 41649 | 41433 | 1210 | 1131 | 6.52893% |
+| `literal-output` | size | algo-344 | 7890 | 7754 | 237 | 233 | 1.68776% |
+| `literal-output` | size | algo-35 | 2344 | 2128 | 344 | 265 | 22.96512% |
+| `literal-output` | size | algo-367 | 1198184 | 1197968 | 442 | 363 | 17.87330% |
+| `literal-output` | size | algo-38 | 105174 | 105038 | 1407 | 1403 | 0.28429% |
+| `literal-output` | size | algo-387 | 41854 | 41638 | 636 | 557 | 12.42138% |
+| `literal-output` | size | algo-389 | 10594 | 10378 | 427 | 348 | 18.50117% |
+| `literal-output` | size | algo-4 | 54306 | 54090 | 2996 | 2917 | 2.63685% |
+| `literal-output` | size | algo-404 | 6381 | 6165 | 578 | 499 | 13.66782% |
+| `literal-output` | size | algo-42 | 19352 | 19136 | 981 | 902 | 8.05301% |
+| `literal-output` | size | algo-434 | 13981 | 13765 | 431 | 352 | 18.32947% |
+| `literal-output` | size | algo-442 | 23200 | 22984 | 993 | 914 | 7.95569% |
+| `literal-output` | size | algo-45 | 21214 | 20998 | 1116 | 1037 | 7.07885% |
+| `literal-output` | size | algo-461 | 10965 | 10749 | 453 | 374 | 17.43929% |
+| `literal-output` | size | algo-476 | 2032 | 1816 | 272 | 193 | 29.04412% |
+| `literal-output` | size | algo-485 | 2310 | 2094 | 332 | 253 | 23.79518% |
+| `literal-output` | size | algo-50 | 56307 | 56091 | 1640 | 1561 | 4.81707% |
+| `literal-output` | size | algo-509 | 57262 | 57046 | 314 | 235 | 25.15924% |
+| `literal-output` | size | algo-520 | 4700 | 4484 | 440 | 361 | 17.95455% |
+| `literal-output` | size | algo-53 | 2292 | 2076 | 332 | 253 | 23.79518% |
+| `literal-output` | size | algo-540 | 2268 | 2052 | 323 | 244 | 24.45820% |
+| `literal-output` | size | algo-561 | 35550 | 35334 | 798 | 719 | 9.89975% |
+| `literal-output` | size | algo-567 | 21995 | 21779 | 1129 | 1050 | 6.99734% |
+| `literal-output` | size | algo-617 | 22446 | 22230 | 861 | 782 | 9.17538% |
+| `literal-output` | size | algo-62 | 87144 | 86928 | 913 | 834 | 8.65279% |
+| `literal-output` | size | algo-63 | 19542 | 19326 | 1031 | 952 | 7.66246% |
+| `literal-output` | size | algo-647 | 34415 | 34199 | 537 | 458 | 14.71136% |
+| `literal-output` | size | algo-66 | 7176 | 6960 | 634 | 555 | 12.46057% |
+| `literal-output` | size | algo-669 | 9599 | 9383 | 642 | 563 | 12.30530% |
+| `literal-output` | size | algo-674 | 2396 | 2180 | 356 | 277 | 22.19101% |
+| `literal-output` | size | algo-69 | 195619 | 195403 | 1027 | 948 | 7.69231% |
+| `literal-output` | size | algo-7 | 2032 | 1816 | 272 | 193 | 29.04412% |
+| `literal-output` | size | algo-700 | 4912 | 4696 | 536 | 457 | 14.73881% |
+| `literal-output` | size | algo-701 | 11393 | 11177 | 703 | 624 | 11.23755% |
+| `literal-output` | size | algo-704 | 2344 | 2128 | 344 | 265 | 22.96512% |
+| `literal-output` | size | algo-709 | 22136 | 22000 | 253 | 249 | 1.58103% |
+| `literal-output` | size | algo-75 | 16287 | 16071 | 551 | 472 | 14.33757% |
+| `literal-output` | size | algo-771 | 29125 | 28909 | 473 | 394 | 16.70190% |
+| `literal-output` | size | algo-79 | 32103 | 31887 | 1368 | 1289 | 5.77485% |
+| `literal-output` | size | algo-8 | 4597682 | 4597466 | 4704 | 4625 | 1.67942% |
+| `literal-output` | size | algo-807 | 22403 | 22187 | 1136 | 1057 | 6.95423% |
+| `literal-output` | size | algo-82 | 7708 | 7492 | 560 | 481 | 14.10714% |
+| `literal-output` | size | algo-83 | 8652 | 8436 | 524 | 445 | 15.07634% |
+| `literal-output` | size | algo-852 | 2318 | 2102 | 338 | 259 | 23.37278% |
+| `literal-output` | size | algo-876 | 6113 | 5901 | 524 | 447 | 14.69466% |
+| `literal-output` | size | algo-9 | 10102 | 9886 | 585 | 506 | 13.50427% |
+| `literal-output` | size | algo-905 | 18357 | 18141 | 682 | 603 | 11.58358% |
+| `literal-output` | size | algo-917 | 11838 | 11702 | 331 | 327 | 1.20846% |
+| `literal-output` | size | algo-931 | 20791 | 20575 | 1107 | 1028 | 7.13640% |
+| `literal-output` | size | algo-938 | 10152 | 9936 | 641 | 562 | 12.32449% |
+| `literal-output` | size | algo-94 | 15679 | 15463 | 759 | 680 | 10.40843% |
+| `literal-output` | size | algo-953 | 13098 | 12882 | 657 | 578 | 12.02435% |
+| `literal-output` | size | algo-965 | 4505 | 4289 | 587 | 508 | 13.45826% |
+| `literal-output` | size | algo-977 | 15996 | 15780 | 805 | 726 | 9.81366% |
+| `literal-output` | size | algo-979 | 34227 | 34011 | 1104 | 1025 | 7.15580% |
+| `literal-output` | size | algo-98 | 13544 | 13328 | 702 | 623 | 11.25356% |
+| `literal-output` | size | algo-997 | 8648 | 8432 | 936 | 857 | 8.44017% |
+| `literal-output` | size | dsp-abs | 37264 | 37048 | 576 | 497 | 13.71528% |
+| `literal-output` | size | dsp-absmax | 21840 | 21624 | 840 | 761 | 9.40476% |
+| `literal-output` | size | dsp-absmin | 21189 | 20973 | 840 | 761 | 9.40476% |
+| `literal-output` | size | dsp-accumulate | 45404 | 45188 | 1153 | 1074 | 6.85169% |
+| `literal-output` | size | dsp-add | 70572 | 70356 | 1226 | 1147 | 6.44372% |
+| `literal-output` | size | dsp-bartlett | 480755 | 480539 | 2276 | 2197 | 3.47100% |
+| `literal-output` | size | dsp-barycenter | 236169 | 235953 | 2290 | 2211 | 3.44978% |
+| `literal-output` | size | dsp-biquad_cascade_df1 | 1733964 | 1733748 | 2327 | 2248 | 3.39493% |
+| `literal-output` | size | dsp-biquad_cascade_df2T | 1958240 | 1958024 | 2112 | 2033 | 3.74053% |
+| `literal-output` | size | dsp-biquad_cascade_stereo_df2T | 1856269 | 1856053 | 2482 | 2403 | 3.18292% |
+| `literal-output` | size | dsp-bitonic_sort | 187154 | 186938 | 1333 | 1254 | 5.92648% |
+| `literal-output` | size | dsp-blackman_harris_92db | 11661589 | 11661373 | 4224 | 4145 | 1.87027% |
+| `literal-output` | size | dsp-braycurtis_distance | 186406 | 186190 | 1800 | 1721 | 4.38889% |
+| `literal-output` | size | dsp-bubble_sort | 144553 | 144337 | 908 | 829 | 8.70044% |
+| `literal-output` | size | dsp-canberra_distance | 275344 | 275128 | 1993 | 1914 | 3.96387% |
+| `literal-output` | size | dsp-chebyshev_distance | 68948 | 68732 | 1497 | 1418 | 5.27722% |
+| `literal-output` | size | dsp-cityblock_distance | 98764 | 98548 | 1274 | 1195 | 6.20094% |
+| `literal-output` | size | dsp-clip | 55662 | 55446 | 792 | 713 | 9.97475% |
+| `literal-output` | size | dsp-cmplx_conj | 32125 | 31909 | 576 | 497 | 13.71528% |
+| `literal-output` | size | dsp-cmplx_dot_prod | 349214 | 348998 | 1913 | 1834 | 4.12964% |
+| `literal-output` | size | dsp-cmplx_mag | 276687 | 276471 | 1901 | 1822 | 4.15571% |
+| `literal-output` | size | dsp-cmplx_mag_squared | 179514 | 179298 | 1630 | 1551 | 4.84663% |
+| `literal-output` | size | dsp-cmplx_mult_cmplx | 337342 | 337126 | 1878 | 1799 | 4.20660% |
+| `literal-output` | size | dsp-cmplx_mult_real | 173757 | 173541 | 1189 | 1110 | 6.64424% |
+| `literal-output` | size | dsp-conv | 1620667 | 1620451 | 1871 | 1792 | 4.22234% |
+| `literal-output` | size | dsp-conv_partial | 1053891 | 1053675 | 1975 | 1896 | 4.00000% |
+| `literal-output` | size | dsp-copy | 32605 | 32389 | 542 | 463 | 14.57565% |
+| `literal-output` | size | dsp-correlate | 1651511 | 1651295 | 2117 | 2038 | 3.73170% |
+| `literal-output` | size | dsp-correlation_distance | 879006 | 878790 | 3165 | 3086 | 2.49605% |
+| `literal-output` | size | dsp-cosine_distance | 578505 | 578289 | 2627 | 2548 | 3.00723% |
+| `literal-output` | size | dsp-dot_prod | 177309 | 177093 | 1667 | 1588 | 4.73905% |
+| `literal-output` | size | dsp-entropy | 4120078 | 4119862 | 3129 | 3050 | 2.52477% |
+| `literal-output` | size | dsp-euclidean_distance | 258319 | 258103 | 1959 | 1880 | 4.03267% |
+| `literal-output` | size | dsp-fir | 707940 | 707724 | 1976 | 1897 | 3.99798% |
+| `literal-output` | size | dsp-fir_decimate | 356865 | 356649 | 2299 | 2220 | 3.43628% |
+| `literal-output` | size | dsp-fir_interpolate | 1410497 | 1410281 | 2093 | 2014 | 3.77449% |
+| `literal-output` | size | dsp-fir_lattice | 1543660 | 1543444 | 2023 | 1944 | 3.90509% |
+| `literal-output` | size | dsp-hamming | 3941055 | 3940839 | 4043 | 3964 | 1.95399% |
+| `literal-output` | size | dsp-hanning | 3919575 | 3919359 | 4048 | 3969 | 1.95158% |
+| `literal-output` | size | dsp-heap_sort | 288718 | 288502 | 1359 | 1280 | 5.81310% |
+| `literal-output` | size | dsp-hft90d | 15556938 | 15556722 | 4285 | 4206 | 1.84364% |
+| `literal-output` | size | dsp-iir_lattice | 2524420 | 2524204 | 2211 | 2132 | 3.57304% |
+| `literal-output` | size | dsp-insertion_sort | 94758 | 94542 | 878 | 799 | 8.99772% |
+| `literal-output` | size | dsp-jensenshannon_distance | 7664825 | 7664609 | 4082 | 4003 | 1.93533% |
+| `literal-output` | size | dsp-kullback_leibler | 3745620 | 3745404 | 3642 | 3563 | 2.16914% |
+| `literal-output` | size | dsp-logsumexp | 1755737 | 1755521 | 3770 | 3691 | 2.09549% |
+| `literal-output` | size | dsp-mat_add | 25779 | 25563 | 1372 | 1293 | 5.75802% |
+| `literal-output` | size | dsp-mat_cmplx_mult | 356172 | 355956 | 2248 | 2169 | 3.51423% |
+| `literal-output` | size | dsp-mat_cmplx_trans | 18293 | 18077 | 725 | 646 | 10.89655% |
+| `literal-output` | size | dsp-mat_mult | 87025 | 86809 | 1991 | 1912 | 3.96786% |
+| `literal-output` | size | dsp-mat_scale | 45105 | 44889 | 1259 | 1180 | 6.27482% |
+| `literal-output` | size | dsp-mat_sub | 26198 | 25982 | 1391 | 1312 | 5.67937% |
+| `literal-output` | size | dsp-mat_trans | 12249 | 12033 | 768 | 689 | 10.28646% |
+| `literal-output` | size | dsp-mat_vec_mult | 46508 | 46292 | 2570 | 2491 | 3.07393% |
+| `literal-output` | size | dsp-max | 18616 | 18400 | 794 | 715 | 9.94962% |
+| `literal-output` | size | dsp-mean | 56958 | 56742 | 1790 | 1711 | 4.41341% |
+| `literal-output` | size | dsp-merge_sort | 177159 | 176943 | 1323 | 1244 | 5.97128% |
+| `literal-output` | size | dsp-min | 17602 | 17386 | 794 | 715 | 9.94962% |
+| `literal-output` | size | dsp-minkowski_distance | 11226570 | 11226354 | 4850 | 4771 | 1.62887% |
+| `literal-output` | size | dsp-mse | 256067 | 255851 | 2298 | 2219 | 3.43777% |
+| `literal-output` | size | dsp-mult | 165043 | 164827 | 1127 | 1048 | 7.00976% |
+| `literal-output` | size | dsp-negate | 32845 | 32629 | 546 | 467 | 14.46886% |
+| `literal-output` | size | dsp-nuttall3 | 7735801 | 7735585 | 4135 | 4056 | 1.91052% |
+| `literal-output` | size | dsp-offset | 68649 | 68433 | 1155 | 1076 | 6.83983% |
+| `literal-output` | size | dsp-power | 186935 | 186719 | 1584 | 1505 | 4.98737% |
+| `literal-output` | size | dsp-quaternion2rotation | 771469 | 771253 | 2529 | 2450 | 3.12376% |
+| `literal-output` | size | dsp-quaternion_conjugate | 31245 | 31029 | 674 | 595 | 11.72107% |
+| `literal-output` | size | dsp-quaternion_inverse | 323336 | 323120 | 2290 | 2211 | 3.44978% |
+| `literal-output` | size | dsp-quaternion_norm | 233022 | 232806 | 2032 | 1953 | 3.88780% |
+| `literal-output` | size | dsp-quaternion_normalize | 372086 | 371870 | 2551 | 2472 | 3.09682% |
+| `literal-output` | size | dsp-quaternion_product | 682648 | 682432 | 2404 | 2325 | 3.28619% |
+| `literal-output` | size | dsp-quick_sort | 165341 | 165125 | 1280 | 1201 | 6.17188% |
+| `literal-output` | size | dsp-rms | 213276 | 213060 | 2429 | 2350 | 3.25237% |
+| `literal-output` | size | dsp-scale | 172890 | 172674 | 1056 | 977 | 7.48106% |
+| `literal-output` | size | dsp-selection_sort | 162094 | 161878 | 967 | 888 | 8.16960% |
+| `literal-output` | size | dsp-std | 326594 | 326378 | 2725 | 2646 | 2.89908% |
+| `literal-output` | size | dsp-sub | 73431 | 73215 | 1245 | 1166 | 6.34538% |
+| `literal-output` | size | dsp-var | 313807 | 313591 | 2398 | 2319 | 3.29441% |
+| `literal-output` | size | dsp-vexp | 1407060 | 1406844 | 3420 | 3341 | 2.30994% |
+| `literal-output` | size | dsp-vlog | 2063473 | 2063257 | 3315 | 3236 | 2.38311% |
+| `literal-output` | size | dsp-weighted_average | 225520 | 225304 | 2064 | 1985 | 3.82752% |
+| `literal-output` | size | dsp-welch | 469629 | 469413 | 2154 | 2075 | 3.66760% |
+| `literal-output` | size | lib-atof | 177323 | 177187 | 6977 | 6945 | 0.45865% |
+| `literal-output` | size | lib-atoi | 19042 | 18906 | 2199 | 2167 | 1.45521% |
+| `literal-output` | size | lib-atol | 30508 | 30372 | 2312 | 2280 | 1.38408% |
+| `literal-output` | size | lib-bsearch | 5096 | 4960 | 653 | 621 | 4.90046% |
+| `literal-output` | size | lib-heapsort | 148079 | 147943 | 1524 | 1492 | 2.09974% |
+| `literal-output` | size | lib-memchr | 12139 | 12003 | 322 | 318 | 1.24224% |
+| `literal-output` | size | lib-memcmp | 10919 | 10783 | 539 | 507 | 5.93692% |
+| `literal-output` | size | lib-memmem | 12979 | 12843 | 506 | 502 | 0.79051% |
+| `literal-output` | size | lib-memrchr | 9609 | 9473 | 320 | 316 | 1.25000% |
+| `literal-output` | size | lib-memset | 15531 | 15395 | 629 | 625 | 0.63593% |
+| `literal-output` | size | lib-strcat | 23500 | 23364 | 334 | 330 | 1.19760% |
+| `literal-output` | size | lib-strchr | 62824 | 62688 | 698 | 694 | 0.57307% |
+| `literal-output` | size | lib-strchrnul | 79977 | 79841 | 682 | 678 | 0.58651% |
+| `literal-output` | size | lib-strcmp | 7550 | 7414 | 495 | 463 | 6.46465% |
+| `literal-output` | size | lib-strcpy | 15094 | 14958 | 320 | 316 | 1.25000% |
+| `literal-output` | size | lib-strcspn | 27987 | 27851 | 1039 | 1007 | 3.07988% |
+| `literal-output` | size | lib-strdup | 15593 | 15457 | 461 | 457 | 0.86768% |
+| `literal-output` | size | lib-strncat | 17670 | 17534 | 408 | 404 | 0.98039% |
+| `literal-output` | size | lib-strncmp | 10338 | 10202 | 548 | 516 | 5.83942% |
+| `literal-output` | size | lib-strncpy | 14296 | 14160 | 437 | 433 | 0.91533% |
+| `literal-output` | size | lib-strndup | 14604 | 14468 | 492 | 488 | 0.81301% |
+| `literal-output` | size | lib-strnlen | 7917 | 7781 | 405 | 373 | 7.90123% |
+| `literal-output` | size | lib-strnstr | 14160 | 14024 | 473 | 469 | 0.84567% |
+| `literal-output` | size | lib-strrchr | 6719 | 6583 | 350 | 346 | 1.14286% |
+| `literal-output` | size | lib-strspn | 35732 | 35596 | 625 | 593 | 5.12000% |
+| `literal-output` | size | lib-strstr | 12518 | 12382 | 347 | 343 | 1.15274% |
+| `literal-output` | size | lib-strtok | 40081 | 40025 | 482 | 482 | 0.00000% |
+| `literal-output` | size | lib-strtol | 98981 | 98845 | 3070 | 3038 | 1.04235% |
+| `literal-output` | size | lib-strtoul | 87108 | 86972 | 2997 | 2965 | 1.06773% |
+| `literal-output` | size | ray-Clamp | 3423 | 3207 | 608 | 529 | 12.99342% |
+| `literal-output` | size | ray-FloatEquals | 19421 | 19205 | 2218 | 2139 | 3.56177% |
+| `literal-output` | size | ray-Lerp | 16987 | 16771 | 1467 | 1388 | 5.38514% |
+| `literal-output` | size | ray-MatrixAdd | 56195 | 55979 | 2524 | 2445 | 3.12995% |
+| `literal-output` | size | ray-MatrixCompose | 528713 | 528497 | 6615 | 6536 | 1.19426% |
+| `literal-output` | size | ray-MatrixDeterminant | 95547 | 95331 | 3241 | 3162 | 2.43752% |
+| `literal-output` | size | ray-MatrixFrustum | 126575 | 126359 | 2784 | 2705 | 2.83764% |
+| `literal-output` | size | ray-MatrixInvert | 325143 | 324927 | 5834 | 5755 | 1.35413% |
+| `literal-output` | size | ray-MatrixLookAt | 483986 | 483770 | 4294 | 4215 | 1.83978% |
+| `literal-output` | size | ray-MatrixMultiply | 262448 | 262232 | 5146 | 5067 | 1.53517% |
+| `literal-output` | size | ray-MatrixMultiplyValue | 95007 | 94791 | 1789 | 1710 | 4.41587% |
+| `literal-output` | size | ray-MatrixOrtho | 88071 | 87855 | 2316 | 2237 | 3.41105% |
+| `literal-output` | size | ray-MatrixPerspective | 311912 | 311696 | 4810 | 4731 | 1.64241% |
+| `literal-output` | size | ray-MatrixRotate | 877805 | 877589 | 5577 | 5498 | 1.41653% |
+| `literal-output` | size | ray-MatrixRotateXYZ | 1140940 | 1140724 | 4592 | 4513 | 1.72038% |
+| `literal-output` | size | ray-MatrixRotateZYX | 1133828 | 1133612 | 4690 | 4611 | 1.68443% |
+| `literal-output` | size | ray-MatrixScale | 24246 | 24030 | 798 | 719 | 9.89975% |
+| `literal-output` | size | ray-MatrixSubtract | 58523 | 58307 | 2543 | 2464 | 3.10657% |
+| `literal-output` | size | ray-MatrixTrace | 10933 | 10717 | 1351 | 1272 | 5.84752% |
+| `literal-output` | size | ray-MatrixTranslate | 24306 | 24090 | 816 | 737 | 9.68137% |
+| `literal-output` | size | ray-MatrixTranspose | 27113 | 26897 | 1290 | 1211 | 6.12403% |
+| `literal-output` | size | ray-Normalize | 15571 | 15355 | 1525 | 1446 | 5.18033% |
+| `literal-output` | size | ray-QuaternionCubicHermiteSpline | 310882 | 310666 | 4626 | 4547 | 1.70774% |
+| `literal-output` | size | ray-QuaternionFromAxisAngle | 502317 | 502101 | 5109 | 5030 | 1.54629% |
+| `literal-output` | size | ray-QuaternionFromEuler | 957497 | 957281 | 4270 | 4191 | 1.85012% |
+| `literal-output` | size | ray-QuaternionFromMatrix | 68822 | 68606 | 3437 | 3358 | 2.29852% |
+| `literal-output` | size | ray-QuaternionFromVector3ToVector3 | 281426 | 281210 | 3533 | 3454 | 2.23606% |
+| `literal-output` | size | ray-QuaternionLerp | 61429 | 61213 | 1901 | 1822 | 4.15571% |
+| `literal-output` | size | ray-QuaternionMultiply | 69302 | 69086 | 2454 | 2375 | 3.21923% |
+| `literal-output` | size | ray-QuaternionNlerp | 182134 | 181918 | 3330 | 3251 | 2.37237% |
+| `literal-output` | size | ray-QuaternionNormalize | 108646 | 108430 | 2659 | 2580 | 2.97104% |
+| `literal-output` | size | ray-QuaternionSlerp | 505356 | 505140 | 6812 | 6733 | 1.15972% |
+| `literal-output` | size | ray-QuaternionToEuler | 239363 | 239147 | 5035 | 4956 | 1.56902% |
+| `literal-output` | size | ray-QuaternionToMatrix | 187906 | 187690 | 2452 | 2373 | 3.22186% |
+| `literal-output` | size | ray-Remap | 33619 | 33403 | 2003 | 1924 | 3.94408% |
+| `literal-output` | size | ray-Vector2Angle | 85867 | 85651 | 4053 | 3974 | 1.94917% |
+| `literal-output` | size | ray-Vector2CrossProduct | 23533 | 23317 | 1550 | 1471 | 5.09677% |
+| `literal-output` | size | ray-Vector2LineAngle | 155756 | 155540 | 4110 | 4031 | 1.92214% |
+| `literal-output` | size | ray-Vector2Rotate | 497458 | 497242 | 3887 | 3808 | 2.03242% |
+| `literal-output` | size | ray-Vector3Angle | 359335 | 359119 | 4663 | 4584 | 1.69419% |
+| `literal-output` | size | ray-Vector3Barycenter | 250883 | 250667 | 3284 | 3205 | 2.40560% |
+| `literal-output` | size | ray-Vector3Clamp | 14379 | 14163 | 1619 | 1540 | 4.87956% |
+| `literal-output` | size | ray-Vector3ClampValue | 80980 | 80764 | 2682 | 2603 | 2.94556% |
+| `literal-output` | size | ray-Vector3CrossProduct | 69795 | 69579 | 1808 | 1729 | 4.36947% |
+| `literal-output` | size | ray-Vector3CubicHermite | 378748 | 378532 | 3091 | 3012 | 2.55581% |
+| `literal-output` | size | ray-Vector3Distance | 55892 | 55676 | 1991 | 1912 | 3.96786% |
+| `literal-output` | size | ray-Vector3DotProduct | 33419 | 33203 | 1634 | 1555 | 4.83476% |
+| `literal-output` | size | ray-Vector3Length | 47529 | 47313 | 1822 | 1743 | 4.33589% |
+| `literal-output` | size | ray-Vector3Lerp | 49565 | 49349 | 1781 | 1702 | 4.43571% |
+| `literal-output` | size | ray-Vector3Max | 10637 | 10421 | 1169 | 1090 | 6.75791% |
+| `literal-output` | size | ray-Vector3Min | 10130 | 9914 | 1169 | 1090 | 6.75791% |
+| `literal-output` | size | ray-Vector3MoveTowards | 137535 | 137319 | 2908 | 2829 | 2.71664% |
+| `literal-output` | size | ray-Vector3Normalize | 95087 | 94871 | 2540 | 2461 | 3.11024% |
+| `literal-output` | size | ray-Vector3Perpendicular | 34268 | 34052 | 2128 | 2049 | 3.71241% |
+| `literal-output` | size | ray-Vector3Project | 105581 | 105365 | 2326 | 2247 | 3.39639% |
+| `literal-output` | size | ray-Vector3Reflect | 99736 | 99520 | 1876 | 1797 | 4.21109% |
+| `literal-output` | size | ray-Vector3Refract | 188384 | 188168 | 2607 | 2528 | 3.03030% |
+| `literal-output` | size | ray-Vector3Reject | 114049 | 113833 | 2396 | 2317 | 3.29716% |
+| `literal-output` | size | ray-Vector3RotateByAxisAngle | 612361 | 612145 | 5676 | 5597 | 1.39183% |
+| `literal-output` | size | ray-Vector3RotateByQuaternion | 180693 | 180477 | 3370 | 3291 | 2.34421% |
+| `literal-output` | size | ray-Vector3Transform | 74817 | 74601 | 2369 | 2290 | 3.33474% |
+| `literal-output` | size | ray-Vector3Unproject | 826104 | 825888 | 9548 | 9469 | 0.82740% |
+| `literal-output` | size | ray-Wrap | 21981 | 21765 | 3101 | 3022 | 2.54757% |

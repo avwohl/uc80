@@ -338,6 +338,19 @@ class TestOnEmulator:
         ''')
         assert out == (b"printf 1\r\nputs\r\nc\r\nfputs\r\nfprintf\r\n")
 
+    @pytest.mark.parametrize("mode", ["--opt-code-size", "--opt-code-speed"])
+    @pytest.mark.parametrize("flags,lf", [((), b"\r\n"), (("--no-crlf",), b"\n")])
+    def test_literal_output_shares_cr_state(self, tmp_path, mode, flags, lf):
+        out = self.build_and_run(tmp_path, r'''
+            puts("x\r");
+            puts("y");
+            putchar('\r');
+            puts("");
+            puts("z");
+        ''', mode, *flags)
+        assert out == b"x\r\ny" + lf + b"\r\nz" + lf
+        assert "__puts_s" not in (tmp_path / "prog.mac").read_text()
+
     def test_no_crlf_restores_bare_lf_everywhere(self, tmp_path):
         out = self.build_and_run(tmp_path, r'''
             printf("printf %d\n", 1);

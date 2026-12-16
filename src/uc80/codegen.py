@@ -4151,6 +4151,8 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         self.enable_sdivmod_merge = True
         self.enable_for_entry = True
         self.enable_puts_small = True
+        self.enable_literal_output = False
+        self._literal_output = {}
         self.enable_compact_div16 = True
         self.compact_div16 = True
         self.enable_shr32_loop = True
@@ -5247,6 +5249,14 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                 and not explicit_printf_features and self.type_config.int_size == 2
                 and "printf" not in self._defined_function_names):
             self._small_printf = small_printf.conversions(unit, _decode_string_literal)
+
+        # Plan after printf simplification so all users of a helper count.
+        self._literal_output = {}
+        if self.enable_literal_output:
+            from . import literal_output
+            self._literal_output = literal_output.plan(
+                unit, _decode_string_literal, self._defined_function_names,
+                self.optnone, function_name)
 
         # Under --int=32, scanf's %d/%u/%x/%i store only 2 bytes into the
         # (4-byte) int pointed at, leaving the upper half garbage.  The
@@ -16714,6 +16724,11 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         # the char in E (docs/void_putchar.md)
         if discarded and self._putchar_v_try(expr):
             return
+
+        if discarded and id(expr) in self._literal_output:
+            from . import literal_output
+            if literal_output.emit(self, expr, self._literal_output[id(expr)]):
+                return
 
         # Get function parameter types if available
         param_types: list = []

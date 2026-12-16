@@ -182,6 +182,11 @@ class RegLocalsMixin:
                 return reads[t]
             if t == "__callhl":
                 return reglocals.H | reglocals.L
+            # Literal output introduces direct libc console calls. The
+            # character in E is the only input. Keep the conservative
+            # write mask and the usual rules for external assembly.
+            if t == "__conout" and self._literal_output:
+                return reglocals.E
             if t.startswith("__"):
                 return reglocals.helper_reads(t)
             return 0

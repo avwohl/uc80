@@ -1115,6 +1115,11 @@ def main() -> int:
              "(docs/k2_code_size.md)"
     )
     parser.add_argument(
+        "--no-literal-output",
+        action="store_true",
+        help="Keep string calls even when character output saves linked code"
+    )
+    parser.add_argument(
         "--no-puts-small",
         action="store_true",
         help="Call the libc puts, with its IX frame, and not __puts_s "
@@ -2125,6 +2130,13 @@ def main() -> int:
         gen.enable_rl_addr_taken = not args.no_rl_addr_taken
         gen.enable_range_div = not args.no_range_div
         gen.optimize_code_speed = args.opt_code_speed and not args.no_optimize
+        gen.enable_literal_output = (
+            (gen.optimize_code_speed or gen.optimize_code_size)
+            and gen.enable_void_putchar and gen.enable_puts_small
+            and embed_runtime and embed_startup and not rom and type_config == Z80_CPM
+            and not (args.no_literal_output or args.runtime_lib or args.startup_lib
+                     or args.embed_lib or args.asm_syntax == "sdas" or roots.isrs
+                     or sdcc_found.naked or optnone_all))
         gen.resident_loops = gen.optimize_code_speed and not args.no_resident_loops
         gen.scan_loops = gen.optimize_code_speed and not (args.no_scan_loops or uses_atomic)
         gen.byte_transfer = gen.optimize_code_speed and not args.no_byte_transfer

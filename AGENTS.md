@@ -12,6 +12,7 @@ python3 bench/check_modbus.py
 python3 bench/check_loop_ir.py
 python3 bench/check_loop_eval.py
 python3 bench/check_call_eval.py
+python3 bench/check_literal_output.py
 python3 bench/check_z80_bench.py --source snapshot
 ```
 
@@ -21,7 +22,8 @@ failed. The corpus check also runs 362 modern inputs for 501 total
 and 500 measured pairs per preset. Keep new programs in the full run
 as the collection grows. The [call evaluation check](docs/optimization_next.md)
 runs additional source extracts with fixed, volatile and runtime inputs
-separately from the 500 scored pairs.
+separately from the 500 scored pairs. The [output check](docs/address_optimization.md)
+uses four unedited external C tests with their own expected outputs.
 See [the full inventory](docs/corpus.md).
 See [the setup and source recipes](docs/early_unix.md) for the tools and
 verified downloads. Report any skipped checks, mismatches or regressions.

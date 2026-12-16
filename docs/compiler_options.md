@@ -56,6 +56,11 @@ requires the embedded runtime. Use `--no-call-eval` to disable just this
 step. The broader `--no-loop-eval` switch disables both evaluators.
 See the [trials and independent checks](optimization_next.md).
 
+For short literal output, both presets can replace a discarded string
+call with character calls when the estimated linked code shrinks. The
+decision accounts for other uses of the same library routine. Use
+`--no-literal-output` to disable [this choice](address_optimization.md).
+
 ### Optimize for speed
 
 With `--opt-code-speed`, uc80 can evaluate a bounded integer loop before
