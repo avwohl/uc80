@@ -11,20 +11,28 @@ import re
 from statistics import geometric_mean
 
 import early
+import early_report
 import check_loop_ir
 from early_markdown import table
-from retention import CONTROLS, FIELDS, MODES, RELEASE_CONTROLS, WORK, checksum, latest_compiler_change
+from retention import (CONTROLS, FIELDS, MODES, PEER_CONTROLS, RELEASE_CONTROLS,
+                       WORK, checksum, latest_compiler_change)
 
 SAVED = early.BENCH / "results/retention.csv.gz"
 LOOP_SAVED = early.BENCH / "results/loop_ir.csv.gz"
+PEER_SAVED = early.BENCH / "results/peer_improvements.csv.gz"
 REPORT = early.BENCH.parent / "docs/early_unix/retention.md"
+PEER_REPORT = REPORT.with_name("peer_improvements.md")
 METRIC = {"speed": "cycles", "size": "image"}
 MODBUS_SOURCE = "5c70a43b71db582b5c98554dbb531ba9d4a8c2c626dd8d718244a5ae5f06281f"
 
 # Record reviewed independent implementations here if a specialized control
 # reaches the numerical threshold on at least three candidates. Never count
 # variants of the same code as independent programs.
-INDEPENDENT = {("loop-ir", "speed"): tuple("ir-" + n for n in check_loop_ir.INDEPENDENT)}
+INDEPENDENT = {
+    ("loop-ir", "speed"): tuple("ir-" + n for n in check_loop_ir.INDEPENDENT),
+    # Count just one of the three BSD libc routines with related drivers.
+    ("byte-transfer", "speed"): ("colcrt", "s_cat", "memcpy"),
+}
 SUPPLEMENTS = {"modbus", *("ir-" + n for n in check_loop_ir.REFERENCES)}
 
 
@@ -75,6 +83,12 @@ def read_rows(records, controls, *, supplements=False):
 def load(names, saved=False):
     controls = {"on": MODES, **{n: CONTROLS[n].modes for n in names}}
     if saved:
+        if names and set(names) <= PEER_CONTROLS.keys():
+            # Even when inspecting just one control, validate the complete snapshot.
+            inventory = {"on": MODES, **{n: c.modes for n, c in PEER_CONTROLS.items()}}
+            with gzip.open(PEER_SAVED, "rt", newline="") as f:
+                rows = read_rows(csv.DictReader(f), inventory, supplements=True)
+            return {k: row for k, row in rows.items() if k[0] in controls}
         current = tuple(names) == ("loop-ir",)
         with gzip.open(LOOP_SAVED if current else SAVED, "rt", newline="") as f:
             return read_rows(csv.DictReader(f), controls, supplements=current)
@@ -168,16 +182,68 @@ def results(rows, names):
     return [evaluate(rows, name, mode) for name in names for mode in CONTROLS[name].modes]
 
 
+def peer_comparison(rows):
+    """Compare the combined build with the unchanged historical peer matrix."""
+    baseline = early_report.read_rows([early_report.SAVED])
+    shared = early_report.common(baseline)
+    names = {c.name for c in early.cases()}
+    totals, contest, comparisons = [], [], []
+    for mode, field in METRIC.items():
+        new, old = {}, {}
+        for n in names:
+            a, b = rows["on", mode, n], baseline[n, "uc80", mode]
+            if a["source"] != b["source"] or a["status"] != b["status"]:
+                raise ValueError(f"check the historical comparison for {n}/{mode}")
+            if a["status"] == "PASS":
+                new[n], old[n] = int(a[field]), int(b[field])
+        pairs = [(new[n], old[n]) for n in sorted(new)]
+        totals.append([field, len(pairs), sum(a < b for a, b in pairs),
+                       sum(a > b for a, b in pairs),
+                       f"{1 - geometric_mean(a/b for a, b in pairs):.3%}"])
+        best = {n: min((early_report.metric(baseline, n, cc, mode), cc)
+                       for cc in early.PEERS) for n in shared}
+        for label, values in (("0.10.4", old), ("Combined", new)):
+            ratios = [values[n] / best[n][0] for n in sorted(shared)]
+            contest.append([field, label, len(ratios), sum(r < 1 for r in ratios),
+                            f"{geometric_mean(ratios):.3f}"])
+        lines = []
+        for n, (score, cc) in best.items():
+            if max(old[n], new[n]) >= score:
+                lines.append((new[n] / score, [f"[{n}](builds.md#{n})", old[n], new[n],
+                                               cc, score, f"{new[n]/score:.3f}"]))
+        comparisons += ["### Speed comparisons" if mode == "speed" else "### Image size comparisons",
+                        table(["Program", "0.10.4", "Combined", "Best peer", "Peer result", "Ratio"],
+                              [r for _, r in sorted(lines, reverse=True)], (1, 2, 4, 5))]
+    sections = ["## Combined changes compared with 0.10.4",
+                "All correct Unix pairs, with ties included in the geometric mean.",
+                table(["Metric", "Pairs", "Improved", "Regressed", "Mean reduction"],
+                      totals, (1, 2, 3, 4)),
+                "## Comparison with the five peers",
+                "Only the programs that passed every build in the [historical matrix]"
+                "(../../bench/results/early_unix.csv) enter this comparison. Wins are "
+                "strict. The ratio is the geometric mean of uc80 divided by the best "
+                "peer for each program. Lower is better. The detailed tables include every "
+                "program where a peer matched or beat either uc80 build.",
+                table(["Metric", "Build", "Programs", "Wins", "Ratio"],
+                      contest, (2, 3, 4))]
+    return sections + comparisons
+
+
 def render(rows, checks):
     passed = sum(r.decision == "Meets" for r in checks)
     failed = sum(r.decision == "Below" for r in checks)
     pending = len(checks) - passed - failed
-    count = len({r.control for r in checks})
+    controls = {r.control for r in checks}
+    peers = controls == PEER_CONTROLS.keys()
     inputs = len({n for c, _, n in rows if c == "on" and n not in SUPPLEMENTS})
     unchanged = sum(not (r.problems or r.changed) for r in checks)
     if any(name.startswith("ir-") for _, _, name in rows):
         compiler = "the working compiler"
         links = "[Loop IR](../loop_ir.md)"
+        if peers:
+            compiler = "the peer comparison"
+            links = ("[Analysis](../peer_improvements.md) · "
+                     "[Build records](../../bench/results/peer_improvements.csv.gz)")
         source = ""
         extra = "ModbusMaster driver and four loop extracts"
     else:
@@ -188,25 +254,35 @@ def render(rows, checks):
                   "tree/3008722798167bd3c8538e660bd8e8c381ace2fc), with Python 3.15, uc_core 0.5.0, "
                   "upeepz80 0.2.8, um80 0.4.4 and z88dk-ticks 2.5. ")
         extra = "ModbusMaster driver"
+    summary = (f"We tested {len(controls)} compiler decisions. Of {len(checks)} optimization and preset "
+               f"combinations, **{passed} met the measured "
+               f"rule, {failed} fell short and {pending} required further review**.")
+    if unchanged:
+        summary += f" In {unchanged} comparisons all correctly executing binaries were identical."
+    if failed:
+        summary += " A shortfall alone does not establish that a rule targets a benchmark."
+    if peers:
+        review = ("The [source review](../peer_improvements.md#what-changed) explains "
+                  "which inputs can be evaluated at compile time and which three byte "
+                  "transfer examples count as independent. The [control list]"
+                  "(../../bench/retention.py) shows how to disable each optimization.")
+    else:
+        review = ("The controls cover the loop recognizers and selected code generation, runtime "
+                  "and preset decisions in [the control list](../../bench/retention.py). "
+                  "The check does not cover every compiler transformation. Source review remains "
+                  "necessary even for a measured pass. See the [source review and Z80 Bench checks]"
+                  "(review.md) and the [multiply routine breakdown](multiply.md).")
     sections = [
         f"# Individual optimization checks for {compiler}",
         f"[Retention policy](../optimization_policy.md) · {links}",
-        f"We tested {count} compiler decisions. Of {len(checks)} optimization and preset "
-        f"combinations, **{passed} met the measured "
-        f"rule, {failed} fell short and {pending} required further review**. "
-        f"In {unchanged} comparisons all correctly executing binaries were identical. "
-        "A shortfall alone does not establish that a rule targets a benchmark.",
+        summary,
         f"{source}The experiment used {len(rows):,} builds. Each disabled build changes one "
         "decision in a temporary copy of the compiler. The enabled builds are shared.",
         f"Each row covers all {inputs} Unix inputs with the indicated preset. Wins and losses count "
         "Unix programs using fewer or more cycles for speed, or image bytes for size. "
         "Ties stay in the geometric mean. The ≥5% column also includes the separate "
         f"{extra}. Benchmark scores never enter either threshold.",
-        "The controls cover the loop recognizers and selected code generation, runtime "
-        "and preset decisions in [the control list](../../bench/retention.py). "
-        "The check does not cover every compiler transformation. Source review remains "
-        "necessary even for a measured pass. See the [source review and Z80 Bench checks]"
-        "(review.md) and the [multiply routine breakdown](multiply.md).",
+        review,
         table(["Control", "Preset", "Kind", "Unix pairs", "Wins", "Losses", "Mean reduction",
                "≥5%", "Decision"], [r.summary() for r in checks], (3, 4, 5, 6, 7)),
     ]
@@ -220,6 +296,8 @@ def render(rows, checks):
         sections += ["## Invalid comparisons", "\n".join(problems)]
     else:
         sections.append("No new build, execution or output failure appeared in these comparisons.")
+    if peers:
+        sections.extend(peer_comparison(rows))
     sections += ["## Changed executables",
                  "All correctly executing pairs with different binary hashes are shown. "
                  "On means enabled, off means disabled. Both cycle counts and image sizes "
@@ -234,19 +312,28 @@ def main():
     ap.add_argument("controls", nargs="*", help="check selected controls from fresh builds")
     ap.add_argument("--check", action="store_true", help="fail if any measured rule is unmet")
     source = ap.add_mutually_exclusive_group()
-    source.add_argument("--saved", action="store_true", help="read the 0.10.4 or loop-ir snapshot")
+    source.add_argument("--saved", action="store_true", help="read a recorded audit")
     source.add_argument("--write", action="store_true", help="save results and, for full runs, Markdown")
     args = ap.parse_args()
     if set(args.controls) - set(CONTROLS):
         ap.error("unknown control")
+    if len(set(args.controls)) != len(args.controls):
+        ap.error("duplicate control")
     if args.controls and (args.write or args.saved) and args.controls != ["loop-ir"]:
-        ap.error("choose loop-ir or omit control names when recording or loading a snapshot")
+        if not set(args.controls) <= PEER_CONTROLS.keys():
+            ap.error("choose loop-ir, peer controls, or omit names for the whole audit")
+        if args.write and set(args.controls) != PEER_CONTROLS.keys():
+            ap.error("include all peer controls when recording this audit")
+        args.controls = [n for n in PEER_CONTROLS if n in args.controls]
     names = args.controls or (RELEASE_CONTROLS if args.saved else list(CONTROLS))
     rows = load(names, args.saved)
     checks = results(rows, names)
     if args.write:
         # Never overwrite the historical comparison with results for a different compiler.
-        if args.controls:
+        if set(args.controls) == PEER_CONTROLS.keys():
+            save(rows, PEER_SAVED)
+            PEER_REPORT.write_text(render(rows, checks))
+        elif args.controls:
             save(rows, LOOP_SAVED)
         else:
             save(rows, SAVED.with_name("retention_current.csv.gz"))

@@ -51,6 +51,9 @@ jobs:
     - name: Compare independent loop implementations and equivalent source forms
       if: success() || failure()
       run: python bench/check_loop_ir.py
+    - name: Check loop evaluation with constant and volatile inputs
+      if: success() || failure()
+      run: python bench/check_loop_eval.py
     - name: Run the Z80 Bench workloads and feature probes
       if: success() || failure()
       run: python bench/check_z80_bench.py --source snapshot -j 4

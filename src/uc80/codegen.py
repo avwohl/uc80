@@ -26,7 +26,7 @@ from uc_core.volatility import VolatileInfo, declared_names
 from uc_core.volatility import children as _children
 from .volatile_fence import VOL_BEGIN, VOL_END
 from . import absaddr
-from . import byte_loops, ir_loops, word_updates
+from . import byte_loops, byte_transfer, ir_loops, small_printf, word_updates
 from . import bitint
 from . import ptrabs
 from . import regcc
@@ -4286,7 +4286,10 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         self._current_sret_size: int | None = None
         self._auto_alignment = 1
         self.optimize_code_speed = False
+        self.byte_transfer = False
         self.loop_ir = False
+        self.enable_small_printf = False
+        self._small_printf = None
         self.fast_embedded_runtime = False
         self._adjusted_byte_functions = set()
         self.speed_specialization = False
@@ -5232,6 +5235,11 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             self._auto_detect_printf_features(unit)
         if not self.whole_program:
             self._widen_printf_features_for_separate_units(explicit_printf_features)
+        self._small_printf = None
+        if (self.enable_small_printf and self._printf_calls_seen
+                and not explicit_printf_features and self.type_config.int_size == 2
+                and "printf" not in self._defined_function_names):
+            self._small_printf = small_printf.conversions(unit, _decode_string_literal)
 
         # Under --int=32, scanf's %d/%u/%x/%i store only 2 bytes into the
         # (4-byte) int pointed at, leaving the upper half garbage.  The
@@ -5260,7 +5268,9 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         self._decide_compact_div16()
 
         # Emit printf/scanf dispatch tables if features are known
-        if self._should_emit_printf_tables():
+        if self._small_printf:
+            small_printf.emit(self.ctx, self._small_printf)
+        elif self._should_emit_printf_tables():
             self._emit_printf_format_tables()
             self._warn_unhandled_printf_specs()
 
@@ -11578,7 +11588,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         if ((self._byte_loop_address_taken is not None or self._byte_loop_body is not None)
                 and byte_loops.try_emit_crc(self, stmt)
                 or self._byte_loop_address_taken is not None and self.enable_blockops
-                and byte_loops.try_emit_copy(self, stmt)):
+                and (byte_loops.try_emit_copy(self, stmt) or byte_transfer.try_emit(self, stmt))):
             # The expansion holds live state in BC, DE and HL across the
             # loop back edge. Keep later slot promotion out of this body.
             self._byte_loop_lowered = True
@@ -11613,7 +11623,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
     def gen_do_while(self, stmt: ast.DoWhileStmt) -> None:
         """Generate code for do-while loop."""
         if (self.optimize_code_speed and self._byte_loop_address_taken is not None
-                and byte_loops.try_emit_stride(self, stmt)):
+                and (byte_loops.try_emit_stride(self, stmt) or byte_transfer.try_emit(self, stmt))):
             self._byte_loop_lowered = True
             return
         start_label = self.ctx.new_label("DO")
@@ -16987,7 +16997,9 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                 # A global whose name case-folds onto an earlier global has
                 # a label_override; the call must use the same label.
                 gsym = self.ctx.globals.get(expr.func.name.text)
-                if self._qsort_small_ok(expr):
+                if self._small_printf and fname == "printf":
+                    self.ctx.emit_instr("call", small_printf.ENTRY)
+                elif self._qsort_small_ok(expr):
                     self.ctx.implicit_externs.add("__qsort_s")
                     self.ctx.emit_instr("call", "__qsort_s")
                 elif self._puts_small_ok(expr):

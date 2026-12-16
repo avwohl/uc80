@@ -139,6 +139,14 @@ RELEASE_CONTROLS = tuple(CONTROLS)
 CONTROLS["loop-ir"] = Control("main", "gen.loop_ir = gen.optimize_code_speed and not args.no_loop_ir",
                               "gen.loop_ir = False")
 
+PEER_CONTROLS = {
+    "loop-eval": general("main", "not args.no_loop_eval", "False"),
+    "byte-transfer": Control("main", "gen.byte_transfer = gen.optimize_code_speed and not args.no_byte_transfer",
+                             "gen.byte_transfer = False"),
+    "small-printf": Control("main", "not args.no_small_printf", "False", "general", MODES),
+}
+CONTROLS.update(PEER_CONTROLS)
+
 
 def variant(root, control):
     """Copy Python modules only. Both sides use the same library tree."""

@@ -10,9 +10,11 @@ import pytest
 from tests._clib import build_and_run, skip_without_tools
 
 pytestmark = skip_without_tools
+FORMATS = [(), ("--opt-code-speed",), ("--opt-code-size",)]
 
 
-def test_u16_and_d16_every_value(tmp_path):
+@pytest.mark.parametrize("flags", FORMATS)
+def test_u16_and_d16_every_value(tmp_path, flags):
     src = r'''
 #include <stdio.h>
 int main(void) {
@@ -24,7 +26,7 @@ int main(void) {
     return 0;
 }
 '''
-    out = build_and_run(tmp_path, src).split("\n")
+    out = build_and_run(tmp_path, src, args=flags).split("\n")
     want = ["%d %d" % (u, u - 65536 if u >= 32768 else u)
             for u in range(65536)]
     assert out[:65536] == want
@@ -108,11 +110,13 @@ int main(void) {
 '''
 
 
-def test_console_crlf_rules(tmp_path):
-    out = build_and_run(tmp_path, CONSOLE_RAW, raw=True)
+@pytest.mark.parametrize("flags", FORMATS)
+def test_console_crlf_rules(tmp_path, flags):
+    out = build_and_run(tmp_path, CONSOLE_RAW, args=flags, raw=True)
     assert out.startswith("a\r\n\r\n\rb\r\n\r\nZ\r\nr=90\r\n\r\nr=10\r\n")
 
 
-def test_console_no_crlf(tmp_path):
-    out = build_and_run(tmp_path, CONSOLE_RAW, args=("--no-crlf",), raw=True)
+@pytest.mark.parametrize("flags", FORMATS)
+def test_console_no_crlf(tmp_path, flags):
+    out = build_and_run(tmp_path, CONSOLE_RAW, args=(*flags, "--no-crlf"), raw=True)
     assert out.startswith("a\n\r\n\rb\r\n\nZ\nr=90\n\nr=10\n")

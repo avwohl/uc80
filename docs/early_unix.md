@@ -27,6 +27,9 @@ combinations of optimization and preset cleared the new
 separates savings in a routine from savings in complete programs.
 The subsequent [integer loop analysis](loop_ir.md) improved three
 independent application extracts. All 278 Unix binaries stayed identical.
+The [next comparison](peer_improvements.md) uses the same peer results
+to measure compile-time evaluation, block transfers and a smaller formatter.
+The new speed build won 81 of 111 comparisons and the size build won 97.
 
 ## Did 100 programs see a substantial improvement?
 
@@ -125,6 +128,7 @@ export Z88DK="$suite/.cache"
 python3 bench/early.py --check
 python3 bench/check_modbus.py
 python3 bench/check_loop_ir.py
+python3 bench/check_loop_eval.py
 python3 bench/check_z80_bench.py --source snapshot
 ```
 

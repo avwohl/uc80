@@ -1068,6 +1068,10 @@ def main() -> int:
              "printf (docs/k1_link_size.md)"
     )
     parser.add_argument(
+        "--no-small-printf", action="store_true",
+        help="Use the full console formatter even for simple literal printf calls"
+    )
+    parser.add_argument(
         "--no-printf-literal-union",
         action="store_true",
         help="For a printf format that is not a literal, link every "
@@ -1384,6 +1388,14 @@ def main() -> int:
         "--no-dead-store",
         action="store_true",
         help="Keep stores to locals that nothing reads (docs/dead_store.md)"
+    )
+    parser.add_argument(
+        "--no-loop-eval", action="store_true",
+        help="Leave loops with compile-time integer inputs for execution at runtime"
+    )
+    parser.add_argument(
+        "--no-byte-transfer", action="store_true",
+        help="Disable block transfers for pre-decrement copy and fill loops"
     )
     parser.add_argument(
         "--no-loop-ir", action="store_true",
@@ -1982,6 +1994,14 @@ def main() -> int:
             enable_inlining = False
             if args.verbose:
                 print("  Limiting inline expansion for a large CP/M program")
+        if (args.opt_code_speed and not args.no_loop_eval and not args.no_optimize
+                and ast_opt is not None and type_config.int_size == 2 and whole_program
+                and enable_const_propagation and not rom and not mac_files
+                and not args.startup_lib and not roots.isrs and not optnone_all
+                and not args.no_empty_loop_fold):
+            from . import loop_eval
+            skip = set(optnone_names) | {n for n, _, _ in sdcc_found.naked}
+            loop_eval.run(merged_ast, ast_opt, skip)
         gen = CodeGenerator(module_name, enable_shared_storage, enable_dead_elimination,
                            enable_inlining, enable_const_propagation, whole_program,
                            embed_runtime=embed_runtime,
@@ -2064,7 +2084,14 @@ def main() -> int:
         gen.enable_rl_addr_taken = not args.no_rl_addr_taken
         gen.enable_range_div = not args.no_range_div
         gen.optimize_code_speed = args.opt_code_speed and not args.no_optimize
+        gen.byte_transfer = gen.optimize_code_speed and not args.no_byte_transfer
         gen.loop_ir = gen.optimize_code_speed and not args.no_loop_ir
+        gen.enable_small_printf = (
+            not args.no_small_printf and (gen.optimize_code_speed or gen.optimize_code_size)
+            and whole_program and embed_runtime and embed_startup and not rom
+            and not (mac_files or args.runtime_lib or args.startup_lib or args.embed_lib
+                     or args.no_drop_printf_tables or args.asm_syntax == "sdas"
+                     or optnone_all or optnone_names))
         gen.fast_embedded_runtime = (gen.optimize_code_speed and embed_runtime
                                      and not args.runtime_lib and not rom
                                      and args.asm_syntax != "sdas")

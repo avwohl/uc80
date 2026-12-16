@@ -43,6 +43,17 @@ uc80 --opt-code-speed main.c utils.c -o program-fast.mac
 
 ### Optimize for speed
 
+With `--opt-code-speed`, uc80 can evaluate a bounded integer loop before
+generating assembly when it knows every input and can account for every
+store. Use `--no-loop-eval` to keep that work at runtime. The pass runs
+in whole-program CP/M builds with 16-bit `int`. A volatile input or an
+unknown call prevents evaluation.
+
+The speed preset also uses `LDIR` for forward byte copies and fills
+controlled by a pre-decremented 16-bit counter. It preserves the final
+pointers and count. Use `--no-byte-transfer` to disable this transformation.
+See the [measurements and examples](peer_improvements.md).
+
 The default build lowers recognized MSB-first software CRC loops to
 compact carry-driven shifts. It folds division of normal floating-point
 literals when the result rounds to a normal binary32 value.
@@ -167,6 +178,13 @@ form), `\0` or a non-ASCII character, when the program defines its own
 `printf`, `puts` or `cputs`, or with `--no-whole-program`. A non-empty literal
 without a newline, such as `printf("Hello");`, becomes `cputs("Hello");`.
 The libc function `cputs` writes a string without a newline.
+
+In whole-program CP/M builds with 16-bit `int`, the speed and size presets
+can use a compact console formatter. Every remaining printf-family call
+must be a direct `printf` with an ordinary string literal using only
+`%d`, `%i`, `%u`, `%s`, `%c` and `%%`. Widths, flags, precision, length
+modifiers, explicit format settings and indirect references to `printf`
+keep the general formatter. `--no-small-printf` disables this selection.
 
 The compiler auto-detects which printf format specifiers your program uses
 and links only the needed handlers. That inference needs the whole program, so

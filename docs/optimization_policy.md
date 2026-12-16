@@ -92,6 +92,12 @@ counts that algorithm once. Run `python3 bench/check_loop_ir.py` to
 compare the application extracts and equivalent ModbusMaster variants
 in both presets.
 
+The [peer comparison](peer_improvements.md) reviews three additional
+optimizations. It counts only one BSD libc driver toward the three
+independent examples of byte transfers. The fixed and volatile inputs
+in `bench/check_loop_eval.py` are two experiments on the same program.
+Only the original driver enters the full-suite calculation.
+
 ## Running a check
 
 Use the [test setup](early_unix.md#test-every-program) and the compiler
@@ -141,3 +147,14 @@ For a full audit, `python3 bench/retention_report.py --write` writes
 `bench/results/retention_current.csv.gz`. This preserves the historical
 release comparison. Review the source revision and tool versions before
 publishing another snapshot.
+
+For the [three decisions from the peer comparison](early_unix/peer_improvements.md),
+the following command checks the recorded pairs offline.
+
+```sh
+python3 bench/retention_report.py --saved --check loop-eval byte-transfer small-printf
+```
+
+For fresh measurements run `python3 bench/retention.py on loop-eval byte-transfer small-printf`
+and omit `--saved` from the check. Adding `--write` records all three
+controls together and regenerates their Markdown tables.

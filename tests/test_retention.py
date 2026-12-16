@@ -197,3 +197,36 @@ def test_recorded_loop_variants_match_the_isolated_controls():
          and r["compiler"] == "loop-on")["binary"] = "0" * 64
     with pytest.raises(ValueError, match="spelling"):
         module.check(variants)
+
+
+def test_peer_controls_match_the_recorded_methods_and_results():
+    rows = report.load(run.PEER_CONTROLS, saved=True)
+    checks = report.results(rows, run.PEER_CONTROLS)
+    assert len(rows) == 864 and len(checks) == 4
+    assert all(r.decision == "Meets" and r.excluded == ["exp"] for r in checks)
+    assert report.render(rows, checks) == report.PEER_REPORT.read_text()
+    evaluation, transfers, printf_speed, printf_size = checks
+    assert [c[2] for c in evaluation.changed] == ["rand"]
+    assert transfers.qualifying == {"bzero", "colcrt", "memcpy", "memset", "s_cat"}
+    # A second copy of a closely related libc driver cannot replace the screen filter.
+    transfers.pairs.pop("colcrt")
+    assert transfers.decision == "Review"
+    assert len(printf_size.changed) == len(printf_speed.changed) == 78
+    assert all(len(r.unix) == 138 for r in (evaluation, printf_speed, printf_size))
+
+
+def test_recorded_seed_probe_keeps_volatile_input_dynamic():
+    paired = report.load(["loop-eval"], saved=True)
+    with (BENCH / "results/loop_eval.csv").open(newline="") as f:
+        records = list(csv.DictReader(f))
+    by_label = {r["compiler"]: r for r in records}
+    assert len(records) == len(by_label) == 8
+    assert all(r["status"] == "PASS" for r in records)
+    for side, control in (("on", "on"), ("off", "loop-eval")):
+        fixed = by_label["eval-fixed-" + side]
+        for field in ("source", "cycles", "image", "bss", "binary"):
+            assert fixed[field] == paired[control, "speed", "rand"][field]
+    dynamic = by_label["eval-volatile-on"]
+    assert dynamic["source"] != by_label["eval-fixed-on"]["source"]
+    for field in ("source", "cycles", "image", "bss", "binary"):
+        assert dynamic[field] == by_label["eval-volatile-off"][field]
