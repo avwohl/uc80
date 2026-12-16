@@ -1,4 +1,4 @@
-"""Check direct-call evaluation on independent sources with three input variants."""
+"""Check direct-call evaluation on independent sources with fixed and runtime inputs."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -60,65 +60,133 @@ def source(path, digest):
     return data.decode().replace("\r\n", "\n")
 
 
-def inputs():
-    for spec, start, name, kind, cases in EXAMPLES:
+# Held out until the size change and speed trials were frozen. Keep these
+# observations outside the corpus. Use a fresh selection for any retuning.
+FREETYPE = ("freetype/freetype/VER-2-15-0/src/base/ftcalc.c",
+            "be7cd3f338e384a9b1608f117fddba6b80e6bd1df07f3e31e92de59cb566e831")
+ZLIB = ("madler/zlib/v1.4/compress.c",
+        "5366b48da2beadd0bde7f476ed3b0adcf31a3b7f8ad6b616b32d5212cdca0980")
+OPENBSD = ("openbsd/src/0d943ef019900239de431dfc98899a9f48f183de/lib/libc/stdlib/abs.c",
+           "d03cde3aba01fec78d33cec5d7dfee23ab356b923615b547be0a7b42d9053b07")
+GSL = ("ampl/gsl/cf180cd7fbd06039a577f9c9ff0b428784765ac1/statistics/minmax_source.c",
+       "14628d0efacf12d09da56b0217d2e025cc616e8ff75b0d4dbc473c45e384bd95")
+
+# Definition, entry, parameter type, two input/output pairs.
+FRESH = (
+    (FREETYPE, "  FT_BASE_DEF( FT_Int )\n  FT_MSB(", "FT_MSB", "unsigned long",
+     (("70001UL", 16), ("14UL", 3))),
+    (ZLIB, "z_size_t ZEXPORT compressBound_z(", "compressBound_z", "unsigned long",
+     (("0UL", 13), ("57UL", 70))),
+    (OPENBSD, "int\nabs(int j)", "bsd_abs", "int", (("-42", 42), ("8", 8))),
+    (GSL, "BASE\nFUNCTION (gsl_stats,max)", "gsl_stats_int_max", "unsigned int",
+     (("1u", 52), ("2u", 28))),
+)
+
+
+def inputs(examples=EXAMPLES + FRESH):
+    for spec, start, name, kind, cases in examples:
         text = source(*spec)
         i = text.index(start)
-        fn = text[i:text.index("\n}", i) + 2]
+        end = "\n  }" if spec == FREETYPE else "\n}"
+        fn = text[i:text.index(end, i) + len(end)]
+        # Expand the public type and export macros. Rename abs to avoid an
+        # implementation's builtin. Instantiate GSL's integer template.
         fn = fn.replace("GLOBAL(long)", "long").replace("av_always_inline av_const ", "")
         fn = fn.replace("ogg_uint32_t", "unsigned long")
-        for variant, (args, expected) in zip(("fixed", "changed", "volatile"), (*cases, cases[0])):
-            declare = ""
-            if variant == "volatile":
-                first, sep, rest = args.partition(",")
-                declare = f"volatile {kind} input = {first};"
-                args = "input" + sep + rest
+        fn = fn.replace("FT_BASE_DEF( FT_Int )", "int").replace("FT_Int", "int")
+        fn = fn.replace("FT_UInt32", "unsigned long")
+        fn = fn.replace("ZEXPORT ", "").replace("z_size_t", "unsigned long")
+        fn = fn.replace("abs(int j)", "bsd_abs(int j)")
+        if spec == GSL:
+            fn = fn.replace("FUNCTION (gsl_stats,max)", name).replace("BASE", "int")
+            fn = fn.replace("size_t", "unsigned int")
+        variants = [("fixed", 0, ""), ("changed", 1, ""), ("volatile", 0, "")]
+        if any(spec == x[0] for x in FRESH):
+            variants.extend([("stdin-a", 0, "A"), ("stdin-b", 1, "B")])
+        for variant, j, stdin in variants:
+            arg, expected = cases[j]
+            decl = ""
+            if stdin:
+                arg = f"(getchar() == 'A' ? {cases[0][0]} : {cases[1][0]})"
+            elif variant == "volatile":
+                first, sep, rest = arg.partition(",")
+                decl = f"volatile {kind} input = {first};"
+                arg = "input" + sep + rest
+            if spec == GSL:
+                decl += " int data[] = {4,52,15,63,28};"
+                arg = f"data, {arg}, 3u"
             code = f"""#include <stdio.h>
 {fn}
 int main(void) {{
-    {declare}
-    int result = {name}({args});
+    {decl}
+    int result = {name}({arg});
     putchar(33 + result);
     putchar(10);
     return 0;
 }}
 """
             case = Case("verify-" + name + "-" + variant, "extract", spec[0], "")
-            yield case, code, chr(33 + expected) + "\n"
+            yield case, code, chr(33 + expected) + "\n", stdin
 
 
-def check(workers):
+def measure(job):
+    *task, stdin = job
+    return retention.measure(task, stdin=stdin)
+
+
+def check(workers, *, with_trials=False):
     jobs = []
-    for case, code, want in inputs():
+    for case, code, want, stdin in inputs():
         folder = early.ROOT / "host" / case.name
         folder.mkdir(parents=True, exist_ok=True)
         path = folder / "unix.c"
         path.write_text(code)
-        if early.host(path) != want:
+        if early.host(path, stdin=stdin) != want:
             raise ValueError(f"unexpected native result for {case.name}")
         for preset in retention.MODES:
             for control in ("on", "call-eval"):
-                jobs.append((case, code, corpus.Compiler(control), preset, "verify-" + control, want))
+                jobs.append((case, code, corpus.Compiler(control), preset,
+                             "verify-" + control, want, stdin))
     with ThreadPoolExecutor(workers) as pool:
-        rows = list(pool.map(retention.measure, jobs))
+        rows = list(pool.map(measure, jobs))
+    runtime = {}
     for a, b in zip(rows[::2], rows[1::2]):
         if a["status"] != "PASS" or b["status"] != "PASS":
             raise ValueError(f"{a['name']} {a['mode']} failed: {a['status']} / {b['status']}")
-        if a["binary"] != b["binary"] and (a["name"].endswith("-volatile") or a["mode"] == "size"):
+        if a["binary"] != b["binary"] and a["name"].endswith(("-volatile", "-stdin-a", "-stdin-b")):
             raise ValueError(f"unexpected change for {a['name']} {a['mode']}")
-        if a["mode"] == "speed":
-            print(a["name"], b["cycles"], a["cycles"], b["image"], a["image"])
+        if "-stdin-" in a["name"]:
+            key = a["name"][:-1], a["mode"]
+            if runtime.setdefault(key, a["binary"]) != a["binary"]:
+                raise ValueError(f"expected a single binary for both runtime inputs for {key}")
+        print(a["name"], a["mode"], b["cycles"], a["cycles"], b["image"], a["image"])
+    if with_trials:
+        from experiments import runtime
+        # Same sources, inputs and native reference results as above.
+        fresh = list(inputs(FRESH))
+        for name in runtime.TRIALS:
+            with retention.isolated(None):
+                runtime.install(Path(os.environ["PYTHONPATH"]) / "uc80", name)
+                jobs = [(case, code, corpus.Compiler("on"), "speed", "verify-" + name, want, stdin)
+                        for case, code, want, stdin in fresh]
+                with ThreadPoolExecutor(workers) as pool:
+                    for row in pool.map(measure, jobs):
+                        if row["status"] != "PASS":
+                            raise ValueError(f"{row['name']} {name} failed with {row['status']}")
+                        rows.append(row)
     return rows
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("-j", type=int, default=4)
+    ap.add_argument("--with-trials", action="store_true",
+                    help="also test the three isolated speed trials on the fresh inputs")
     ap.add_argument("-o", type=Path, default=early.ROOT / "call-eval.csv")
     args = ap.parse_args()
     if os.environ.get("UC80_BENCH_FLAGS") or not early.ticks_path().is_file():
         ap.error("check ticks and unset UC80_BENCH_FLAGS")
-    rows = check(args.j)
+    rows = check(args.j, with_trials=args.with_trials)
     with args.o.open("w", newline="") as out:
         writer = csv.DictWriter(out, retention.FIELDS, lineterminator="\n")
         writer.writeheader()

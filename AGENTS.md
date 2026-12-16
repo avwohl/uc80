@@ -19,8 +19,9 @@ The early Unix check runs all 139 historical inputs with both uc80
 presets, including programs excluded from comparisons because a peer
 failed. The corpus check also runs 362 modern inputs for 501 total
 and 500 measured pairs per preset. Keep new programs in the full run
-as the collection grows. The [call evaluation check](docs/optimization_followup.md)
-runs additional source extracts separately from the 500 scored pairs.
+as the collection grows. The [call evaluation check](docs/optimization_next.md)
+runs additional source extracts with fixed, volatile and runtime inputs
+separately from the 500 scored pairs.
 See [the full inventory](docs/corpus.md).
 See [the setup and source recipes](docs/early_unix.md) for the tools and
 verified downloads. Report any skipped checks, mismatches or regressions.

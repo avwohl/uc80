@@ -57,7 +57,7 @@ jobs:
     - name: Check loop evaluation with constant and volatile inputs
       if: success() || failure()
       run: python bench/check_loop_eval.py
-    - name: Check direct calls on independent sources with fixed, changed and volatile inputs
+    - name: Check direct calls on independent sources with fixed, volatile and runtime inputs
       if: success() || failure()
       run: python bench/check_call_eval.py
     - name: Run the Z80 Bench workloads and feature probes

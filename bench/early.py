@@ -67,26 +67,27 @@ def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def host(src):
+def host(src, *, stdin=""):
     build = subprocess.run(["cc", "-std=c99", "-O0", "-fno-builtin", src.name,
                             "-lm", "-o", "host"], cwd=src.parent, capture_output=True)
     (src.parent / "log").write_bytes(build.stdout + build.stderr)
     if build.returncode:
         raise ValueError(build.stderr.decode(errors="replace"))
-    p = subprocess.run(["./host"], cwd=src.parent, capture_output=True, timeout=3, check=True)
+    p = subprocess.run(["./host"], cwd=src.parent, input=stdin.encode("ascii"),
+                       capture_output=True, timeout=3, check=True)
     if not p.stdout:
         raise ValueError(f"empty output from {src}")
     return p.stdout.decode("ascii")
 
 
-def measure(task):
+def measure(task, *, stdin=""):
     case, code, comp, mode, name, want = task
     work = ROOT / "builds" / case.name / name / mode
     with cell_lock(work):
-        return run_case(case, code, comp, mode, name, want, work)
+        return run_case(case, code, comp, mode, name, want, work, stdin=stdin)
 
 
-def run_case(case, code, comp, mode, name, want, work):
+def run_case(case, code, comp, mode, name, want, work, *, stdin=""):
     if work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True)
@@ -107,7 +108,7 @@ def run_case(case, code, comp, mode, name, want, work):
     if image_end(build.image, build.bss, build.com.stat().st_size) > LIMIT:
         row["status"] = "TOO-BIG"
         return row
-    out, total = run_ticks(build.com, timeout=getattr(comp, "run_timeout", 6))
+    out, total = run_ticks(build.com, stdin=stdin, timeout=getattr(comp, "run_timeout", 6))
     (work / "output").write_text(out)
     if not total:
         row["status"] = "TIMEOUT"

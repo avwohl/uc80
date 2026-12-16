@@ -47,6 +47,15 @@ every entry to the function. This requires a whole-program CP/M build
 with 16-bit `int`. Use `--no-known-args` to disable this step before
 inlining.
 
+Both presets can evaluate direct calls on known integer arguments and
+fully initialized local integer arrays. The interpreter allows local
+scalar updates and bounded reads. Unknown effects or exhausted work
+limits leave the call in place. This requires a whole-program CP/M build,
+16-bit `int` and pointers, and constant propagation. The size preset also
+requires the embedded runtime. Use `--no-call-eval` to disable just this
+step. The broader `--no-loop-eval` switch disables both evaluators.
+See the [trials and independent checks](optimization_next.md).
+
 ### Optimize for speed
 
 With `--opt-code-speed`, uc80 can evaluate a bounded integer loop before
@@ -54,13 +63,6 @@ generating assembly when it knows every input and can account for every
 store. Use `--no-loop-eval` to keep that work at runtime. The pass runs
 in whole-program CP/M builds with 16-bit `int`. A volatile input or an
 unknown call prevents evaluation.
-
-In the speed preset uc80 can also evaluate direct calls on known integer
-arguments and fully initialized local integer arrays. The interpreter
-allows local scalar updates and bounded reads. Unknown effects or exhausted
-work limits leave the call in place. Use `--no-call-eval` to disable just
-this step. It also requires loop evaluation, constant propagation and
-16-bit pointers. See the [trials and independent checks](optimization_followup.md).
 
 The speed preset also uses `LDIR` for forward byte copies and fills
 controlled by a pre-decremented 16-bit counter. It preserves the final

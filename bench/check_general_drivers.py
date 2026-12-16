@@ -37,12 +37,13 @@ def affected(rows, key, mode):
 
 
 def measure(job):
-    root, case, code, want, mode, side = job
+    root, case, code, want, mode, side, trial = job
     folder = root / case.name / mode / side
     folder.mkdir(parents=True)
     (folder / "unix.c").write_text(code)
     lib = retention.SOURCE / "lib"
-    flags = ["--no-call-eval"] if side == "off" else []
+    # The historical size trial measures upper-byte removal alone.
+    flags = ["--no-call-eval"] if side == "off" or trial == "upper" else []
     for cmd in (["uc80", "unix.c", "--opt-code-" + mode, *flags, "-o", "prog.mac"],
                 ["um80", "prog.mac", "-o", "prog.rel"],
                 ["ul80", "prog.rel", root / "show.rel", lib / "libc.lib", lib / "runtime.lib",
@@ -60,33 +61,44 @@ def measure(job):
             early.digest(code), retention.checksum(binary)]
 
 
-def check(inputs, names, workers):
+def check(inputs, names, workers, *, size_trial="upper"):
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         (root / "show.c").write_text(SINK)
         subprocess.run(["uc80", "--no-whole-program", "--no-embed-runtime", "--no-embed-startup",
                         "show.c", "-o", "show.mac"], cwd=root, check=True)
         subprocess.run(["um80", "show.mac", "-o", "show.rel"], cwd=root, check=True)
-        for mode in ("speed", "size"):
+        for mode in names:
+            trial = size_trial if mode == "size" else "call-eval"
             cases = [(c, external(code), want) for c, code, want in inputs
                      if c.name in names[mode] and SIGNATURE in code]
+            if trial == "call-eval" and len(cases) != len(names[mode]):
+                raise ValueError("review changed drivers before comparing calls")
             for side in ("off", "on"):
                 with retention.isolated(None):
-                    if side == "on" and mode == "size":
+                    if side == "on" and trial == "upper":
                         general.install(Path(os.environ["PYTHONPATH"]) / "uc80", "upper")
-                    jobs = [(root, *row, mode, side) for row in cases]
+                    jobs = [(root, *row, mode, side, trial) for row in cases]
                     with ThreadPoolExecutor(workers) as pool:
                         yield from pool.map(measure, jobs)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--size-calls", action="store_true",
+                        help="check size-mode call evaluation instead of the earlier trials")
     parser.add_argument("-j", type=int, default=4)
     parser.add_argument("-o", type=Path, default=corpus.WORK / "other_drivers.csv")
     args = parser.parse_args()
-    data = corpus.load(general_trials.SAVED, general_trials.CONTROLS)
-    names = {m: affected(data, k, m) for k, m in (("call-eval", "speed"), ("upper", "size"))}
-    rows = list(check(corpus.verified(), names, args.j))
+    if args.size_calls:
+        import runtime_trials
+        data = corpus.load(runtime_trials.SAVED, runtime_trials.CONTROLS)
+        names = {"size": affected(data, "call-eval", "size")}
+    else:
+        data = corpus.load(general_trials.SAVED, general_trials.CONTROLS)
+        names = {m: affected(data, k, m) for k, m in (("call-eval", "speed"), ("upper", "size"))}
+    rows = list(check(corpus.verified(), names, args.j,
+                      size_trial="call-eval" if args.size_calls else "upper"))
     with args.o.open("w", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
         writer.writerow(("name", "mode", "side", "cycles", "image", "source", "binary"))

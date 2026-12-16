@@ -200,8 +200,8 @@ def latest_compiler_change():
     return max(p.stat().st_mtime_ns for p in paths)
 
 
-def measure(job):
-    row = early.measure(job)
+def measure(job, *, stdin=""):
+    row = early.measure(job, stdin=stdin)
     work = early.ROOT / "builds" / row["name"] / row["compiler"] / row["mode"]
     row.update(binary=checksum(work / "prog.com"), output=checksum(work / "output"))
     return row

@@ -50,10 +50,16 @@ def saving(pairs):
 
 
 def render(rows):
+    return comparison_tables(rows, {**EXPERIMENTS, "call-eval": retention.MODES}, paired,
+                             "optimization_followup", "general_trials")
+
+
+def comparison_tables(rows, experiments, select, decisions, archive,
+                      intro="All changes are compared separately to the same control."):
     summary, details, sensitivity = [], [], []
-    for key, modes in {**EXPERIMENTS, "call-eval": retention.MODES}.items():
+    for key, modes in experiments.items():
         for mode in modes:
-            pair = paired(rows, key, mode)
+            pair = select(rows, key, mode)
             result = report.evaluate(pair, key, mode)
             if result.problems:
                 raise ValueError(result.problems)
@@ -76,8 +82,8 @@ def render(rows):
                 details.append([tag, preset, n, b, a, y, x, saving([pairs[n]])])
     return "\n\n".join([
         "# Individual optimization results",
-        "[Decisions](optimization_followup.md) · [Measurements](../bench/results/general_trials.csv.gz)",
-        "All changes are compared separately to the same control. Positive savings are "
+        f"[Decisions]({decisions}.md) · [Measurements](../bench/results/{archive}.csv.gz)",
+        f"{intro} Positive savings are "
         "improvements. Wins and the 1% rule use speed cycles or size image bytes. "
         "The sensitivity column replaces the two biggest wins with ties. "
         "Only the full result determines whether the threshold is met.",
@@ -94,27 +100,31 @@ def render(rows):
     ]) + "\n"
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def run_study(description, saved, controls, measure, render, *, output=None):
+    parser = argparse.ArgumentParser(description=description)
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--check", action="store_true")
-    action.add_argument("--saved", nargs="?", type=Path, const=SAVED)
+    action.add_argument("--saved", nargs="?", type=Path, const=saved)
     parser.add_argument("-j", type=int, default=6)
-    parser.add_argument("-o", type=Path, default=corpus.WORK / "general.csv.gz")
+    parser.add_argument("-o", type=Path, default=corpus.WORK / (output or saved.name))
     parser.add_argument("--markdown", type=Path)
     args = parser.parse_args()
     if args.check:
         if os.environ.get("UC80_BENCH_FLAGS") or not corpus.early.ticks_path().is_file():
             parser.error("check ticks and unset UC80_BENCH_FLAGS")
-        rows = corpus.read(measure(args.j), CONTROLS)
+        rows = corpus.read(measure(args.j), controls)
         args.o.parent.mkdir(parents=True, exist_ok=True)
         report.save(rows, args.o)
     else:
-        rows = corpus.load(args.saved, CONTROLS)
+        rows = corpus.load(args.saved, controls)
     text = render(rows)
     print(text.partition("## Results by source family")[0])
     if args.markdown:
         args.markdown.write_text(text)
+
+
+def main():
+    run_study(__doc__, SAVED, CONTROLS, measure, render, output="general.csv.gz")
 
 
 if __name__ == "__main__":

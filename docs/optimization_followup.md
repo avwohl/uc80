@@ -2,6 +2,10 @@
 
 [Plan and hypotheses](optimization_plan.md) · [Retention policy](optimization_policy.md) · [Inventory](corpus.md)
 
+This report records the speed-only introduction of direct-call evaluation.
+The [next study](optimization_next.md) tests it for size and measures three
+additional speed experiments.
+
 ## Scope fixed before the trials
 
 Start from `f594e4d`. Each experiment is independent. Use the same compiler

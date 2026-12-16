@@ -2018,14 +2018,16 @@ def main() -> int:
             enable_inlining = False
             if args.verbose:
                 print("  Limiting inline expansion for a large CP/M program")
-        if (args.opt_code_speed and not args.no_loop_eval and not args.no_optimize
+        if ((args.opt_code_speed or optimize_code_size)
+                and not args.no_loop_eval and not args.no_optimize
                 and ast_opt is not None and type_config.int_size == 2 and whole_program
                 and enable_const_propagation and not rom and not mac_files
                 and not args.startup_lib and not roots.isrs and not optnone_all
                 and not args.no_empty_loop_fold):
-            from . import loop_eval
             skip = set(optnone_names) | {n for n, _, _ in sdcc_found.naked}
-            loop_eval.run(merged_ast, ast_opt, skip)
+            if args.opt_code_speed:
+                from . import loop_eval
+                loop_eval.run(merged_ast, ast_opt, skip)
             if (not args.no_call_eval and not uses_atomic and type_config.ptr_size == 2
                     and not args.runtime_lib and not args.embed_lib and not args.isr_safe
                     and not sdcc_found.absolute and not sdcc_found.stack_calls):
