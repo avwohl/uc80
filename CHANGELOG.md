@@ -4,6 +4,17 @@ All notable changes to uc80 are recorded here. Versions follow
 `major.minor.patch`: the minor number is raised when a release changes the
 observable behaviour of a program uc80 compiles.
 
+## 0.10.4 — 2026-12-15
+
+- Select CP/M startup code by BSS size and optimization mode. A timer
+  label no longer changes how the compiler clears memory.
+- Remove the special case for CoreMark's terminal carry loop. Optimize
+  repeated shift and conditional XOR operations on unsigned 8-, 16- and
+  32-bit values in either direction, including unrolled statements.
+- Add [early Unix comparisons](docs/early_unix.md) with five peer
+  compilers, measurements with and without the CRC rules, and scripts
+  to retrieve and prepare 139 historical programs.
+
 ## 0.10.3 — 2026-12-15
 
 - Speed up floating-point arithmetic and conversion from 32-bit integers.

@@ -75,6 +75,46 @@ Even a small `printf` can dominate a tiny library program. These whole
 CP/M measurements cannot isolate code generation, predict a general win
 rate or establish correctness on other inputs.
 
+## Retrieve the programs
+
+In a checkout with Python 3.11 or later, run `python3 bench/early.py --prepare`.
+This downloads only the two recorded source archives, verifies their
+SHA-256 hashes and applies the recipes without compiling or running C.
+The command checks each port against the exact source digest in the
+host references. Pass individual names such as `qsort hangman` to prepare
+a subset. Rerunning the command reuses the verified local archives.
+
+The ignored directory `bench/_work/early/sources/` contains the original
+source files and archive notices under `original/` and the standalone
+compiler inputs under `ported/`. Each port is named after its program.
+The [build report](early_unix/builds.md) gives the original path for each
+one. Keep the archive notices with the originals. The repository and PyPI
+distributions omit these downloaded and generated sources.
+
+## Test every program
+
+With uc80, its libraries, um80 and z88dk-ticks available, run
+`python3 bench/early.py --check`. It always checks every input with both
+uc80 presets, independent of peer results. The command reports the known
+V7 `exp` output difference as `WRONG`, with no timing. It accepts only the
+exact [recorded mismatch](../bench/early_unix/known/exp.txt) or a correct
+result. Any new difference, build failure or timeout fails the check.
+The CSV goes to `bench/_work/early/run.csv` by default. Use `-o` for a
+different file.
+
+CI runs this check on pushes to main and on pull requests. To use the
+same reference emulator locally on Linux, run the following after installing
+uc80. It builds the emulator from the historical comparison snapshot.
+
+```sh
+suite=$(python3 bench/import_suites.py --source snapshot z80-bench)
+"$suite/tools/build-ticks.sh"
+export Z88DK="$suite/.cache"
+python3 bench/early.py --check
+```
+
+For peer comparisons, set `Z88DK` back to a complete z88dk installation.
+
 ## Coverage and failures
 
 The [source recipes](../bench/early_unix/) use 139 different historical C

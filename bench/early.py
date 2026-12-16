@@ -24,6 +24,8 @@ from early_unix.commands import commands, additional
 ROOT = BENCH / "_work/early"
 PEERS = ("llvm-z80", "z88dk-80cc", "z88dk-zsdcc", "sdcc", "z88dk-sccz80")
 GOLDEN = BENCH / "early_unix/golden.json"
+KNOWN = BENCH / "early_unix/known"
+NOTICES = ("LICENSE", "ALU-USA-statement.pdf", "Caldera-license.pdf")
 LIMIT = 0xc9fe - 2048  # SP at CP/M entry, with 2 KiB reserved for the stack
 FIELDS = ("name", "kind", "compiler", "mode", "status", "image", "bss", "cycles", "source")
 
@@ -116,16 +118,44 @@ def run_case(case, code, comp, mode, name, want, work):
     return row
 
 
+def prepare(destination, programs, files):
+    """Keep originals with their notices and the exact compiler inputs separately."""
+    for path, text in files.items():
+        original = destination / "original" / path
+        original.parent.mkdir(parents=True, exist_ok=True)
+        original.write_bytes(text.encode("latin1"))
+    patched = destination / "ported"
+    patched.mkdir(parents=True, exist_ok=True)
+    for case, code, _ in programs:
+        (patched / (case.name + ".c")).write_bytes(code.encode())
+
+
+def known_mismatch(row, root):
+    """A known numerical difference stays WRONG and receives no timing."""
+    expected = KNOWN / (row["name"] + ".txt")
+    if row["status"] != "WRONG" or not expected.is_file():
+        return False
+    actual = root / "builds" / row["name"] / row["compiler"] / row["mode"] / "output"
+    return actual.read_bytes() == expected.read_bytes()
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("programs", nargs="*")
-    p.add_argument("--golden", action="store_true", help="compile and execute ported sources on host")
+    action = p.add_mutually_exclusive_group()
+    action.add_argument("--golden", action="store_true", help="compile and execute ported sources on host")
+    action.add_argument("--prepare", action="store_true", help="save original and ported C without compiling")
+    action.add_argument("--check", action="store_true", help="check all uc80 programs in both presets")
     p.add_argument("-j", type=int, default=6)
     p.add_argument("-c", choices=("uc80", *PEERS), action="append")
     p.add_argument("--label", default="uc80", help="uc80 build identifier")
     p.add_argument("-m", choices=("size", "speed", "default", "O0"), action="append")
     p.add_argument("-o", type=Path, default=ROOT / "run.csv")
     args = p.parse_args()
+    if args.check:
+        if args.programs or args.m or args.c or args.label != "uc80":
+            p.error("--check runs the complete uc80 suite without filters")
+        args.c = ["uc80"]
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", args.label):
         p.error("invalid uc80 build label")
     if args.label in PEERS:
@@ -140,7 +170,11 @@ def main():
     if len(names) != len(inventory) or set(args.programs) - names:
         p.error("duplicate case or unknown program")
     todo = [c for c in inventory if not args.programs or c.name in args.programs]
-    files = sources(ROOT, {c.path for c in todo})
+    paths = {c.path for c in todo}
+    if args.prepare:
+        for tree in {c.path.split("/")[0] for c in todo}:
+            paths.update(f"{tree}/{notice}" for notice in NOTICES)
+    files = sources(ROOT, paths)
     golden = json.loads(GOLDEN.read_text()) if GOLDEN.exists() else {}
     if args.golden:
         errors = []
@@ -161,9 +195,6 @@ def main():
             GOLDEN.write_text(json.dumps(golden, indent=2, sort_keys=True) + "\n")
         print(len(todo), "host builds,", len(errors), "errors", errors)
         return int(bool(errors))
-    if not ticks_path().exists() or os.environ.get("UC80_BENCH_FLAGS"):
-        p.error("check ticks path and unset UC80_BENCH_FLAGS")
-    tools = {c.name: c for c in (LocalUc80(), Sdcc(), LLVM(), Classic("sccz80"), Classic("zsdcc"), Eighty())}
     programs = []
     for case in todo:
         code = case.render(files)
@@ -171,6 +202,14 @@ def main():
         if digest(code) != ref["sha256"]:
             p.error(case.name + " has changed since the host run")
         programs.append((case, code, ref["output"]))
+    if args.prepare:
+        destination = ROOT / "sources"
+        prepare(destination, programs, files)
+        print(f"Prepared {len(programs)} verified programs in {destination}")
+        return 0
+    if not ticks_path().exists() or os.environ.get("UC80_BENCH_FLAGS"):
+        p.error("check ticks path and unset UC80_BENCH_FLAGS")
+    tools = {c.name: c for c in (LocalUc80(), Sdcc(), LLVM(), Classic("sccz80"), Classic("zsdcc"), Eighty())}
     jobs = []
     for key in args.c or ("uc80", *PEERS):
         comp = tools[key]
@@ -180,6 +219,7 @@ def main():
         for mode in args.m or ("size", "speed"):
             for case, code, want in programs:
                 jobs.append((case, code, comp, mode, label, want))
+    passed = known = 0
     with args.o.open("w", newline="") as f, ThreadPoolExecutor(args.j) as pool:
         rows = csv.DictWriter(f, FIELDS, lineterminator="\n")
         rows.writeheader()
@@ -187,8 +227,17 @@ def main():
             row = future.result()
             rows.writerow(row)
             f.flush()
-            if row["status"] != "PASS":
+            if row["status"] == "PASS":
+                passed += 1
+            else:
                 print(*[row[k] for k in ("name", "compiler", "mode", "status")], flush=True)
+                if args.check and known_mismatch(row, ROOT):
+                    known += 1
+    if args.check:
+        total = 2 * len(inventory)
+        print(f"{passed}/{total} passed, {known} known output differences, "
+              f"{total - passed - known} unexpected failures")
+        return int(passed + known != total)
 
 
 if __name__ == "__main__":

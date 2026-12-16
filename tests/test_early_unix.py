@@ -117,3 +117,34 @@ def test_preset_control_flags_and_thresholds():
     assert not markdown.reached((100, 100), 0)
     assert markdown.sign_test(4, 0) == markdown.sign_test(0, 4) == 0.125
     assert markdown.sign_test(5, 5) == 1.0
+
+
+def test_prepare_preserves_original_bytes_and_writes_port(tmp_path):
+    case = Case("sample", "libc", "v7/src/sample.c", "int main(void){return f();}")
+    files = {case.path: "/* \u00a9 example */\nf()\n{\nreturn 0;\n}\n",
+             "v7/LICENSE": "sample notice\n", "v7/Caldera-license.pdf": "\x00\xfe"}
+    code = case.render(files)
+    early.prepare(tmp_path, [(case, code, "unused")], files)
+    for path, original in files.items():
+        assert (tmp_path / "original" / path).read_bytes() == original.encode("latin1")
+    assert (tmp_path / "ported/sample.c").read_bytes() == code.encode()
+
+
+def test_known_difference_must_match_every_byte(tmp_path):
+    row = dict(name="exp", compiler="uc80", mode="size", status="WRONG")
+    output = tmp_path / "builds/exp/uc80/size/output"
+    output.parent.mkdir(parents=True)
+    observed = (early.KNOWN / "exp.txt").read_bytes()
+    output.write_bytes(observed)
+    assert early.known_mismatch(row, tmp_path)
+    assert not early.known_mismatch(dict(row, status="TIMEOUT"), tmp_path)
+    assert not early.known_mismatch(dict(row, name="qsort"), tmp_path)
+    output.write_bytes(observed[:-1])
+    assert not early.known_mismatch(row, tmp_path)
+
+
+def test_full_check_rejects_partial_runs(monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["early.py", "--check", "qsort"])
+    with pytest.raises(SystemExit) as exc:
+        early.main()
+    assert exc.value.code == 2

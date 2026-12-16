@@ -56,8 +56,12 @@ and `crt0.rel`; see [docs/compiler_options.md](https://github.com/avwohl/uc80/bl
 
 The [early Unix comparison](https://github.com/avwohl/uc80/blob/main/docs/early_unix.md)
 covers 139 programs, including command ports, extracts and library drivers.
-On the 111 that passed every build, the revised uc80 was fastest on 76
+On the 111 that passed every build, uc80 0.10.4 was fastest on 76
 and smallest on 97 against five peers. Timings include startup and I/O.
+
+Version 0.10.4 removes a decision based on a timing label and a special
+case for CoreMark's CRC loop. CoreMark took 5.7% more cycles than in
+0.10.3. The other 16 Z80 Bench times and all 17 size results were unchanged.
 
 In local runs, uc80 0.10.3 produced the smallest incremental image on
 all 17 Z80 Bench workloads with `--opt-code-size` and the fewest timed
