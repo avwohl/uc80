@@ -11,6 +11,7 @@ import pytest
 BENCH = Path(__file__).resolve().parents[1] / "bench"
 sys.path.insert(0, str(BENCH))
 try:
+    import optimization_survey as survey
     import retention as run
     import retention_report as report
 finally:
@@ -26,6 +27,28 @@ def test_general_boundary_uses_exact_products_and_keeps_ties_and_losses():
     assert not report.general_pass([(990001, 1000000)])
     assert report.general_pass([(99, 100)])
     assert not report.general_pass([])
+
+
+def test_optimization_survey_reproduces_baseline_and_published_tables():
+    with gzip.open(survey.SAVED, "rt", newline="") as f:
+        rows = report.read_rows(csv.DictReader(f), survey.INVENTORY, supplements=True)
+    assert len(rows) == 1872
+    baseline = report.load(run.PASS_CONTROLS, saved=True)
+    assert {k: v for k, v in rows.items() if k[0] == "on"} == {
+        k: v for k, v in baseline.items() if k[0] == "on"}
+    text = (BENCH.parent / "docs/early_unix/optimization_survey.md").read_text()
+    assert survey.summarize(rows) in text
+    with survey.PROFILE.open(newline="") as f:
+        profiles = list(csv.DictReader(f))
+    assert len(profiles) == 138
+    assert survey.traffic(rows, profiles) in text
+    with pytest.raises(ValueError, match="missing profiles"):
+        survey.traffic(rows, profiles[1:])
+    with pytest.raises(ValueError, match="duplicate profile"):
+        survey.traffic(rows, profiles + profiles[:1])
+    profiles[0]["binary"] = "0" * 64
+    with pytest.raises(ValueError, match="invalid profile"):
+        survey.traffic(rows, profiles)
 
 
 def test_specialized_threshold_counts_distinct_reviewed_programs(monkeypatch):

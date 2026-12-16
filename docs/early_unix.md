@@ -6,6 +6,8 @@ covers all 139 programs with uc80 d385b78 and five peers. It includes
 profiles and separate experiments on ways to close the gaps. The
 [follow-up](peer_passes.md) measures three compiler changes against
 that baseline and [checks each change separately](early_unix/peer_passes.md).
+The [optimization survey](optimization_survey.md) compares 45 techniques
+with uc80 at 3e5ff47 and [measures six more controls](early_unix/optimization_survey.md).
 The release comparisons below retain their original measurements.
 
 15 December 2026 · [Preset gains](early_unix/optimizations.md) · [By program](early_unix/programs.md) · [All builds](early_unix/builds.md) · [CRC experiment](early_unix/crc.md) · [Compiler survey](compiler_survey.md)
