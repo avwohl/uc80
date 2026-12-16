@@ -26,7 +26,7 @@ from uc_core.volatility import VolatileInfo, declared_names
 from uc_core.volatility import children as _children
 from .volatile_fence import VOL_BEGIN, VOL_END
 from . import absaddr
-from . import byte_loops, word_updates
+from . import byte_loops, ir_loops, word_updates
 from . import bitint
 from . import ptrabs
 from . import regcc
@@ -4286,6 +4286,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         self._current_sret_size: int | None = None
         self._auto_alignment = 1
         self.optimize_code_speed = False
+        self.loop_ir = False
         self.fast_embedded_runtime = False
         self._adjusted_byte_functions = set()
         self.speed_specialization = False
@@ -8991,6 +8992,13 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         if fold_words:
             from .unsigned_updates import simplify
         while i < len(items):
+            if (fold_words and self.loop_ir and i + 1 < len(items)
+                    and self._byte_loop_address_taken is not None
+                    and isinstance(items[i+1], ast.WhileStmt)
+                    and ir_loops.try_emit(self, items[i+1], items[i])):
+                self._byte_loop_lowered = True
+                i += 2
+                continue
             if (fold_words and i + 8 <= len(items)
                     and self._byte_loop_address_taken is not None
                     and byte_loops.try_emit_unrolled_crc(self, items, i)):
@@ -11661,6 +11669,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                 and (self.enable_blockops and byte_loops.try_emit_byte_range(self, stmt)
                      or byte_loops.try_emit_stride(self, stmt)
                      or word_updates.emit(self, stmt)
+                     or ir_loops.try_emit(self, stmt)
                      or byte_loops.try_emit_crc_rounds(self, stmt)
                      or self.enable_blockops and byte_loops.try_emit_indexed_move(self, stmt))):
             self._byte_loop_lowered = True

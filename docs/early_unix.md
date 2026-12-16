@@ -25,6 +25,8 @@ selected optimization enabled and disabled. Only five of the 64 tested
 combinations of optimization and preset cleared the new
 [retention policy](optimization_policy.md). The [multiply example](early_unix/multiply.md)
 separates savings in a routine from savings in complete programs.
+The subsequent [integer loop analysis](loop_ir.md) improved three
+independent application extracts. All 278 Unix binaries stayed identical.
 
 ## Did 100 programs see a substantial improvement?
 
@@ -122,7 +124,13 @@ suite=$(python3 bench/import_suites.py --source snapshot z80-bench)
 export Z88DK="$suite/.cache"
 python3 bench/early.py --check
 python3 bench/check_modbus.py
+python3 bench/check_loop_ir.py
+python3 bench/check_z80_bench.py --source snapshot
 ```
+
+The [loop checks](loop_ir.md) include four additional application extracts
+and nine variations of ModbusMaster. Those inputs stay separate from the
+Unix inventory and the benchmark scores.
 
 For peer comparisons, set `Z88DK` back to a complete z88dk installation.
 

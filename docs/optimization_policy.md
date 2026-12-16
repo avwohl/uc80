@@ -85,6 +85,13 @@ exercises one library implementation, so it can provide at most one
 example. Z80 Bench, other development benchmarks and synthetic regression
 tests cannot supply those three examples.
 
+The [integer loop review](loop_ir.md) records three independent examples
+from Sensirion, Betaflight and Teensy. Every fresh audit also runs an
+STM32 bootloader that repeats the Betaflight CRC16 algorithm. The review
+counts that algorithm once. Run `python3 bench/check_loop_ir.py` to
+compare the application extracts and equivalent ModbusMaster variants
+in both presets.
+
 ## Running a check
 
 Use the [test setup](early_unix.md#test-every-program) and the compiler
@@ -109,8 +116,8 @@ Run a single comparison during development with both commands below.
 Each still uses all programs.
 
 ```sh
-python3 bench/retention.py on crc-counted
-python3 bench/retention_report.py --check crc-counted
+python3 bench/retention.py on loop-ir
+python3 bench/retention_report.py --check loop-ir
 ```
 
 Register new decisions in [the control list](../bench/retention.py)
@@ -120,9 +127,17 @@ independence review and list the distinct implementations in
 `INDEPENDENT` in [the checker](../bench/retention_report.py). Reject
 benchmark-specific code during review even when measurements pass.
 
-To inspect the recorded audit offline run
+To inspect the recorded 0.10.4 audit offline run
 `python3 bench/retention_report.py --saved --check`. A failing exit
-status is expected when the report shows unmet criteria. After a complete
-fresh run, `python3 bench/retention_report.py --write` regenerates the
-Markdown table and the compressed CSV of all builds. Review the release
-identifier and tool versions when publishing another snapshot.
+status is expected when the report shows unmet criteria. To check the
+subsequent loop optimization separately, run
+`python3 bench/retention_report.py --saved --check loop-ir`.
+
+After a fresh run, `python3 bench/retention_report.py --write loop-ir`
+records the paired loop measurements. Update the [loop report](loop_ir.md)
+and its separate source-variation CSV after reviewing the new results.
+For a full audit, `python3 bench/retention_report.py --write` writes
+`docs/early_unix/retention_current.md` and
+`bench/results/retention_current.csv.gz`. This preserves the historical
+release comparison. Review the source revision and tool versions before
+publishing another snapshot.

@@ -144,8 +144,8 @@ def test_check_exit_status(monkeypatch):
 
 
 def test_recorded_results_match_release_and_markdown():
-    rows = report.load(run.CONTROLS, saved=True)
-    checks = report.results(rows, run.CONTROLS)
+    rows = report.load(run.RELEASE_CONTROLS, saved=True)
+    checks = report.results(rows, run.RELEASE_CONTROLS)
     assert report.render(rows, checks) == report.REPORT.read_text()
     # The enabled compiler must reproduce each public 0.10.4 measurement,
     # including the recorded failures. Individual controls may fall short.
@@ -158,3 +158,42 @@ def test_recorded_results_match_release_and_markdown():
         for field in run.early.FIELDS:
             if field != "compiler":
                 assert row[field] == expected[key][field], (key, field)
+
+
+def test_loop_ir_snapshot_counts_only_reviewed_independent_examples():
+    rows = report.load(["loop-ir"], saved=True)
+    result, = report.results(rows, ["loop-ir"])
+    assert len(result.unix) == 138 and result.excluded == ["exp"]
+    assert all(a == b for a, b in result.unix)
+    assert result.qualifying == {"ir-sensor", "ir-flight", "ir-report", "ir-boot"}
+    assert result.decision == "Meets"
+    # A second implementation of the same CRC16 does not replace CRC8.
+    result.pairs.pop("ir-sensor")
+    assert result.decision == "Review"
+
+
+def test_recorded_loop_variants_match_the_isolated_controls():
+    module = run.check_loop_ir
+    with (BENCH / "results/loop_ir_variants.csv").open(newline="") as f:
+        variants = list(csv.DictReader(f))
+    rows = report.load(["loop-ir"], saved=True)
+    seen = set()
+    for r in variants:
+        key = r["compiler"], r["mode"], r["name"]
+        assert key not in seen and r["status"] == "PASS"
+        seen.add(key)
+        name = "modbus" if r["name"] == "ir-original" else r["name"]
+        control = "on" if r["compiler"] == "loop-on" else "loop-ir"
+        if name in report.SUPPLEMENTS and (control == "on" or r["mode"] == "speed"):
+            paired = rows[control, r["mode"], name]
+            for field in ("source", "cycles", "image", "bss", "binary"):
+                assert r[field] == paired[field], (key, field)
+    names = {*("ir-" + n for n in module.REFERENCES),
+             "ir-original", "ir-reverse", "ir-increment", "ir-unequal",
+             "ir-temporary", "ir-explicit", "ir-conditional", "ir-descending", "ir-while"}
+    assert seen == {(c, m, n) for c in ("loop-on", "loop-off") for m in run.MODES for n in names}
+    module.check(variants)
+    next(r for r in variants if r["name"] == "ir-reverse" and r["mode"] == "speed"
+         and r["compiler"] == "loop-on")["binary"] = "0" * 64
+    with pytest.raises(ValueError, match="spelling"):
+        module.check(variants)

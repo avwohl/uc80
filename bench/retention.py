@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -13,6 +14,7 @@ import subprocess
 import tempfile
 
 import check_modbus
+import check_loop_ir
 import early
 from early_unix.ports import Case, sources
 
@@ -133,6 +135,9 @@ CONTROLS = {
     "literal-division": Control("main", "gen.fold_float_division = not args.no_optimize",
                                 "gen.fold_float_division = False", "general", MODES),
 }
+RELEASE_CONTROLS = tuple(CONTROLS)
+CONTROLS["loop-ir"] = Control("main", "gen.loop_ir = gen.optimize_code_speed and not args.no_loop_ir",
+                              "gen.loop_ir = False")
 
 
 def variant(root, control):
@@ -159,6 +164,11 @@ def programs():
             raise ValueError(f"changed input {case.name}")
         yield case, code, refs[case.name]["output"]
     yield Case("modbus", "library", check_modbus.URL, check_modbus.DRIVER), check_modbus.source(), "ecfe\n"
+    for name, code in check_loop_ir.applications():
+        sha, expected = check_loop_ir.REFERENCES[name]
+        if early.digest(code) != sha:
+            raise ValueError(f"changed input {name}")
+        yield Case("ir-" + name, "extract", name, ""), code, expected
 
 
 def checksum(path):
@@ -167,8 +177,12 @@ def checksum(path):
 
 def latest_compiler_change():
     """Reject stale local measurements after editing or rebuilding the compiler."""
-    return max(p.stat().st_mtime_ns for p in SOURCE.rglob("*")
-               if p.suffix in {".py", ".h", ".mac", ".lib", ".rel"} and p.is_file())
+    paths = [p for p in SOURCE.rglob("*")
+             if p.suffix in {".py", ".h", ".mac", ".lib", ".rel"} and p.is_file()]
+    shared = importlib.util.find_spec("uc_core.loop_ir")
+    if shared and shared.origin:
+        paths.append(Path(shared.origin))
+    return max(p.stat().st_mtime_ns for p in paths)
 
 
 def measure(job):

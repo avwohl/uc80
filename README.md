@@ -55,6 +55,7 @@ and `crt0.rel`; see [docs/compiler_options.md](https://github.com/avwohl/uc80/bl
 ## Binary Size and Tests
 
 See the [optimization policy and individual checks](docs/optimization_policy.md).
+The [integer loop report](docs/loop_ir.md) measures equivalent source forms and the cost of faster CRCs.
 
 The [early Unix comparison](https://github.com/avwohl/uc80/blob/main/docs/early_unix.md)
 covers 139 programs, including command ports, extracts and library drivers.

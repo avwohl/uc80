@@ -1386,6 +1386,10 @@ def main() -> int:
         help="Keep stores to locals that nothing reads (docs/dead_store.md)"
     )
     parser.add_argument(
+        "--no-loop-ir", action="store_true",
+        help="Use the original AST loop lowering in speed mode"
+    )
+    parser.add_argument(
         "--no-blockops",
         action="store_true",
         help="Call memset and memcpy for a constant size, no inline "
@@ -2060,6 +2064,7 @@ def main() -> int:
         gen.enable_rl_addr_taken = not args.no_rl_addr_taken
         gen.enable_range_div = not args.no_range_div
         gen.optimize_code_speed = args.opt_code_speed and not args.no_optimize
+        gen.loop_ir = gen.optimize_code_speed and not args.no_loop_ir
         gen.fast_embedded_runtime = (gen.optimize_code_speed and embed_runtime
                                      and not args.runtime_lib and not rom
                                      and args.asm_syntax != "sdas")

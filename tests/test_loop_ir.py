@@ -1,0 +1,192 @@
+"""Equivalence and rejection checks for the speed preset's typed loop path."""
+
+import importlib.util
+from pathlib import Path
+
+import pytest
+
+from uc80 import ir_loops, _loop_ir
+from .test_struct_return_abi import build_and_run, pytestmark as tools_required
+
+
+def test_runtime_compatibility_copy():
+    # Editable builds use the shared module. 0.5.0 wheels use the copy.
+    if importlib.util.find_spec("uc_core.loop_ir") is not None:
+        assert Path(ir_loops.ir.__file__).read_bytes() == Path(_loop_ir.__file__).read_bytes()
+    else:
+        assert ir_loops.ir is _loop_ir
+
+
+@pytest.mark.parametrize("right", [True, False])
+def test_byte_schedule_preserves_source(right):
+    for width in (1, 2, 4):
+        overwritten = set()
+        for op in ir_loops.schedule(width, right):
+            assert op.source is None or (0 <= op.source < width and op.source not in overwritten)
+            assert op.dest not in overwritten and op.page == op.dest
+            overwritten.add(op.dest)
+        assert overwritten == set(range(width))
+
+
+def expected(bits, poly, right, count, seed):
+    mask = (1 << bits) - 1
+    x = seed & mask
+    for _ in range(count):
+        if right:
+            x = (x >> 1) ^ (poly if x & 1 else 0)
+        else:
+            x = ((x << 1) & mask) ^ (poly if x >> (bits-1) else 0)
+    return x
+
+
+@tools_required
+@pytest.mark.parametrize("flags", [(), ("--no-shared-storage",)])
+@pytest.mark.parametrize("bits,poly", [(8, 0x9b), (16, 0xb401), (32, 0xa833982b)])
+@pytest.mark.parametrize("right", [True, False])
+def test_state_and_exit_counter(tmp_path, flags, bits, poly, right):
+    test = 1 if right else 1 << (bits - 1)
+    shift = ">>" if right else "<<"
+    code = f"""
+#include <stdint.h>
+#include <stdio.h>
+int main(void) {{
+    uint32_t j;
+    unsigned i;
+    uint{bits}_t x;
+    for (i = 0; i < 37; ++i) {{
+        x = i * 0x34567891UL;
+        for (j = 50; 2 < j; j -= 2) {{
+            if ((x & {test}UL) == 0)
+                x {shift}= 1;
+            else
+                x = (x {shift} 1) ^ {poly}UL;
+        }}
+        printf("%lx %lu\\n", (unsigned long)x, (unsigned long)j);
+    }}
+    return 0;
+}}
+"""
+    want = "".join(f"{expected(bits, poly, right, 24, i * 0x34567891):x} 2\n"
+                   for i in range(37))
+    assert build_and_run(tmp_path, code, ("--opt-code-speed", *flags)) == want
+    assert ("CRCREF" if right else "CRCTAB") in (tmp_path / "t.mac").read_text()
+
+
+@tools_required
+@pytest.mark.parametrize("loop", [
+    "for (i = 0; 8 > i; ++i)",
+    "for (i = 0; i != 8; i += 1)",
+    "for (i = 8; i; i = i - 1)",
+    "i = 0; while (i < 8)",
+    "for (unsigned i = 8; i > 0; --i)",
+])
+def test_equivalent_spellings_and_shadowing(tmp_path, loop):
+    update = "++i;" if "while" in loop else ""
+    final = 71 if "unsigned" in loop else (0 if "i - 1" in loop else 8)
+    code = f"""
+#include <stdio.h>
+int main(void) {{
+    unsigned x, i = 71, j;
+    for (j = 0; j < 256; ++j) {{
+        x = j * 257u;
+        {loop} {{
+            unsigned char bit = x & 1;
+            x >>= 1;
+            if (bit != 0) x ^= 0x9e27;
+            {update}
+        }}
+        printf("%x %u\\n", x, i);
+    }}
+    return 0;
+}}
+"""
+    want = "".join(f"{expected(16, 0x9e27, True, 8, j*257):x} {final}\n" for j in range(256))
+    flags = ("--opt-code-speed",)
+    assert build_and_run(tmp_path, code, flags) == want
+    assert "CRCREF" in (tmp_path / "t.mac").read_text()
+    assert build_and_run(tmp_path, code, (*flags, "--no-loop-ir"), name="off") == want
+    assert "CRCREF" not in (tmp_path / "off.mac").read_text()
+
+
+@tools_required
+@pytest.mark.parametrize("change", [
+    ("unsigned x", "volatile unsigned x"), ("unsigned i", "volatile unsigned i"),
+    ("unsigned i", "signed char i"), ("8 > i", "7 > i"),
+    ("i += 1", "i += 2"), ("x & 1", "x & 3"), ("x & 1", "x & 2"),
+    ("x & 1", "x++ & 1"), ("x & 1", "x & flag"),
+    ("x >>= 1", "x >>= 2"), ("x >>= 1", "x >>= 1; ++flag"),
+    ("x >>= 1", "if (i == 2) break; x >>= 1"),
+    ("unsigned bit", "volatile unsigned bit"), ("unsigned bit", "static unsigned bit"),
+    ("0x9e27", "0x9e27 + i"), ("x >>= 1", "x >>= 1; x += 1"),
+    ("unsigned i;", "unsigned i; volatile unsigned *p = &x;"),
+    ("unsigned i;", "unsigned i; volatile unsigned *p = &i;"),
+])
+def test_reject_near_misses(tmp_path, change):
+    code = r"""
+#include <stdio.h>
+int main(void) {
+    unsigned x = 491, flag = 1;
+    unsigned i;
+    for (i = 0; 8 > i; i += 1) {
+        unsigned bit = x & 1;
+        x >>= 1;
+        if (bit) x ^= 0x9e27;
+    }
+    printf("%u %u %u\n", x, (unsigned)i, flag);
+    return 0;
+}
+"""
+    # A counter whose final value is outside the range of signed char.
+    if "signed char" in change[1]:
+        code = code.replace("i = 0; 8 > i", "i = 120; 128 > i").replace(
+            "x >>= 1;", "if (i < 0) break; x >>= 1;")
+    if "static unsigned bit" in change[1]:
+        code = code.replace("x & 1", "1")
+    code = code.replace(*change)
+    flags = ("--opt-code-speed",)
+    want = build_and_run(tmp_path, code, (*flags, "--no-loop-ir"), name="control")
+    assert build_and_run(tmp_path, code, flags) == want
+    assert "CRCREF" not in (tmp_path / "t.mac").read_text()
+
+
+@tools_required
+@pytest.mark.parametrize("bits,limit,left,right", [
+    (8, 256, 0x9f, 0x33),
+    (16, 65536, 0x5be1, 0x8353),
+    (32, 1024, 0xda27ad55, 0x87765dab),
+])
+def test_all_narrow_inputs_and_sampled_wide_inputs(tmp_path, bits, limit, left, right):
+    """Cross-check both tables in one function, including intermediate register reuse."""
+    stride = 0xd751d85b if bits == 32 else 1
+    code = f"""
+#include <stdio.h>
+#include <stdint.h>
+int main(void) {{
+    unsigned long n;
+    uint{bits}_t a, b;
+    unsigned k;
+    for (n = 0; n < {limit}UL; ++n) {{
+        a = b = n * {stride}UL;
+        for (unsigned t = 0; 16 > t; t += 1) {{
+            if (!(a & {1 << (bits-1)}UL)) a <<= 1;
+            else a = (a << 1) ^ {left}UL;
+        }}
+        k = 5;
+        while (k < 37) {{
+            unsigned low = b & 1;
+            b = (b >> 1) ^ (low * {right}UL);
+            k += 1;
+        }}
+        printf("%lx %lx %u\\n", (unsigned long)a, (unsigned long)b, k);
+    }}
+    return 0;
+}}
+"""
+    lines = build_and_run(tmp_path, code, ("--opt-code-speed",)).splitlines()
+    asm = (tmp_path / "t.mac").read_text()
+    assert "CRCREF" in asm and "CRCTAB" in asm
+    assert len(lines) == limit
+    for n, line in enumerate(lines):
+        a = expected(bits, left, False, 16, n * stride)
+        b = expected(bits, right, True, 32, n * stride)
+        assert line == f"{a:x} {b:x} 37", n

@@ -55,6 +55,12 @@ can appear in a counted loop or as consecutive statements. The state
 must be a local variable with no volatile access or exposed address.
 Each combination of direction, width and polynomial uses 256 bytes per
 output byte plus alignment padding.
+The [integer loop analysis](loop_ir.md) also handles equivalent counter
+tests, countdowns, initialized `while` loops, and updates of 8, 16, 24 or
+32 steps. It keeps the counter's final value available after the loop.
+Use `--no-loop-ir` to disable just this analysis in a speed build.
+Earlier CRC optimizations remain available.
+
 The tables require um80 and ul80 0.4.4 or later for `.ALIGN` and the
 corresponding REL extension. Installing uc80 0.9.0 supplies these tools.
 The option also uses Z80 `LDIR` for forward byte-copy loops and

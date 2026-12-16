@@ -11,10 +11,12 @@ import re
 from statistics import geometric_mean
 
 import early
+import check_loop_ir
 from early_markdown import table
-from retention import CONTROLS, FIELDS, MODES, WORK, checksum, latest_compiler_change
+from retention import CONTROLS, FIELDS, MODES, RELEASE_CONTROLS, WORK, checksum, latest_compiler_change
 
 SAVED = early.BENCH / "results/retention.csv.gz"
+LOOP_SAVED = early.BENCH / "results/loop_ir.csv.gz"
 REPORT = early.BENCH.parent / "docs/early_unix/retention.md"
 METRIC = {"speed": "cycles", "size": "image"}
 MODBUS_SOURCE = "5c70a43b71db582b5c98554dbb531ba9d4a8c2c626dd8d718244a5ae5f06281f"
@@ -22,7 +24,8 @@ MODBUS_SOURCE = "5c70a43b71db582b5c98554dbb531ba9d4a8c2c626dd8d718244a5ae5f06281
 # Record reviewed independent implementations here if a specialized control
 # reaches the numerical threshold on at least three candidates. Never count
 # variants of the same code as independent programs.
-INDEPENDENT = {}
+INDEPENDENT = {("loop-ir", "speed"): tuple("ir-" + n for n in check_loop_ir.INDEPENDENT)}
+SUPPLEMENTS = {"modbus", *("ir-" + n for n in check_loop_ir.REFERENCES)}
 
 
 def references():
@@ -36,8 +39,11 @@ def references():
             for name, r in refs.items()}
 
 
-def read_rows(records, controls):
+def read_rows(records, controls, *, supplements=False):
     refs = references()
+    if supplements:
+        refs.update({"ir-" + name: ("extract", sha, early.digest(output))
+                     for name, (sha, output) in check_loop_ir.REFERENCES.items()})
     expected = {(control, mode, case)
                 for control, modes in controls.items() for mode in modes for case in refs}
     rows = {}
@@ -69,8 +75,9 @@ def read_rows(records, controls):
 def load(names, saved=False):
     controls = {"on": MODES, **{n: CONTROLS[n].modes for n in names}}
     if saved:
-        with gzip.open(SAVED, "rt", newline="") as f:
-            return read_rows(csv.DictReader(f), controls)
+        current = tuple(names) == ("loop-ir",)
+        with gzip.open(LOOP_SAVED if current else SAVED, "rt", newline="") as f:
+            return read_rows(csv.DictReader(f), controls, supplements=current)
     rows = {}
     modified = latest_compiler_change()
     for name, modes in controls.items():
@@ -80,17 +87,17 @@ def load(names, saved=False):
         if path.stat().st_mtime_ns < modified:
             raise ValueError(f"stale control {name}, rerun against the current compiler")
         with path.open(newline="") as f:
-            rows.update(read_rows(csv.DictReader(f), {name: modes}))
+            rows.update(read_rows(csv.DictReader(f), {name: modes}, supplements=True))
     return rows
 
 
-def save(rows):
+def save(rows, path):
     buf = io.StringIO()
     out = csv.DictWriter(buf, FIELDS, lineterminator="\n")
     out.writeheader()
     # Group a program's builds together so repeated measurements compress well.
     out.writerows(rows[k] for k in sorted(rows, key=lambda k: (k[2], k[1], k[0])))
-    SAVED.write_bytes(gzip.compress(buf.getvalue().encode(), mtime=0))
+    path.write_bytes(gzip.compress(buf.getvalue().encode(), mtime=0))
 
 
 def general_pass(pairs):
@@ -111,7 +118,7 @@ class Result:
 
     @property
     def unix(self):
-        return [pair for name, pair in self.pairs.items() if name != "modbus"]
+        return [pair for name, pair in self.pairs.items() if name not in SUPPLEMENTS]
 
     @property
     def qualifying(self):
@@ -166,26 +173,35 @@ def render(rows, checks):
     failed = sum(r.decision == "Below" for r in checks)
     pending = len(checks) - passed - failed
     count = len({r.control for r in checks})
-    inputs = len({n for c, _, n in rows if c == "on" and n != "modbus"})
+    inputs = len({n for c, _, n in rows if c == "on" and n not in SUPPLEMENTS})
     unchanged = sum(not (r.problems or r.changed) for r in checks)
+    if any(name.startswith("ir-") for _, _, name in rows):
+        compiler = "the working compiler"
+        links = "[Loop IR](../loop_ir.md)"
+        source = ""
+        extra = "ModbusMaster driver and four loop extracts"
+    else:
+        compiler = "uc80 0.10.4"
+        links = ("[Release comparison](audit.md) · "
+                 "[Build records](../../bench/results/retention.csv.gz)")
+        source = ("16 December 2026. The compiler source is [uc80 0.10.4](https://github.com/avwohl/uc80/"
+                  "tree/3008722798167bd3c8538e660bd8e8c381ace2fc), with Python 3.15, uc_core 0.5.0, "
+                  "upeepz80 0.2.8, um80 0.4.4 and z88dk-ticks 2.5. ")
+        extra = "ModbusMaster driver"
     sections = [
-        "# Individual optimization checks for uc80 0.10.4",
-        "[Retention policy](../optimization_policy.md) · [Release comparison](audit.md) · "
-        "[Build records](../../bench/results/retention.csv.gz)",
+        f"# Individual optimization checks for {compiler}",
+        f"[Retention policy](../optimization_policy.md) · {links}",
         f"We tested {count} compiler decisions. Of {len(checks)} optimization and preset "
         f"combinations, **{passed} met the measured "
         f"rule, {failed} fell short and {pending} required further review**. "
         f"In {unchanged} comparisons all correctly executing binaries were identical. "
         "A shortfall alone does not establish that a rule targets a benchmark.",
-        "16 December 2026. The compiler source is [uc80 0.10.4](https://github.com/avwohl/uc80/"
-        "tree/3008722798167bd3c8538e660bd8e8c381ace2fc), with Python 3.15, uc_core 0.5.0, "
-        "upeepz80 0.2.8, um80 0.4.4 and z88dk-ticks 2.5. "
-        f"The experiment used {len(rows):,} builds. Each disabled build changes one "
+        f"{source}The experiment used {len(rows):,} builds. Each disabled build changes one "
         "decision in a temporary copy of the compiler. The enabled builds are shared.",
         f"Each row covers all {inputs} Unix inputs with the indicated preset. Wins and losses count "
         "Unix programs using fewer or more cycles for speed, or image bytes for size. "
         "Ties stay in the geometric mean. The ≥5% column also includes the separate "
-        "ModbusMaster driver. Benchmark scores never enter either threshold.",
+        f"{extra}. Benchmark scores never enter either threshold.",
         "The controls cover the loop recognizers and selected code generation, runtime "
         "and preset decisions in [the control list](../../bench/retention.py). "
         "The check does not cover every compiler transformation. Source review remains "
@@ -218,17 +234,23 @@ def main():
     ap.add_argument("controls", nargs="*", help="check selected controls from fresh builds")
     ap.add_argument("--check", action="store_true", help="fail if any measured rule is unmet")
     source = ap.add_mutually_exclusive_group()
-    source.add_argument("--saved", action="store_true", help="use the recorded release results")
-    source.add_argument("--write", action="store_true", help="record all measurements and Markdown")
+    source.add_argument("--saved", action="store_true", help="read the 0.10.4 or loop-ir snapshot")
+    source.add_argument("--write", action="store_true", help="save results and, for full runs, Markdown")
     args = ap.parse_args()
-    if args.controls and (args.write or args.saved or set(args.controls) - set(CONTROLS)):
-        ap.error("select registered controls only for fresh checks")
-    names = args.controls or list(CONTROLS)
+    if set(args.controls) - set(CONTROLS):
+        ap.error("unknown control")
+    if args.controls and (args.write or args.saved) and args.controls != ["loop-ir"]:
+        ap.error("choose loop-ir or omit control names when recording or loading a snapshot")
+    names = args.controls or (RELEASE_CONTROLS if args.saved else list(CONTROLS))
     rows = load(names, args.saved)
     checks = results(rows, names)
     if args.write:
-        save(rows)
-        REPORT.write_text(render(rows, checks))
+        # Never overwrite the historical comparison with results for a different compiler.
+        if args.controls:
+            save(rows, LOOP_SAVED)
+        else:
+            save(rows, SAVED.with_name("retention_current.csv.gz"))
+            REPORT.with_name("retention_current.md").write_text(render(rows, checks))
     for r in checks:
         print(*r.summary())
         for problem in r.problems:

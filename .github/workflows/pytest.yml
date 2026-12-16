@@ -48,6 +48,9 @@ jobs:
     - name: Check the upstream ModbusMaster checksum with both presets
       if: success() || failure()
       run: python bench/check_modbus.py
+    - name: Compare independent loop implementations and equivalent source forms
+      if: success() || failure()
+      run: python bench/check_loop_ir.py
     - name: Run the Z80 Bench workloads and feature probes
       if: success() || failure()
       run: python bench/check_z80_bench.py --source snapshot -j 4
