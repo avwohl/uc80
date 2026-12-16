@@ -2,8 +2,12 @@
 
 15 December 2026 · [Benchmark results](benchmarks.md) · [CP/M harness](bench_harness.md)
 
-**The uc80 0.10.3 speed preset beat the fastest passing peer in every
-recorded timing comparison.** This covers 17 Z80 Bench workloads, 41
+**A separate [early Unix comparison](early_unix.md) found 76 speed
+wins and 97 size wins in 111 programs that passed across all builds.**
+It measures complete runs, including startup and output.
+
+The uc80 0.10.3 speed preset beat the fastest passing peer in each
+of the original development suites below. This covers 17 Z80 Bench workloads, 41
 z88dk programs, 79 timed CP/M regions and 23 scripted applications.
 Another two applications passed without a peer time. The separate size
 preset also produced the smallest incremental image on all 17 Z80 Bench
@@ -79,8 +83,9 @@ passed 19/19 features in 41 cases. Another 37 entries in the
 have no test. The score covers a selection of language features. It says
 little about library coverage, calling conventions, the linker or hardware.
 
-I found no dispatch by benchmark name or input in the compiler. There is
-real specialization. For example, [byte_loops.py](../src/uc80/byte_loops.py)
+The [follow-up experiment](early_unix.md#what-changed-in-the-compiler)
+found and removed a startup decision based on the `TIMER_START` label
+and a narrow rule for CoreMark's reflected CRC. In the 0.10.3 release, [byte_loops.py](../src/uc80/byte_loops.py)
 recognizes a specific eight-round CRC loop with a constant polynomial.
 Three of the 13 scored programs are CRCs. The optimization works with other
 polynomials and data, as [the tests](../tests/test_byte_loops.py) show.
@@ -91,8 +96,8 @@ Independent checks in [test_speed_loops.py](../tests/test_speed_loops.py)
 vary inputs and validate boundary cases, state after loops, register
 safety and rounding. After freezing the compiler I ran 48 additional
 [generated loop programs](../bench/loopfuzz.py) against the host compiler.
-All outputs matched. A separate collection of previously unseen programs
-would give stronger evidence about performance on new code.
+All outputs matched. Disabling both CRC rules in 0.9.0 changed four
+Z80 Bench workloads and left all 278 early Unix binaries byte-identical.
 
 The 0.10.3 wheel also passed all 220 c-testsuite programs using
 `--opt-code-speed` and the [runner](../run_ctests.py)'s separate

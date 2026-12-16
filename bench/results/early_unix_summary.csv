@@ -1,0 +1,140 @@
+program,kind,source,included,uc80_bytes,peer_bytes,smallest_peer,uc80_cycles,peer_cycles,fastest_peer,failures
+abs,libc,v7/usr/src/libc/gen/abs.c,yes,1538,3083,sdcc,20119,53645,z88dk-80cc,
+apply,command,bsd/.ref-BSD-4_2/usr/src/ucb/apply.c,no,,,,,,,z88dk-80cc size WRONG
+asin,libm,v7/usr/src/libm/asin.c,yes,4987,8293,z88dk-zsdcc / sdcc,1424789,1209971,z88dk-80cc,
+atan,libm,v7/usr/src/libm/atan.c,yes,3901,7159,llvm-z80,740809,905573,z88dk-80cc,
+atof,libc,v7/usr/src/libc/gen/atof.c,no,,,,,,,z88dk-zsdcc size WRONG | z88dk-zsdcc speed WRONG
+atoi,libc,v7/usr/src/libc/gen/atoi.c,yes,1659,3171,sdcc,11584,40896,z88dk-zsdcc,
+atol,libc,v7/usr/src/libc/gen/atol.c,yes,2332,3534,llvm-z80,43810,86267,z88dk-sccz80,
+awk-fields,extract,v7/usr/src/cmd/awk/lib.c,no,,,,,,,z88dk-80cc size WRONG | z88dk-80cc speed WRONG | z88dk-sccz80 size WRONG | z88dk-sccz80 speed WRONG | z88dk-zsdcc size WRONG | z88dk-zsdcc speed WRONG
+b_char,libI77,v7/usr/src/libI77/util.c,yes,253,291,sdcc,81350,77030,sdcc,
+backgammon,extract,v7/usr/src/games/backgammon.c,yes,2401,3881,sdcc,323157,766260,sdcc,
+basename,command,v7/usr/src/cmd/basename.c,yes,418,364,sdcc,6423,4709,sdcc,
+bcd,command,bsd/.ref-BSD-4_2/usr/src/games/bcd.c,yes,939,864,llvm-z80,544994,337876,llvm-z80,
+bcmp,libc,bsd/.ref-33e3443dd4c23107d73103d379be0d85ebab1a04/usr/src/lib/libc/string/bcmp.c,yes,1679,3232,sdcc,89659,65550,sdcc,
+bzero,libc,bsd/.ref-33e3443dd4c23107d73103d379be0d85ebab1a04/usr/src/lib/libc/string/bzero.c,yes,237,330,llvm-z80,20792,21651,llvm-z80,
+c_cos,libF77,v7/usr/src/libF77/c_cos.c,no,,,,,,,llvm-z80 size WRONG | llvm-z80 speed WRONG | sdcc size WRONG | sdcc speed WRONG | z88dk-zsdcc size BUILD
+c_div,libF77,v7/usr/src/libF77/c_div.c,no,,,,,,,z88dk-zsdcc size WRONG | z88dk-zsdcc speed WRONG
+c_exp,libF77,v7/usr/src/libF77/c_exp.c,yes,5311,8266,z88dk-zsdcc,2130805,1043548,z88dk-sccz80,
+c_log,libF77,v7/usr/src/libF77/c_log.c,no,,,,,,,z88dk-zsdcc speed BUILD
+c_sin,libF77,v7/usr/src/libF77/c_sin.c,no,,,,,,,llvm-z80 size WRONG | llvm-z80 speed WRONG | sdcc size WRONG | sdcc speed WRONG | z88dk-zsdcc size BUILD
+c_sqrt,libF77,v7/usr/src/libF77/c_sqrt.c,yes,4288,8031,sdcc,424161,740943,z88dk-sccz80,
+cabs,libF77,v7/usr/src/libF77/cabs.c,yes,3975,7631,sdcc,526036,942095,z88dk-80cc,
+cal,command,v7/usr/src/cmd/cal.c,yes,3095,4574,llvm-z80,132446,142531,llvm-z80,
+cat,command,v7/usr/src/cmd/cat.c,yes,2302,696,llvm-z80,129265,111500,llvm-z80,
+cb,command,v7/usr/src/cmd/cb.c,no,,,,,,,sdcc size BUILD-TIMEOUT | sdcc speed BUILD-TIMEOUT | z88dk-zsdcc size BUILD-TIMEOUT | z88dk-zsdcc speed BUILD-TIMEOUT
+checkeq,command,v7/usr/src/cmd/checkeq.c,yes,2926,4764,llvm-z80,308463,616783,sdcc,
+chmod,command,v7/usr/src/cmd/chmod.c,yes,2489,3988,llvm-z80,62236,120962,z88dk-zsdcc,
+cmp,command,v7/usr/src/cmd/cmp.c,yes,3514,4758,llvm-z80,140290,175905,llvm-z80,
+col,command,v7/usr/src/cmd/col.c,yes,3704,5354,llvm-z80,260275,271149,llvm-z80,
+colcrt,command,bsd/.ref-BSD-4_2/usr/src/ucb/colcrt.c,yes,2796,4391,sdcc,2120569,1175762,llvm-z80,
+colrm,command,bsd/.ref-33e3443dd4c23107d73103d379be0d85ebab1a04/usr/src/usr.bin/colrm/colrm.c,yes,735,815,sdcc,86835,87165,llvm-z80,
+comm,command,v7/usr/src/cmd/comm.c,yes,2538,4096,llvm-z80,133825,168677,llvm-z80,
+cribbage,extract,bsd/.ref-BSD-4_2/usr/src/games/cribbage/score.c,yes,2344,3865,llvm-z80,377106,460002,z88dk-zsdcc,
+d_abs,libF77,v7/usr/src/libF77/d_abs.c,yes,2580,4643,llvm-z80,204313,431595,z88dk-sccz80,
+d_cnjg,libF77,v7/usr/src/libF77/d_cnjg.c,yes,2572,4293,llvm-z80,116551,247590,z88dk-sccz80,
+d_int,libF77,v7/usr/src/libF77/d_int.c,yes,2415,4289,llvm-z80,240819,467282,z88dk-sccz80,
+d_lg10,libF77,v7/usr/src/libF77/d_lg10.c,yes,4141,7638,sdcc,906307,616175,z88dk-sccz80,
+d_mod,libF77,v7/usr/src/libF77/d_mod.c,yes,3414,5947,llvm-z80,351907,596158,z88dk-sccz80,
+d_nint,libF77,v7/usr/src/libF77/d_nint.c,yes,3138,5487,llvm-z80,265394,516551,z88dk-sccz80,
+d_prod,libF77,v7/usr/src/libF77/d_prod.c,yes,2447,4298,llvm-z80,231060,488616,z88dk-sccz80,
+dd,extract,v7/usr/src/cmd/dd.c,yes,2526,3725,sdcc,58072,146351,z88dk-zsdcc,
+echo,command,v7/usr/src/cmd/echo.c,yes,354,368,sdcc,8249,9402,sdcc,
+ecvt,libc,v7/usr/src/libc/gen/ecvt.c,no,,,,,,,z88dk-zsdcc size WRONG | z88dk-zsdcc speed WRONG
+exp,libm,v7/usr/src/libm/exp.c,no,,,,,,,llvm-z80 size WRONG | llvm-z80 speed WRONG | sdcc size WRONG | sdcc speed WRONG | uc80 size WRONG | uc80 speed WRONG | uc80-0.10.3 size WRONG | uc80-0.10.3 speed WRONG | uc80-0.8.0 default WRONG | uc80-0.9.0 size WRONG | uc80-0.9.0 speed WRONG | z88dk-zsdcc size WRONG | z88dk-zsdcc speed WRONG
+expand,command,bsd/.ref-BSD-4_2/usr/src/ucb/expand.c,yes,1199,1216,sdcc,149017,162976,llvm-z80,
+factor,command,bsd/.ref-BSD-4_2/usr/src/games/factor.c,no,,,,,,,z88dk-zsdcc size BUILD
+ffs,libc,bsd/.ref-33e3443dd4c23107d73103d379be0d85ebab1a04/usr/src/lib/libc/string/ffs.c,yes,1690,3130,sdcc,123076,82279,sdcc,
+fgets,libc,v7/usr/src/libc/stdio/fgets.c,yes,466,521,llvm-z80,118728,121362,llvm-z80,
+fgrep,command,v7/usr/src/cmd/fgrep.c,no,,,,,,,z88dk-80cc size WRONG | z88dk-80cc speed WRONG
+floor,libm,v7/usr/src/libm/floor.c,no,,,,,,,z88dk-80cc size TIMEOUT | z88dk-zsdcc size WRONG | z88dk-zsdcc speed WRONG
+fold,command,bsd/.ref-BSD-4_2/usr/src/ucb/fold.c,yes,946,857,llvm-z80,137153,144484,llvm-z80,
+fortune,command,v7/usr/src/games/fortune.c,yes,2355,2828,llvm-z80,265784,341368,llvm-z80,
+fputs,libc,v7/usr/src/libc/stdio/fputs.c,yes,227,249,llvm-z80,60745,45671,sdcc,
+getenv,libc,v7/usr/src/libc/gen/getenv.c,yes,366,321,llvm-z80,9047,7730,llvm-z80,
+getopt,libc,bsd/.ref-33e3443dd4c23107d73103d379be0d85ebab1a04/usr/src/lib/libc/stdlib/getopt.c,yes,2065,3572,llvm-z80,10738,10796,sdcc,
+gets,libc,v7/usr/src/libc/stdio/gets.c,yes,418,487,llvm-z80,88037,87843,llvm-z80,
+grep,command,v7/usr/src/cmd/grep.c,no,,,,,,,uc80-0.8.0 default WRONG | z88dk-80cc size WRONG | z88dk-80cc speed WRONG | z88dk-zsdcc speed BUILD
+hangman,command,v7/usr/src/games/hangman.c,yes,6146,6499,llvm-z80,340444,528833,llvm-z80,
+head,command,bsd/.ref-BSD-4_2/usr/src/ucb/head.c,yes,2182,3683,llvm-z80,48851,53498,llvm-z80,
+hypot,libm,v7/usr/src/libm/hypot.c,yes,3784,7623,sdcc,479607,876904,z88dk-80cc,
+i_dim,libF77,v7/usr/src/libF77/i_dim.c,yes,2226,3270,sdcc,291721,371527,z88dk-zsdcc,
+i_indx,libF77,v7/usr/src/libF77/i_indx.c,yes,1778,3331,llvm-z80,133835,236986,z88dk-zsdcc,
+i_mod,libF77,v7/usr/src/libF77/i_mod.c,yes,2326,3492,sdcc,287149,373801,z88dk-80cc,
+i_sign,libF77,v7/usr/src/libF77/i_sign.c,yes,2225,3258,sdcc,438201,566917,z88dk-zsdcc,
+icvt,libI77,v7/usr/src/libI77/fmtlib.c,yes,633,966,llvm-z80,432768,372777,llvm-z80,
+index,libc,v7/usr/src/libc/gen/index.c,yes,1589,3197,sdcc,25224,47835,llvm-z80,
+inet_addr,libc,bsd/.ref-BSD-4_2/usr/src/lib/libc/inet/inet_addr.c,yes,2405,4074,llvm-z80,74582,187304,z88dk-zsdcc,
+inet_lnaof,libc,bsd/.ref-BSD-4_2/usr/src/lib/libc/inet/inet_lnaof.c,yes,1621,3161,sdcc,38277,109435,z88dk-zsdcc,
+inet_makeaddr,libc,bsd/.ref-BSD-4_2/usr/src/lib/libc/inet/inet_makeaddr.c,yes,1695,3236,sdcc,49285,134429,z88dk-zsdcc,
+inet_netof,libc,bsd/.ref-BSD-4_2/usr/src/lib/libc/inet/inet_netof.c,yes,1629,3169,sdcc,36032,102707,z88dk-zsdcc,
+inet_network,libc,bsd/.ref-BSD-4_2/usr/src/lib/libc/inet/inet_network.c,yes,2228,4016,llvm-z80,80157,196437,z88dk-80cc,
+inet_ntoa,libc,bsd/.ref-BSD-4_2/usr/src/lib/libc/inet/inet_ntoa.c,yes,1694,3235,llvm-z80,70407,190439,z88dk-zsdcc,
+j0,libm,v7/usr/src/libm/j0.c,yes,6449,9814,z88dk-zsdcc,885308,1267525,z88dk-sccz80,
+j1,libm,v7/usr/src/libm/j1.c,no,,,,,,,z88dk-zsdcc speed BUILD
+join,command,v7/usr/src/cmd/join.c,yes,3968,5414,llvm-z80,235252,236870,llvm-z80,
+l3,libc,v7/usr/src/libc/gen/l3.c,no,,,,,,,z88dk-80cc size WRONG | z88dk-80cc speed WRONG
+log,libm,v7/usr/src/libm/log.c,no,,,,,,,z88dk-zsdcc size WRONG | z88dk-zsdcc speed WRONG
+look,command,v7/usr/src/cmd/look.c,no,,,,,,,z88dk-80cc size TIMEOUT | z88dk-80cc speed WRONG | z88dk-zsdcc size BUILD
+ls-mode,extract,v7/usr/src/cmd/ls.c,yes,313,311,sdcc,194783,136038,sdcc,
+make-suffix,extract,v7/usr/src/cmd/make/misc.c,yes,388,416,llvm-z80,16014,15262,llvm-z80,
+memccpy,libc,bsd/.ref-33e3443dd4c23107d73103d379be0d85ebab1a04/usr/src/lib/libc/string/memccpy.c,yes,335,381,sdcc,55262,49348,sdcc,
+memchr,libc,bsd/.ref-33e3443dd4c23107d73103d379be0d85ebab1a04/usr/src/lib/libc/string/memchr.c,yes,1642,3234,sdcc,64874,62074,z88dk-zsdcc,
+memcmp,libc,bsd/.ref-33e3443dd4c23107d73103d379be0d85ebab1a04/usr/src/lib/libc/string/memcmp.c,no,,,,,,,z88dk-80cc size WRONG | z88dk-80cc speed WRONG
+memcpy,libc,bsd/.ref-33e3443dd4c23107d73103d379be0d85ebab1a04/usr/src/lib/libc/string/memcpy.c,yes,306,352,sdcc,48038,43730,sdcc,
+memset,libc,bsd/.ref-33e3443dd4c23107d73103d379be0d85ebab1a04/usr/src/lib/libc/string/memset.c,yes,263,306,llvm-z80,48442,37414,llvm-z80,
+mktemp,libc,v7/usr/src/libc/gen/mktemp.c,yes,337,404,llvm-z80,12827,11291,llvm-z80,
+number,command,bsd/.ref-BSD-4_2/usr/src/games/number.c,yes,5653,4495,sdcc,103644,92754,llvm-z80,
+od,command,v7/usr/src/cmd/od.c,yes,3756,5716,llvm-z80,665535,714820,llvm-z80,
+pow,libm,v7/usr/src/libm/pow.c,yes,4672,8289,z88dk-zsdcc,2378916,1446749,z88dk-80cc,
+pow_di,libF77,v7/usr/src/libF77/pow_di.c,yes,2979,5437,llvm-z80,460350,802903,z88dk-80cc,
+pow_ii,libF77,v7/usr/src/libF77/pow_ii.c,yes,2356,3539,llvm-z80,395293,571212,z88dk-80cc,
+pow_zi,libF77,v7/usr/src/libF77/pow_zi.c,yes,3353,5598,llvm-z80,257658,425492,z88dk-sccz80,
+printenv,command,bsd/.ref-BSD-4_2/usr/src/ucb/printenv.c,yes,415,386,llvm-z80,5315,5661,llvm-z80,
+ptx,extract,v7/usr/src/cmd/ptx.c,no,,,,,,,z88dk-80cc size WRONG | z88dk-80cc speed WRONG
+puts,libc,v7/usr/src/libc/stdio/puts.c,yes,221,214,llvm-z80,33759,38600,sdcc,
+qsort,libc,v7/usr/src/libc/gen/qsort.c,yes,1291,1119,llvm-z80,176852,151460,sdcc,
+quiz,extract,v7/usr/src/games/quiz.c,yes,2091,3668,sdcc,103552,174544,z88dk-zsdcc,
+rand,libc,v7/usr/src/libc/gen/rand.c,yes,1636,3298,llvm-z80,279342,46641,llvm-z80,
+rdwr,libc,v7/usr/src/libc/stdio/rdwr.c,yes,523,627,llvm-z80,136115,137064,llvm-z80,
+refer-shell,extract,v7/usr/src/cmd/refer/shell.c,yes,430,487,sdcc,438161,354422,llvm-z80,
+rev,command,v7/usr/src/cmd/rev.c,yes,2259,809,llvm-z80,240120,301168,llvm-z80,
+rindex,libc,v7/usr/src/libc/gen/rindex.c,yes,1597,3196,sdcc,42374,76344,llvm-z80,
+s_cat,libF77,v7/usr/src/libF77/s_cat.c,yes,550,603,sdcc,100776,79538,llvm-z80,
+s_cmp,libF77,v7/usr/src/libF77/s_cmp.c,yes,1749,3245,sdcc,56980,127878,z88dk-zsdcc,
+s_copy,libF77,v7/usr/src/libF77/s_copy.c,yes,341,347,sdcc,86314,83347,sdcc,
+sh-glob,extract,v7/usr/src/cmd/sh/expand.c,yes,2021,3491,sdcc,166465,239161,z88dk-80cc,
+sin,libm,v7/usr/src/libm/sin.c,yes,5555,7084,llvm-z80,733720,872228,z88dk-80cc,
+sinh,libm,v7/usr/src/libm/sinh.c,yes,5093,8435,z88dk-zsdcc,1294119,1170074,z88dk-80cc,
+soelim,command,bsd/.ref-BSD-4_2/usr/src/ucb/soelim.c,yes,2599,3773,llvm-z80,143748,133113,sdcc,
+sort-lines,extract,v7/usr/src/cmd/sort.c,no,,,,,,,z88dk-80cc size BUILD | z88dk-80cc speed BUILD
+spell,extract,v7/usr/src/cmd/spell/spell.c,yes,1782,3295,sdcc,51164,109209,z88dk-zsdcc,
+split,command,v7/usr/src/cmd/split.c,yes,1092,801,llvm-z80,42084,42619,llvm-z80,
+sqrt,libm,v7/usr/src/libm/sqrt.c,no,,,,,,,z88dk-zsdcc size WRONG | z88dk-zsdcc speed WRONG
+strcat,libc,v7/usr/src/libc/gen/strcat.c,yes,296,340,sdcc,41776,45157,llvm-z80,
+strcmp,libc,v7/usr/src/libc/gen/strcmp.c,no,,,,,,,z88dk-80cc size WRONG | z88dk-80cc speed WRONG
+strcpy,libc,v7/usr/src/libc/gen/strcpy.c,yes,285,334,sdcc,38104,39457,llvm-z80,
+strcspn,libc,bsd/.ref-33e3443dd4c23107d73103d379be0d85ebab1a04/usr/src/lib/libc/string/strcspn.c,yes,1637,3170,llvm-z80,125264,142146,llvm-z80,
+strlen,libc,v7/usr/src/libc/gen/strlen.c,yes,1578,3131,llvm-z80,29226,56041,sdcc,
+strncat,libc,v7/usr/src/libc/gen/strncat.c,no,,,,,,,z88dk-80cc size WRONG | z88dk-80cc speed WRONG
+strncmp,libc,v7/usr/src/libc/gen/strncmp.c,no,,,,,,,z88dk-80cc speed WRONG
+strncpy,libc,v7/usr/src/libc/gen/strncpy.c,yes,357,442,llvm-z80,56196,58599,llvm-z80,
+strpbrk,libc,bsd/.ref-33e3443dd4c23107d73103d379be0d85ebab1a04/usr/src/lib/libc/string/strpbrk.c,yes,1621,3232,sdcc,102074,122761,llvm-z80,
+strspn,libc,bsd/.ref-33e3443dd4c23107d73103d379be0d85ebab1a04/usr/src/lib/libc/string/strspn.c,yes,1646,3177,llvm-z80,155239,170806,llvm-z80,
+strtok,libc,bsd/.ref-33e3443dd4c23107d73103d379be0d85ebab1a04/usr/src/lib/libc/string/strtok.c,yes,333,327,llvm-z80,25270,20859,llvm-z80,
+sum,command,v7/usr/src/cmd/sum.c,yes,3359,4330,llvm-z80,343807,487639,sdcc,
+swab,libc,v7/usr/src/libc/gen/swab.c,yes,312,368,sdcc,111244,109920,sdcc,
+tan,libm,v7/usr/src/libm/tan.c,no,,,,,,,z88dk-zsdcc size WRONG | z88dk-zsdcc speed WRONG
+tanh,libm,v7/usr/src/libm/tanh.c,yes,5153,7961,z88dk-zsdcc,2225224,1815857,z88dk-80cc,
+timezone,libc,v7/usr/src/libc/gen/timezone.c,yes,2053,3509,llvm-z80,69540,139165,llvm-z80,
+tr,command,v7/usr/src/cmd/tr.c,yes,1565,1591,llvm-z80,340043,300770,llvm-z80,
+tsort,command,v7/usr/src/cmd/tsort.c,yes,2869,4558,sdcc,89458,96664,llvm-z80,
+unexpand,command,bsd/.ref-BSD-4_2/usr/src/ucb/unexpand.c,yes,2399,3829,llvm-z80,217922,225539,llvm-z80,
+uniq,command,v7/usr/src/cmd/uniq.c,yes,2528,3919,llvm-z80,197020,347212,llvm-z80,
+units-hash,extract,v7/usr/src/cmd/units.c,yes,1798,3348,llvm-z80,57600,108439,z88dk-zsdcc,
+uucp,extract,v7/usr/src/cmd/uucp/getprm.c,no,,,,,,,z88dk-80cc speed TIMEOUT
+uudecode,extract,bsd/.ref-33e3443dd4c23107d73103d379be0d85ebab1a04/usr/src/usr.bin/uudecode/uudecode.c,no,,,,,,,sdcc size BUILD | sdcc speed BUILD
+uuencode,command,bsd/.ref-33e3443dd4c23107d73103d379be0d85ebab1a04/usr/src/usr.bin/uuencode/uuencode.c,yes,2868,4442,sdcc,516244,719539,llvm-z80,
+wc,command,v7/usr/src/cmd/wc.c,yes,3302,4455,llvm-z80,229098,365345,sdcc,
+what,command,bsd/.ref-BSD-4_2/usr/src/ucb/what.c,yes,868,694,llvm-z80,79192,57515,llvm-z80,
+wump,extract,v7/usr/src/games/wump.c,yes,2017,3410,sdcc,188145,455391,z88dk-zsdcc,

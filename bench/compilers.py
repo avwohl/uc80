@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import signal
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -99,13 +100,27 @@ def sdcc_rel_sizes(rel: Path) -> tuple[int, int]:
 def _run(cmd: list[str], cwd: Path, env: dict | None = None,
          timeout: int = 1800) -> tuple[int, str]:
     try:
-        p = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True,
-                           text=True, timeout=timeout)
-    except subprocess.TimeoutExpired:
-        return 124, f"timeout after {timeout}s: {' '.join(cmd)}"
+        # A driver such as zcc can leave a compiler running in the work
+        # directory after the driver itself has exceeded the time limit.
+        group = os.name == "posix"
+        with subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True, start_new_session=group) as p:
+            try:
+                out, err = p.communicate(timeout=timeout)
+            except BaseException as exc:
+                if group:
+                    try:
+                        os.killpg(p.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                else:
+                    p.kill()
+                if isinstance(exc, subprocess.TimeoutExpired):
+                    return 124, f"timeout after {timeout}s: {' '.join(cmd)}"
+                raise
     except FileNotFoundError as e:
         return 127, str(e)
-    return p.returncode, p.stdout + p.stderr
+    return p.returncode, out + err
 
 
 # Top of the malloc heap for the SDCC z80.lib (standalone SDCC and

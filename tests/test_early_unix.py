@@ -1,0 +1,99 @@
+"""Offline checks for the historical Unix experiment and its saved results."""
+
+import csv
+import io
+import json
+from pathlib import Path
+import sys
+
+import pytest
+
+BENCH = Path(__file__).resolve().parents[1] / "bench"
+sys.path.insert(0, str(BENCH))
+try:
+    import early
+    import early_report as report
+    from early_unix.ports import Case
+finally:
+    sys.path.pop(0)
+
+
+def test_port_translates_grouped_and_implicit_parameters():
+    case = Case("demo", "libc", "demo.c", "int main(void){return f(0,0,0);}")
+    source = "f(a,b,c)\nregister char *a,*b;\n{\nregister i;\nreturn c;\n}\n"
+    code = case.render({case.path: source})
+    sig = "int f(char *a, char *b, int c)"
+    assert sig + ";" in code and sig + "\n{" in code and "int i;" in code
+    case.edits = (("missing", "anything"),)
+    with pytest.raises(ValueError, match="missing"):
+        case.render({case.path: source})
+
+
+def test_unique_historical_sources_and_references():
+    cases = list(early.cases())
+    assert len({case.path for case in cases}) == len(cases)
+    refs = json.loads(early.GOLDEN.read_text())
+    assert {case.name for case in cases} == refs.keys()
+    assert len({r["sha256"] for r in refs.values()}) == len(cases)
+    assert all(r["output"].endswith("\n") for r in refs.values())
+
+
+def test_complete_saved_comparison():
+    rows = report.read_rows([report.SAVED])
+    included = report.common(rows)
+    assert len(included) >= 100
+    out = io.StringIO()
+    report.summary(rows, out)
+    assert out.getvalue() == (BENCH / "results/early_unix_summary.csv").read_text()
+    assert "qsort" in included
+    assert any(case.kind == "command" and case.name in included for case in early.cases())
+    # A single failed build, even in a different preset, excludes the case.
+    name = min(included)
+    key = name, early.PEERS[-1], "size"
+    rows[key] = dict(rows[key], status="WRONG", cycles="")
+    assert report.common(rows) == included - {name}
+
+
+@pytest.mark.parametrize("problem", ["duplicate", "missing", "source", "cycles", "overflow"])
+def test_report_rejects_damaged_results(tmp_path, problem):
+    with report.SAVED.open() as f:
+        data = list(csv.DictReader(f))
+    row = next(r for r in data if r["status"] == "PASS")
+    if problem == "duplicate":
+        data.append(row)
+    elif problem == "missing":
+        data.remove(row)
+    elif problem == "source":
+        row["source"] = "0" * 64
+    elif problem == "cycles":
+        row["status"] = "WRONG"
+    elif problem == "overflow":
+        row["image"] = "65535"
+    path = tmp_path / "broken.csv"
+    with path.open("w", newline="") as f:
+        writer = csv.DictWriter(f, early.FIELDS)
+        writer.writeheader()
+        writer.writerows(data)
+    with pytest.raises(ValueError):
+        report.read_rows([path])
+
+
+def test_best_peer_is_chosen_per_program():
+    rows = {(n, cc, "speed"): {"cycles": str(cycles)}
+            for n, times in (("a", (10, 5, 50)), ("b", (10, 25, 20)))
+            for cc, cycles in zip(("uc80", "one", "two"), times)}
+    assert report.compare(rows, {"a", "b"}, "uc80", ("one", "two"), "speed") == (1, 0, 1, 1.0)
+
+
+def test_build_timeout_stops_compiler_children(tmp_path):
+    from compilers import _run
+
+    # The driver waits for its child. Killing just the driver would let
+    # the child finish writing a stale file after the timeout.
+    import time
+    script = 'touch started; (sleep 0.7; touch finished) & wait'
+    code, log = _run(["sh", "-c", script], tmp_path, timeout=0.3)
+    assert code == 124 and "timeout" in log
+    assert (tmp_path / "started").is_file()
+    time.sleep(0.8)
+    assert not (tmp_path / "finished").exists()
