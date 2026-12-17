@@ -1,6 +1,10 @@
 # Family J: start-up, console and kernel passes
 
-Family J is the work that follows [family I](codegen_gap.md). The aim is that each program that SDCC 4.6.0 runs faster than uc80 runs faster with uc80. The programs are the ones in [codegen_gap.md](codegen_gap.md), among them the sound-driver kernels `snd-cmdq` and `snd-ymreg`.
+Family J followed [family I](codegen_gap.md). The original study
+examined programs where SDCC 4.6.0 was faster, including the sound-driver
+kernels `snd-cmdq` and `snd-ymreg`. New changes must meet the
+[retention criteria](optimization_policy.md). See [startup](startup_fast.md)
+for the revised selection rules.
 
 Each pass has a page, a test in `tests/test_famj_startup.py` or `tests/test_famj_kernels.py`, and a switch that turns the pass off.
 

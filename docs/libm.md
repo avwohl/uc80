@@ -4,8 +4,10 @@ Back to the [README](../README.md).
 
 `double`, `float` and `long double` are the same 32-bit IEEE single type in
 uc80. Each `math.h` function has one body. The names that end in `f` or `l`
-(`sinf`, `sinl`) are other entry points of the same code. The functions that
-do float arithmetic are programs for a small stack machine. The sources are
+(`sinf`, `sinl`) are other entry points of the same code. Many functions that
+do float arithmetic are programs for a small stack machine. Eligible
+CP/M speed builds translate these programs to native Z80 code unless
+`--no-native-math` is set. The sources are
 in `src/uc80/lib/vmsrc/`. [The float interpreter](libm_vm.md) describes the
 machine. The functions that work on the bits of a float are in C
 (`src/uc80/lib/csrc/`, see [Library modules written in C](libc_c_sources.md))
@@ -13,8 +15,8 @@ or in assembly. `sqrt` is an assembly file with an integer algorithm.
 
 ## Accuracy
 
-The test `tests/test_libm.py` compares each function with the exact value
-from Python. The test uses special values, the edges of the argument
+The test `tests/test_libm.py` compares the functions with values
+computed by the reference implementation in Python. The test uses special values, the edges of the argument
 reduction and random points. A run with ten times more random points found
 these largest errors. The unit is the last place (ulp) of the 24-bit
 mantissa:
@@ -65,6 +67,9 @@ IEEE result for an infinity or a NaN operand.
   give wrong results, as they did before.
 
 ## Size
+
+These figures describe the interpreter version. The [native math
+measurements](peer_passes.md#native-math) cover the speed preset.
 
 The functions are larger than the assembly functions that they replace. A
 program that calls `sin` is about 0.6 KB larger. A program that calls `pow`

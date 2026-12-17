@@ -94,17 +94,20 @@ The December 15 port sequences random draws in source order and uses
 same random values in opposite orders. The regenerated host transcript
 differs by one cent on one line. The size build and both
 [CP/M overlay builds](images.md#empire) reproduce all 4,794 lines.
-The speed preset's single image still exceeds the CP/M application area.
+The single-image speed build exceeded the test machine's application
+area in 0.10.2. With the revised inlining limits, [0.10.3 passed in
+both presets](compiler_survey.md#scripted-applications) at 37,912 bytes
+for size and 47,047 bytes for speed.
 
 ## Results (size mode, first run)
 
-The numbers are in `bench/results/results.csv`. For sdcc, sdcc-4.4 and
-z88dk-zsdcc only the size mode ran for most programs of this group.
+These observations describe the first run in October 2026. The
+[archived tables](benchmarks_speed.md) contain a later run. For sdcc,
+sdcc-4.4 and z88dk-zsdcc only size mode ran for most programs of this
+group in the first run.
 
-- uc80 runs 16 of 17 programs. empire-trefonas does not run: the
-  floating-point code of uc80 makes an image of 69888 bytes, and an image
-  must be smaller than 64 KB. All other compilers fail to build the
-  program.
+- uc80 ran 16 of 17 programs. The original Empire image occupied
+  69,888 bytes, above 64 KB. All other compilers failed to build it.
 - v7-wump, bsd-ppt and fuzix-startrek run on seven compilers each.
 - dcc has no `double`, so the floating-point programs fail to build.
 - SDCC and llvm-z80 have no `%f`, `%.*s`, `EXIT_FAILURE`,

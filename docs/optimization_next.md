@@ -2,6 +2,9 @@
 
 [Per-program results](runtime_results.md) · [Retention policy](optimization_policy.md) · [Inventory](corpus.md)
 
+The [following study](address_optimization.md) measures loop address changes
+and short literal output. The results below isolate the earlier changes.
+
 **Keep bounded direct-call evaluation for size.** The linked image
 shrank by **1.616%** across the 500 correct pairs. Twenty images shrank,
 480 tied and none grew. The same size builds used **4.036% fewer cycles**.

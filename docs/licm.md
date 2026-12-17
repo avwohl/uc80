@@ -1,5 +1,9 @@
 # Loop-invariant code motion
 
+The normal pass skips functions with variable-length arrays. See the
+[separate row-address experiment](address_optimization.md) for the
+measurements and the decision to keep that extension experimental.
+
 A loop often computes the same integer value in each pass. The loop `for (x = 0; x < 80; x++) i = y * 80 + x;` multiplies `y` by 80 in each pass, but `y` does not change in the loop. The multiply costs about 110 T-states. This pass computes the value one time, before the loop. It is part 1 of family I step 2 in [codegen_gap.md](codegen_gap.md). The code is in `src/uc80/licm.py`.
 
 ## An example

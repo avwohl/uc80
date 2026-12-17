@@ -1,5 +1,9 @@
 # Big games: does it fit?
 
+This guide records the original ports, October 2026 measurements
+and later fixes. For the 0.10.4 build checks, including the revised
+Rogue recipe, see [large applications](early_unix/validation.md#large-applications-checked-only-for-size).
+
 Back to [bench_harness.md](bench_harness.md). This group has six real
 programs from early Unix and Rogue. The runner builds each program for
 size only (`kind = "size-only"`, tier 3). The programs are in

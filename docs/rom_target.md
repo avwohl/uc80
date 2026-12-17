@@ -1,17 +1,24 @@
 # ROM and freestanding target for uc80
 
-Status: part built. Source: five investigations and three reviews on issue avwohl/uc80#1. The user guide for the finished parts is [rom.md](rom.md).
+uc80 builds freestanding ROMs. Start with the [build guide](rom.md),
+[interrupts and ports](rom_hardware.md), [SDCC interoperability](rom_interop.md)
+or [banked Neo Geo images](images.md). The status section below tracks
+implementation. The numbered investigation and estimates that follow
+record the original assessment of avwohl/uc80#1 before ROM support.
 
 ## Status of the plan
 
-Done:
+Implemented features
 
-- Phase 0, strict mode: uc80 refuses `__interrupt`, `interrupt`, `__interrupt(1)`, `[[gnu::interrupt]]`, `__attribute__((interrupt))`, `__critical __interrupt` and a bare `__fastcall` with `uc80: error: file:line: ...` and exit code 1. The uc_core frontend has the option (`strict_unsupported`). Tests: `tests/test_strict_unsupported.py`.
+- Strict mode rejects unsupported interrupt markers, including prefix
+  `__interrupt`, and bare `__fastcall`. Supported SDCC interrupt markers
+  follow the function declarator. See [accepted forms](rom_hardware.md)
+  and [rejected forms](rom.md#refused-spellings).
 - Phase 1, test harness: `bench/romrun` (see [romrun.md](romrun.md)).
 - Phase 1, ul80 options (`--data-origin`, `--rom-data`, `--bin`, `--fill`, `--rom-size`, `--ram-end`, `--ram-size`, `--min-stack`, `--equ-file`): done in the um80_and_friends repository.
 - Phase 1, `--target=rom` and `-ffreestanding`: done, with `lib/crt0_rom.mac`, the vectors, the error for CP/M-only calls and for `main(argc, argv)`, and `--stack-top`. A user INT or NMI handler in assembly (`__int_handler`, `__nmi_handler`) replaces the default vector stub.
 - Phase 1, runtime and libc state in the BSS: the zero-start variables of `rt/` and `lc/` are in a named COMMON block for each module.
-- Phase 1, `libc_rom.lib`: 93 modules with no BDOS use. The split of `lc_string` and `lc_stdlib` was already done by the libc split.
+- The [ROM library](rom.md#the-rom-library) contains modules that can run without BDOS.
 - Phase 1, ROM proof: the four snd-* kernels run as ROM images with the CP/M golden output (`bench/rom/sndrom.py`, `tests/test_rom_target.py`). Figures are in [rom.md](rom.md).
 
 - Phase 1, const data in CSEG (ROM target only): const objects, string literals and const compound literals stay in the ROM. RAM of the four snd-* kernels dropped by 33 to 230 bytes (see [rom.md](rom.md)). The CP/M output is byte-identical.
@@ -19,7 +26,7 @@ Done:
 
 - Phase 2, interrupt functions: `#pragma uc80 interrupt NAME [critical]` and `#pragma uc80 nmi NAME`. Register save (AF, BC, DE, HL, IY, and the alternate set when the call graph reaches an EXX user), `RETI` or `RETN`, the vector, and the errors for parameters, a return value and a direct call. `asm_dce` knows `RETI` and `RETN`. No peephole rule can match across the prologue or the epilogue (barrier regions in `main.py`). See [rom_hardware.md](rom_hardware.md).
 - Phase 2, hardware access: `<z80.h>` has `z80_out`, `z80_in`, `z80_out16`, `z80_in16`, `z80_di`, `z80_ei`, `z80_irq_save`, `z80_irq_restore`, the critical-section pair, and `z80_load16`. Objects can have a fixed address (`__at`, `[[uc80::at]]`, and volatile integer objects at a constant address). The option `--isr-safe` and two warnings are new: one for work areas at fixed RAM and one for the alternate registers.
-- Phase 3 (the parts that serve the Neo Geo driver): the SDCC spellings `__interrupt`, `__interrupt(n)`, `__critical __interrupt[(n)]`, `__critical { }`, `__sfr __at`, `__sfr __banked __at` and `T x __at(addr)`, with a prepass in `src/uc80/sdcc_compat.py`. `__sdcccall` and `__preserves_regs` stay errors.
+- Phase 3 (the parts that serve the Neo Geo driver): the SDCC spellings `__interrupt`, `__interrupt(n)`, `__critical __interrupt[(n)]`, `__critical { }`, `__sfr __at`, `__sfr __banked __at` and `T x __at(addr)`, with a prepass in `src/uc80/sdcc_compat.py`. Separate compilation also supports [a subset of `__sdcccall(0)`](rom_interop.md#sdcc-stack-calls). `__sdcccall(1)` and `__preserves_regs` remain errors.
 - Phase 1, the watchdog hook: `__watchdog_kick` (C with `#pragma uc80 public`, or assembly) is called at reset, before `main` and in the idle loop. The crt0 has the calls as `;@WDT` lines that `rom.py` enables when the program defines the hook. No hook, no extra byte. Tested in `bench/romrun` with a port that logs the kicks.
 - Phase 2 proof: `bench/rom/isrproof.py` (an NMI command queue, a YM2610 timer interrupt that drives the sequencer, a bank select with `z80_in16`).
 - Phase 3, `__asm ... __endasm;` blocks (statement level and file level): the prepass turns the sdas text of a block into an `asm("...")` statement with MACRO-80 text. A directive or an operand that it cannot translate is an error with the line number. See [rom_interop.md](rom_interop.md).
@@ -30,30 +37,36 @@ Done:
 - Phase 2, RST vectors and IM 2: `#pragma uc80 rst ADDR NAME [interrupt [critical]]` (software call or interrupt function at 08h to 30h), `#pragma uc80 im2 SLOT NAME [critical]` and `#pragma uc80 im2table ADDR` (an aligned table of 128 vectors, I and `IM 2` set by the start-up code, `EI` and `RETI` as default handler). The runner `bench/romrun` delivers an interrupt with a data bus byte (`add_irq_at(t, vec)`, `--irq-vec`). A program with no such pragma has the same image. The table address is 0100h to FE00h, a hex constant that starts with A to F gets a leading 0, `--asm-syntax=sdas` stops with "ROM overflow" (`--rom-size`) when the code starts at the end of the ROM or above, a pragma name binds to the function of its own file (a `static` function of the same name in two files is not ambiguous), and a pragma name that two files define with external linkage is an error, and the pragmas give a warning in a CP/M program. Tested with `ul80` and with `--asm-syntax=sdas` in `tests/test_rom_vectors.py`. See [rom_hardware.md](rom_hardware.md).
 - Phase 1, the optional per-module BSS block for separate compilation (stage B): with `--no-whole-program` each module has its zero-start data (globals, statics, `??AUTO`) in one named COMMON block `uc_<stem>_<hash>`. The start-up code clears the blocks, and the ROM image has no copy of the zero bytes. Before the change the data was in DSEG, in the image. Figures are in [rom.md](rom.md). `--no-module-bss` selects the old placement. Tests: `tests/test_module_bss.py`, with `ul80`, with sdas and with cpmemu.
 - Phase 4, a pointer variable that holds a constant address is a direct access (stage B, `src/uc80/ptrabs.py`): `T *const p = (T *)K`, a file-scope `static` pointer, a local pointer, and a non-const pointer that the program only sets to one constant. A struct pointer gives a direct access at the address plus the member offset. Volatile accesses keep their order and width. Figures are in [rom_hardware.md](rom_hardware.md). `--no-direct-pointers` switches the pass off. Tests: `tests/test_direct_pointers.py`, with `ul80`, with sdas and with cpmemu.
-- Phase 4, interrupt safety (stage A): the option `--isr-save-workareas` and the pragma `isr_save_workareas NAME` save and restore the work areas of the runtime that the call graph of a handler reaches (`isr_check.save_plan`, `wa_code`). The cost is in [rom_hardware.md](rom_hardware.md). Tests: `tests/test_isr_workareas.py`, with `ul80` and with sdas, with IM 2, NMI and INT, with random RAM and frequent interrupts.
+- Whole-program builds save and restore the runtime work areas reachable
+  from each handler by default. [Interrupt safety](rom_hardware.md) covers
+  the switches, stack costs and limits in separate compilation.
 - The interrupt check follows a call through a function pointer: the call reaches every function whose address the program takes, and the compiler prints a note. Tests: `tests/test_isr_workareas.py`, `tests/test_rom_isr.py`.
 - The warning for C functions and runtime helpers with `EXX` or `EX AF,AF'` next to nullsound (`--with-nullsound`, and `--entry` in the ngdevkit style). Tests: `tests/test_nullsound_alt.py`.
 - A vector in separate compilation: `crt0_rom_vec.rel`, the labels `__int_handler`, `__nmi_handler` and `__rstNN_handler`, and the default modules in `libc_rom.lib`. A module with a vector refers to `__crt0_rom_vec`, so a link with `crt0_rom.rel` stops with an undefined symbol. IM 2 is an error in separate compilation. Tests: `tests/test_vectors_separate.py`, with `ul80` and with sdas.
 
-Not done (needs `codegen.py` or other work):
+### Remaining limits
 
-- Phase 4 and the later phases (the rest of Phase 4).
-- Phase 5: the optional `sdcccall0` attribute, initialised globals next to nullsound (no start-up code copies them), and the CP/M target as a goal for the sdas output.
-
-Notes for the codegen work that follows:
-
-- `src/uc80/rom.py` strips the empty printf dispatch tables from the assembly text. The codegen change must replace this post-processing.
-- The user INT and NMI handler substitution works in whole-program mode only.
+- When linking with nullsound, arrange for startup code to copy initialized
+  data. The sdas workflow targets ROMs.
+- `src/uc80/rom.py` still removes empty `printf` tables after code generation.
+- The compiler emits vectors with embedded startup in whole-program mode.
+  Separate builds can link `crt0_rom_vec.rel` as described above.
 - A C object that only assembly uses is removed in whole-program mode, unless the C source names the object in `#pragma uc80 public`.
 - A C function at a vector (`#pragma uc80 vector`) has no register save and no `RETI`. Use `#pragma uc80 interrupt` or `nmi` for a real interrupt function.
 - The compiler puts a compound literal in ROM only when the literal is const and no code writes the literal. A local pointer that points to a compound array literal (`const int *p = (const int[]){1, 2};` in a function) compiles and runs; `tests/test_c_type_corners.py` pins it.
 
 
-## 1. Answer to the issue
+---
+
+## 1. Original assessment before ROM support
+
+> Sections 1 onward preserve the proposal, its source line references,
+> measurements and later proof notes. For the current behavior and
+> working examples, see [Build a Z80 ROM](rom.md).
 
 The issue reporter writes a Neo Geo Z80 sound driver with ngdevkit and standalone SDCC, and asks if uc80 is worth the switch. The uc80 maintainer also asked what it takes to handle ROM code.
 
-Short answer: uc80 cannot build a ROM today. A minimum viable ROM target costs about 32 engineer-days (range 28 to 38). After that work, SDCC probably still gives smaller and faster code on the four sound-driver kernels. The ROM-build ratio is not measured.
+At the time of the proposal, uc80 could not build a ROM. A minimum viable ROM target costs about 32 engineer-days (range 28 to 38). After that work, SDCC probably still gives smaller and faster code on the four sound-driver kernels. The ROM-build ratio is not measured.
 
 ### 1.1 Measured fact: SDCC 4.6.0 beats uc80 on the snd-* kernels
 
@@ -86,7 +99,7 @@ A register calling convention costs 15 or more days. A cheaper step passes the f
 
 Recommendation: tell the reporter that SDCC is the better choice for a pure size and speed goal today. Offer uc80 for other reasons: C23, one toolchain, and one compiler for other Z80 ROM projects.
 
-## 2. Current state (claims re-checked)
+## 2. State at the time of the proposal
 
 | Claim | Result | Evidence |
 |---|---|---|

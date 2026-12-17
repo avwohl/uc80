@@ -66,9 +66,9 @@ To make the golden files again, run
 
 ## Results
 
-The first full run is in `bench/results/results.csv` (status, image
-bytes and whole-run T-states of each cell). Cycles of a game are not
-comparable with region counts of other programs.
+These figures describe the first full run in October 2026. See the
+[later tables](benchmarks_speed.md) for the saved 0.10.3 comparison.
+Each game uses whole-run T-states, including scripted input and output.
 
 - All six games build and match the golden file with llvm-z80,
   standalone SDCC 4.6 (`snake` after the `sqrtf()` mapping), and

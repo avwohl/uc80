@@ -1,5 +1,55 @@
 # How often does uc80 beat the five other Z80 compilers?
 
+**At [2eecb1c](https://github.com/avwohl/uc80/tree/2eecb1c), uc80 won 395
+speed comparisons (80.9%) and 422 size comparisons (86.5%) out of 488.**
+It won both on 366 programs and lost both on 36. The comparison uses
+the [latest uc80 builds](address_results.md#best-passing-peer-per-program)
+and the [five archived peers](../bench/results/corpus_peers.csv.gz).
+Source hashes match across runs. The other compilers were not rebuilt.
+
+| Compared with | Speed wins | Ties | Losses | Size wins | Ties | Losses |
+|---|---:|---:|---:|---:|---:|---:|
+| Best correct peer per program | 395 | 0 | 93 | 422 | 1 | 65 |
+| All six pass both presets, 228 programs | 183 | 0 | 45 | 185 | 1 | 42 |
+| LLVM-Z80 | 402 | 0 | 76 | 415 | 1 | 62 |
+| 80cc | 263 | 0 | 5 | 270 | 0 | 0 |
+| zsdcc | 322 | 0 | 4 | 325 | 0 | 0 |
+| SDCC | 391 | 0 | 35 | 414 | 0 | 11 |
+| sccz80 | 307 | 0 | 6 | 313 | 0 | 0 |
+| **All 1,811 scored pairings per preset** | **1,685** | **0** | **126** | **1,737** | **1** | **73** |
+
+The [inventory](corpus.md) has 501 programs. V7 `exp` still misses the
+reference and 12 others have no passing peer. Each head-to-head row
+uses only programs that passed on both sides. The last row sums the
+five individual peer rows, so the same program can contribute up to
+five pairings per preset. A speed win means fewer
+cycles including startup and I/O. A size win means fewer linked image
+bytes excluding BSS. See [the output driver analysis](address_optimization.md#where-the-output-savings-came-from)
+before attributing these differences to the library algorithms.
+
+To reproduce this table from the checkout, use the `on` builds in
+[the paired archive](../bench/results/address_trials.csv.gz). This
+checks the source hashes before replacing uc80 in the comparison.
+
+```sh
+PYTHONPATH=bench python3 - <<'PY'
+import address_trials as trials
+import corpus
+import corpus_peers as peers
+
+matrix = peers.load()
+rows = corpus.load(trials.SAVED, trials.CONTROLS)
+for (control, mode, name), row in rows.items():
+    if control == "on":
+        key = "uc80", mode, name
+        assert row["source"] == matrix[key]["source"]
+        matrix[key] = row
+print(peers.summary(matrix))
+PY
+```
+
+## Original six-compiler run at d9d5acd
+
 16 December 2026 · [uc80 d9d5acd](https://github.com/avwohl/uc80/tree/d9d5acd) · [Results for each program](corpus_peer_results.md) · [All 6,012 records](../bench/results/corpus_peers.csv.gz)
 
 **uc80 was fastest on 383 of 488 programs (78.5%) and smallest on
@@ -7,9 +57,9 @@
 It won both measures on 328 programs, speed alone on 55 and size alone
 on 47. It lost both on 58. There were no ties.
 
-The [optimization plan](optimization_plan.md) uses instruction profiles
-to prioritize the next experiments and describes how to check them on
-fresh programs.
+The [optimization plan](optimization_plan.md) used these instruction
+profiles to prioritize the later experiments. The measurements and
+verification notes that follow describe the original run.
 
 | Comparison | Speed wins | Speed losses | Size wins | Size losses |
 |---|---:|---:|---:|---:|
@@ -92,6 +142,9 @@ that passes only on uc80 establishes no comparative speed or size result.
 
 ## Reproduce the results
 
+The saved comparison here uses d9d5acd. The command near the top of
+this page updates its uc80 rows to 2eecb1c in memory.
+
 The [runner](../bench/corpus_peers.py) validates the compiler and
 preset inventory, program identities and source hashes, then checks
 successful output hashes, binary digest format, memory fit and metrics.
@@ -110,7 +163,7 @@ successful runs so the published counts can be verified exactly.
 
 ## Verification
 
-The new uc80 measurements matched the previous [optimization trials](corpus_trials.md)
+The d9d5acd measurements matched the previous [optimization trials](corpus_trials.md)
 for all 1,002 records. A separate SQL aggregation reproduced the counts
 against the best passing peer, the best of all five where every compiler
 passed that preset, and all valid head-to-head pairings.
@@ -123,7 +176,7 @@ passed agreed. Substituting the older peer results for all historical
 programs leaves the 383 speed wins and 375 size wins unchanged.
 Standalone SDCC and zsdcc again timed out building `cb` in both presets.
 
-The project run passed 4,886 tests, with nine warnings and two skips
+The d9d5acd project run passed 4,886 tests, with nine warnings and two skips
 involving `__TIME__`. The skipped comparisons passed separately with
 synchronized build times. The historical, expanded, Modbus, loop and
 Z80 Bench checks also passed with the known V7 `exp` difference.

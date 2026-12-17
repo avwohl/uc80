@@ -1,5 +1,10 @@
 # Benchmark Harness
 
+This guide covers `bench/run.py` and the original CP/M benchmark tables.
+For the 501-program suite, follow the [corpus guide](corpus.md) and
+[required checks](../AGENTS.md). The [six-compiler comparison](corpus_peers.md)
+records the peer tools used for that suite.
+
 Back to [benchmarks.md](benchmarks.md). The harness in `bench/` compiles
 each benchmark program with each compiler, runs the program under
 `z88dk-ticks`, and checks the output. It then writes one row per program,
@@ -13,7 +18,7 @@ that file.
 |---|---|
 | `bench/run.py` | The runner: build, run, check, write `results.csv` |
 | `bench/compilers.py` | Built-in compiler adapters: uc80, sdcc, z88dk-zsdcc, z88dk-sccz80 |
-| `bench/cc_*.py` | Compiler plugins: dcc, hitech, llvm-z80, sdcc-4.4 |
+| `bench/cc_*.py` | Compiler plugins: dcc, hitech, llvm-z80, sdcc-4.4, z88dk-80cc |
 | `bench/bench.h` | The `intrinsic_label()` macro for each compiler (the TIMER labels) |
 | `bench/programs.toml` | The program manifest, with the `[repo.z88dk]` pin |
 | `bench/programs.d/*.toml` | More manifest fragments, one for each group of programs |
@@ -31,6 +36,10 @@ directories.
 
 ## Installing the tools
 
+Use Python 3.11 or newer for the harness. The versions below identify
+historical comparison tools and the adapters’ default directory names.
+For a new run, record the versions actually used.
+
 The harness finds the tools in `$UC80_BENCH_TOOLS`. The default is
 `~/src/external/tools` (the `external/tools` directory next to the uc80
 checkout). The module comment of each adapter or plugin gives the full
@@ -39,9 +48,10 @@ provenance of its tool.
 | Compiler | What to install | Override |
 |---|---|---|
 | uc80 | uc80, um80 and ul80, as the [README](../README.md) tells. The runner uses the `uc80`, `um80` and `ul80` commands on `PATH`. An editable uc80 checkout (`pip install -e .`) measures the checkout. | none |
-| sdcc | SDCC 4.6.0: `brew install sdcc`. The runner uses `sdcc` on `PATH`. | none |
+| sdcc | The runner uses `sdcc` on `PATH` (`brew install sdcc` on macOS). The archived comparison used 4.6.0. | none |
 | sdcc-4.4 | SDCC 4.4.0, built from `sdcc-src-4.4.0.tar.bz2` with the z80 port only, into `$UC80_BENCH_TOOLS/sdcc-4.4.0`. | none |
 | z88dk-zsdcc, z88dk-sccz80 | The z88dk 2.4 release, so that `$UC80_BENCH_TOOLS/z88dk-2.4/z88dk/bin/zcc` exists. | `Z88DK` |
+| z88dk-80cc | A z88dk tree with `zcc -compiler=80cc`. The [adapter](../bench/cc_z88dk80cc.py) uses a separate installation from sccz80 and zsdcc. | `Z88DK80CC` |
 | dcc | `git archive v3.6.0` of davidly/dcc into `$UC80_BENCH_TOOLS/dcc-v3.6.0`, then `sh m-posix.sh` in that directory. | `DCC_HOME`, `DCC_ASM=um80` |
 | hitech | `dist/` of agn453/HI-TECH-Z80-C v3.09-21 with lower-case names in `$UC80_BENCH_TOOLS/hitech-3.09`, plus `brew install zxcc`. | `HITECH`, `ZXCC` |
 | llvm-z80 | The `llvmz80-23.1.3-r1` macOS ARM64 tarball, unpacked with `--strip-components=1` into `$UC80_BENCH_TOOLS/llvm-z80-llvmz80-23.1.3-r1`. It also needs SDCC 4.6.0 (sdasz80, sdldz80 and `z80.lib`). | `LLVMZ80` |

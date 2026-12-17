@@ -1,6 +1,8 @@
 # Size Analysis: Test 0053_0456
 
-Test 0053_0456 is the worst-case size comparison vs z88dk.
+Test 0053_0456 had the largest size gap against z88dk in this early run.
+The measurements and proposed fixes below refer to that build.
+See [printf](printf.md) for how the compiler selects handlers today.
 
 	uc80: 9,216 bytes
 	z88dk: 6,609 bytes
@@ -67,12 +69,12 @@ Patterns like `a = 0; if (a == 0)` generate full compare-and-branch code
 instead of folding to unconditional execution. Lower priority since it
 only affects contrived tests.
 
-## Current status
+## Outcome of this study
 
 	Fix                             Bytes saved  Status
 	64-bit constant type fix         256          DONE
 	Printf auto-detect specifiers   ~2,379       DONE
 
-Both fixes are implemented. The compiler now scans printf format strings at
-compile time and links only the needed format handlers. Programs that don't
-use %f no longer pull in the float math library.
+Both fixes were implemented. Scanning literal formats lets the compiler
+omit unused handlers. A dynamic format or an explicit `--printf all`
+can still bring in floating-point support.

@@ -72,7 +72,7 @@ done
 ## Reproduce the floating-point measurement
 
 Run `python3 bench/retention.py on compact-fmul` using the
-[test setup](../optimization_policy.md#running-a-check).
+[test setup](../optimization_policy.md#checking-a-new-decision).
 Inspect the link maps and reassemble the unchanged compiler output.
 
 ```sh

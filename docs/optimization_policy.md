@@ -129,7 +129,10 @@ independence review and list the distinct implementations in
 `INDEPENDENT` in [the checker](../bench/retention_report.py). Only
 qualifying programs in that list enter the reviewed count. Check the
 scope, trigger, test results and [project checks](../AGENTS.md) as well.
-The [five trials](corpus_trials.md) show an example of this review.
+The [byte-search trial](corpus_trials.md) illustrates the independence
+review for a specialized change. The [literal output trial](address_optimization.md)
+shows how to report a general improvement when many programs share
+a driver. Report the common code and its contribution to the score.
 
 ## Reproducing earlier Unix studies
 

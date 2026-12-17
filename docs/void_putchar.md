@@ -1,6 +1,11 @@
 # putchar as a statement
 
-A call `putchar(c);` whose value is not used now calls `__putchar_v`. The old code pushed the character, called `_putchar` (the stack convention), and dropped the argument with `pop`. `_putchar` called `__conout`, which saves BC, DE and HL. A character cost about 254 T-states. It costs about 103 T-states now.
+For an eligible CP/M call `putchar(c);` whose value is discarded, uc80
+can pass the character in E and call `__putchar_v`. The original
+measurement went from about 254 T-states through the stack entry
+`_putchar` to about 103 through `__putchar_v`. Both routes use the
+same [console line-ending rules](console_output.md). The compiler can
+also reuse this entry for [short string output](address_optimization.md).
 
 Family J step 1 in [codegen_gap.md](codegen_gap.md) lists the change.
 

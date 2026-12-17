@@ -3,9 +3,10 @@
 Back to the [README](../README.md).
 
 uc80 supports basic `asm("...")`, spelled `asm` or `__asm__`, with or without
-`volatile`. The text of the template goes into the output assembly unchanged,
-at the point where it is written. Write it in MACRO-80 syntax, because um80
-assembles it.
+`volatile`. Write basic templates in MACRO-80 syntax. uc80 emits the
+template at its source location and leaves its instructions alone during
+optimization. The default assembler is um80. For SDCC `__asm ... __endasm;`
+blocks or output for `sdasz80`, see [syntax translation and its limits](rom_interop.md).
 
 ```c
 int marker;

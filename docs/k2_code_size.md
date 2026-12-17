@@ -1,6 +1,9 @@
 # Family K step 2: smaller code
 
-[Step 1](k1_link_size.md) of family K linked less library code. Step 2 makes the generated code and the runtime routines smaller. The goal is the same as before. The image of each benchmark program must not be bigger than the image of SDCC 4.6.0 in its size mode. The speed means must not get worse.
+[Step 1](k1_link_size.md) reduced linked library code. This study
+measured the generated instructions and runtime routines against SDCC
+4.6.0. For new work, use the [retention criteria](optimization_policy.md)
+and the [full program suite](corpus.md).
 
 Each change has a switch that turns the change off. Each change has a test that runs code and compares the output with the host compiler. The tests are in `tests/test_k2_size.py`.
 

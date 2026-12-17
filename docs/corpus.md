@@ -1,8 +1,16 @@
 # 500 measured CP/M programs
 
-[Six-compiler comparison](corpus_peers.md) · [Per-program sizes and cycles](corpus_results.md) · [Five optimization trials](corpus_trials.md) · [Retention policy](optimization_policy.md) · [Required checks](../AGENTS.md)
+[Current comparisons](corpus_peers.md) · [Latest measurements](address_results.md) · [Original baseline](corpus_results.md) · [First five trials](corpus_trials.md) · [Retention policy](optimization_policy.md) · [Required checks](../AGENTS.md)
 
-uc80 compiles and runs **501 inputs in both presets**. At the
+uc80 compiles and runs **501 inputs in both presets**. The latest
+[paired archive](../bench/results/address_trials.csv.gz) contains all 501
+builds for each preset under `policy-on`. Only V7 `exp` missed the
+reference. The [driver analysis](address_results.md#sensitivity-to-the-output-driver)
+separates 310 programs that share a line-ending call from 190 others.
+
+## Original baseline
+
+At the
 [pre-trial revision](https://github.com/avwohl/uc80/tree/7557374),
 500 matched the reference output in both builds. Each preset produced
 500 distinct correct COM files. All 278 historical measurements,

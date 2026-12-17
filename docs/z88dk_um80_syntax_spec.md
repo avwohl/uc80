@@ -2,7 +2,10 @@
 
 ## Overview
 
-This document specifies the differences between z88dk's z80asm syntax and um80 (MACRO-80 compatible) syntax, and outlines the changes needed to um80 to support z88dk source files directly.
+This is a porting guide and an earlier design proposal. The syntax checks
+below use um80 0.4.4. The [converted Math48 sources](../src/uc80/lib/math48/README.md)
+assemble with that version. Assembling converted files does not imply
+that an unmodified z80asm source will assemble.
 
 ## Current Syntax Comparison
 
@@ -12,7 +15,7 @@ This document specifies the differences between z88dk's z80asm syntax and um80 (
 |--------|-------|------|-------|
 | Hex with H suffix | `0FFH`, `0ABCDh` | `0FFH`, `0ABCDH` | **Both support** |
 | Hex with $ prefix | `$FF`, `$ABCD` | Not supported | $ is digit separator in um80 |
-| Hex with 0x prefix | `0xFF`, `0xABCD` | Not supported | C-style |
+| Hex with 0x prefix | `0xFF`, `0xABCD` | `0xFF` | Accepted by um80 0.4.4 |
 | Binary with B suffix | `10101010B` | `10101010B` | **Both support** |
 | Binary with % prefix | `%10101010` | Not supported | z88dk style |
 | Octal with O/Q suffix | `377O`, `377Q` | `377O`, `377Q` | **Both support** |
@@ -39,7 +42,7 @@ This document specifies the differences between z88dk's z80asm syntax and um80 (
 | Feature | z88dk | um80 | Notes |
 |---------|-------|------|-------|
 | Global labels | `name:` or `name` | `name:` at col 1 | Similar |
-| Local labels (dot prefix) | `.name` | Not supported | Need to add |
+| Local labels (dot prefix) | `.name` | `.name:` | A definition and branch assemble. Check scope before reusing the name. |
 | Public export shorthand | Not used | `name::` | um80 extension |
 
 ### Instructions
@@ -77,7 +80,11 @@ Both assemblers support standard Z80 mnemonics. The main differences are:
 
 ---
 
-## Changes Required in um80
+## Earlier proposals for direct z80asm compatibility
+
+The following sketches and priorities describe the original proposal.
+The syntax table above records tested behavior, including support for
+`0x` literals and dot-prefixed labels.
 
 ### 1. Number Format Extensions
 
@@ -269,29 +276,9 @@ self.define_symbol('__CPU_EZ80__', 0)
 
 ---
 
-## Alternative: Use Existing Converter
+## Working with converted sources
 
-The file `/home/wohl/src/uada80/tools/z88dk_to_um80.py` already handles most conversions:
-
-- SECTION -> removed (CSEG added at file start)
-- EXTERN -> EXTRN
-- $xx -> 0xxH
-- defw/defb/defs -> DW/DB/DS
-- Lowercase -> UPPERCASE
-
-**Missing from converter:**
-- DEFQ support
-- 0xXXXX hex notation
-- Local label (.name) handling
-- DEFC directive
-
-The converter could be extended, or um80 could be modified to support z88dk syntax directly.
-
----
-
-## Recommended Approach
-
-1. **Short term**: Extend the existing converter to handle DEFQ and 0x notation
-2. **Long term**: Add Phase 1 features to um80 for native z88dk support
-
-This allows immediate use of z88dk math libraries while working toward native support.
+The original converter was part of the uada80 project. See the
+[Math48 conversion notes](../src/uc80/lib/math48/README.md#converter)
+for the transformations already applied to this tree. For new ports,
+check the dialect, external symbol aliases and linker output separately.

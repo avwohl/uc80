@@ -172,7 +172,10 @@ This change also makes the CP/M images that use these modules smaller, because t
 - The compiler writes the vectors only in whole-program mode with the embedded start-up code. With `--no-whole-program`, link `crt0_rom_vec.rel` in place of `crt0_rom.rel` (see [rom_hardware.md](rom_hardware.md)). With `--startup-lib` or `--no-embed-startup`, the compiler prints a warning and your own start-up code must jump to the interrupt function.
 - A call of an interrupt function from C is an error. A handler cannot take arguments or return a value.
 - The heap and `sprintf` are not available.
-- The helpers of the runtime keep their temporaries at fixed RAM addresses. A routine that an interrupt handler and the main program both call can fail. The compiler prints a warning with the call chain when a handler reaches such a routine. Do not call long division, 64-bit arithmetic or float in a handler that the main program shares them with.
+- Whole-program builds save the runtime work areas that an interrupt handler
+  can reach. When the save is disabled or code is compiled separately,
+  sharing a helper with the main program can corrupt its temporaries.
+  Check the call-chain warnings and the [interrupt safety limits](rom_hardware.md).
 - The float division of uc80 (`__fdiv`) uses the alternate registers. Assembly code can too. The prologue of a handler saves the alternate registers when the handler reaches code that uses them.
 - With `--no-whole-program` each module has one BSS block of its own (see "Separate compilation: the BSS block of each module").
 

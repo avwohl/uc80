@@ -1,5 +1,10 @@
 # Optimization trials on the expanded CP/M suite
 
+These first five experiments follow the [optimization survey](optimization_survey.md).
+Later studies cover [local values and calls](optimization_followup.md),
+[call evaluation for size](optimization_next.md) and [addressing and output](address_optimization.md).
+See [current scores](corpus_peers.md) for the combined result.
+
 ## Classification before running the trials
 
 Use the [retention rules](optimization_policy.md). Run every historical

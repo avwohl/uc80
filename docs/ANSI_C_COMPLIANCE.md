@@ -1,12 +1,14 @@
 # UC80 C Standard Compliance Report
 
-This document compares uc80 compiler features against ANSI C (C89/C90), C99, C11, and C23.
+This is an implementation guide for the Z80 target. A checked feature can
+have target-specific limits. See [library limits](libraries.md) and
+[compiler options](compiler_options.md) for the supported configurations.
 
 ## Summary
 
 UC80 targets C23 (ISO/IEC 9899:2024) and implements selected C2y
-features. Remaining gaps include `_Complex` code generation, atomic
-operations, and multibyte and wide character functions.
+features. Remaining gaps include `_Complex` arithmetic, full atomic
+semantics, and multibyte and wide character functions.
 
 Automatic variable-length arrays use stack storage. The compiler captures
 their dimensions at the declaration and restores the stack when control
@@ -22,7 +24,8 @@ See [sequence tracking](../examples/bitint_sequence.c).
 
 UTF-8 identifiers and universal character names work in C source and macros.
 
-Test suite results: 220/220 c-testsuite, 488/523 SDCC.
+The [compiler survey](compiler_survey.md) records external test coverage
+by revision. See [the required checks](../AGENTS.md) for the current suite.
 
 ### Selected C2y features
 
@@ -43,22 +46,23 @@ Test suite results: 220/220 c-testsuite, 488/523 SDCC.
 
 ---
 
-## FULLY IMPLEMENTED
+## Language features
 
-### Data Types
+### Data types with default widths
 - [x] char (signed/unsigned)
 - [x] short (16-bit)
 - [x] int (16-bit)
 - [x] long (32-bit)
 - [x] long long (64-bit)
 - [x] float (32-bit IEEE 754, software)
-- [x] double (32-bit, same as float)
+- [x] double and long double (32-bit, same representation as float)
 - [x] void
 - [x] struct
 - [x] union
 - [x] enum
 - [x] Pointers
-- [x] Arrays
+- [x] Fixed-size arrays and automatic variable-length arrays
+- [x] Bit-precise integers through 64 bits
 - [x] typedef
 
 ### Type Qualifiers
@@ -130,51 +134,50 @@ Test suite results: 220/220 c-testsuite, 488/523 SDCC.
 
 ## Standard Library
 
-### Fully Implemented
+### Headers and facilities
 - [x] `<assert.h>` - assert macro with _assert_fail
 - [x] `<ctype.h>` - all character classification functions + toupper/tolower
 - [x] `<errno.h>` - POSIX error codes, extern errno
 - [x] `<float.h>` - IEEE 754 32-bit constants (FLT_*, DBL_*, LDBL_*)
 - [x] `<inttypes.h>` - PRId/PRIu/PRIx format macros
 - [x] `<iso646.h>` - alternative operator spellings
-- [x] `<limits.h>` - type limits for Z80 (8/16/16/32-bit)
+- [x] `<limits.h>` - type limits for the [selected integer widths](configurable_int_sizes.md)
 - [x] `<stdalign.h>` - `alignas` sets alignment for static and shared-storage
   objects where the assembler and linker support it. Natural type
   alignment on the Z80 is one byte.
 - [x] `<stdarg.h>` - va_list, va_start, va_arg, va_end, va_copy
 - [x] `<stdbool.h>` - bool, true, false
-- [x] `<stddef.h>` - NULL, size_t, ptrdiff_t, offsetof
+- [x] `<stddef.h>` - NULL, size_t, ptrdiff_t, offsetof, nullptr_t
+- [x] `<stdbit.h>` - bit operations on standard unsigned types
 - [x] `<stdint.h>` - exact-width types (int8_t through int64_t)
 - [x] `<stdnoreturn.h>` - noreturn macro
-- [x] `<string.h>` - all functions (strlen, strcmp, strcpy, strcat, memcpy, memmove, memset, memcmp, memchr, strchr, strrchr, strstr, strspn, strcspn, strpbrk, strtok, strdup, strerror)
+- [x] `<string.h>` - string and memory routines (strlen, strcmp, strcpy, strcat, memcpy, memmove, memset, memcmp, memchr, strchr, strrchr, strstr, strspn, strcspn, strpbrk, strtok, strdup, strerror)
 - [x] `<tgmath.h>` - type-generic macros (all map to float versions)
 
-### `<math.h>` - Implemented
-All functions use IEEE 754 single-precision (32-bit). Taylor series, Newton-Raphson, and reduction algorithms.
+### `<math.h>`
 
-- [x] `sin()`, `cos()`, `tan()` - with range reduction
-- [x] `asin()`, `acos()`, `atan()`, `atan2()`
-- [x] `sinh()`, `cosh()`, `tanh()`
-- [x] `exp()`, `log()`, `log10()`, `log2()`
-- [x] `pow()`, `sqrt()`, `cbrt()`, `hypot()`
-- [x] `ceil()`, `floor()`, `trunc()`, `round()`
-- [x] `fabs()`, `fmod()`, `remainder()`, `copysign()`
-- [x] `frexp()`, `ldexp()`, `modf()`
-- [x] Float (`sinf`, `cosf`, etc.) and long double (`sinl`, `cosl`, etc.) variants
+All three floating types use binary32. The [math library](libm.md)
+covers trigonometric functions, hyperbolic functions and their inverses,
+powers, logarithms, roots, rounding and remainders. The
+[header](../src/uc80/lib/include/math.h) also exposes `ilogb`, `nan`,
+`fma`, `fmin`, `fmax`, `nextafter` and classification functions.
+See the [floating-point notes](FLOAT_STATUS.md) for rounding, subnormal
+numbers and exceptions. The library uses a bytecode interpreter for
+many functions and can instead emit native code in eligible speed builds.
 
-- [x] `exp2()`, `expm1()`, `log1p()`, `logb()`, `scalbn()`
-- [x] `fmax()`, `fdim()`
+### `<stdio.h>`
 
-Not implemented: `asinh`, `acosh`, `atanh`, `ilogb`, `nan`, `fma`, `fmin`, `nextafter`, classification macros.
-
-### `<stdio.h>` - Implemented
-Full file I/O via CP/M BDOS FCB calls. 128-byte buffering. Max 4 regular files + 3 standard streams.
+CP/M file I/O uses 128-byte records. The default library allows eight open
+files in addition to the three standard streams. The build-time setting
+`UC80_MAX_FILES` selects a different limit. See [exit and files](exit_and_files.md).
 
 - [x] `printf()`, `fprintf()`, `sprintf()`, `snprintf()` - table-driven format dispatch
 - [x] `vprintf()`, `vfprintf()`, `vsprintf()`, `vsnprintf()`
-- [x] Format specifiers: %d %i %u %x %X %o %s %c %p %f %% with width, precision, `*` and the flags `- + space # 0`. The `l` and `ll` forms take the same width, precision and flags. Width and precision are 16-bit numbers (at most 32767). `%f` `%e` `%g` take a precision only (no width or flag). `%llX` and `%llo` are not implemented
-- [x] Long (%ld %lu %lx %lo) and long long (%lld %llu %llx) format specifiers
-- [x] `scanf()`, `fscanf()`, `sscanf()`, `vscanf()`, `vfscanf()`, `vsscanf()` - all conversions, widths, `%*`, `%n`, scan sets, the size modifiers and the float conversions (see [scanf.md](scanf.md))
+- [x] Integer, pointer, character, string and floating conversions, plus `%n`.
+  These include `%llo`, `%llX` and `%a`. Floating conversions accept flags,
+  field width and precision. The [printf guide](printf.md) lists unsupported
+  modifiers and bounds on widths, precision and return counts.
+- [x] `scanf()`, `fscanf()`, `sscanf()`, `vscanf()`, `vfscanf()`, `vsscanf()` - integer and floating conversions, widths, `%*`, `%n` and scan sets with [documented limits](scanf.md#limits)
 - [x] `fopen()`, `fclose()`, `freopen()`
 - [x] `fread()`, `fwrite()`
 - [x] `fgetc()`, `fputc()`, `getc()`, `putc()`
@@ -186,23 +189,27 @@ Full file I/O via CP/M BDOS FCB calls. 128-byte buffering. Max 4 regular files +
 - [x] `setbuf()`, `setvbuf()` - no-op (CP/M uses fixed 128-byte buffers)
 - [x] `perror()`
 
-Printf links only needed format handlers via `#pragma printf int|long|llong|float|all`.
+Whole-program builds infer format handlers from the source. Use
+[explicit format settings](compiler_options.md#printf-control) when needed.
+Both presets can lower short literal output to character calls.
 
-### `<stdlib.h>` - Implemented
+### `<stdlib.h>`
 - [x] `atoi()`, `atol()`, `atof()`
 - [x] `strtol()`, `strtoul()`, `strtoll()`, `strtoull()`, `strtod()`, `strtof()`, `strtold()`, `atoll()` - bases 0 and 2 to 36, `errno`, correct rounding of every decimal float string (a 64-bit fast path and an exact big-integer comparison near a tie)
 - [x] `malloc()`, `calloc()`, `realloc()`, `free()` - first-fit free list, sorted by address, merged on `free()`. The heap grows from `__END__` up to 255 bytes below the stack pointer
 - [x] `abs()`, `labs()`, `div()`, `ldiv()`
 - [x] `rand()`, `srand()` - 16-bit LCG
 - [x] `exit()`, `abort()`, `atexit()` - supports 32 handlers; `main` returning runs them ([exit and files](exit_and_files.md))
-- [ ] `getenv()` - stub (CP/M has no environment)
-- [ ] `system()` - stub (CP/M limited)
+- [ ] `getenv()` always returns `NULL` on CP/M.
+- [x] `system(NULL)` returns zero. A command string returns −1.
 - [x] `bsearch()` - binary search
 - [x] `qsort()` - quicksort with median-of-3 pivot, no recursion, and an
   insertion sort for parts of 8 elements or fewer.  Sorted and reverse-sorted
   input takes nmemb-1 comparisons.  A comparator can call `qsort()`.  Do not
   call `qsort()` from an interrupt handler.  Details: `src/uc80/lib/lc/lc_qsort.mac`.
-- [ ] `mblen()`, `mbtowc()`, `wctomb()`, `mbstowcs()`, `wcstombs()` - stubs
+- [x] `mblen()`, `mbtowc()`, `wctomb()`, `mbstowcs()` and `wcstombs()`
+  support the single-byte C locale. A wide character above 255 cannot
+  be represented in a byte. These routines do not decode UTF-8.
 
 ### `<setjmp.h>` - Implemented
 - [x] `setjmp()` - saves IX, SP, return address (6-byte jmp_buf)
@@ -217,62 +224,30 @@ Printf links only needed format handlers via `#pragma printf int|long|llong|floa
 - [x] `setlocale()` - accepts "C" and "" only
 - [x] `localeconv()` - returns struct lconv for C locale
 
-### `<time.h>` - Stubs
-- [ ] `time()` - returns 0 (CP/M has no RTC)
-- [ ] `clock()` - returns 0
-- [ ] `difftime()`, `localtime()`, `gmtime()`, `mktime()`, `asctime()`, `ctime()`, `strftime()` - stubs
+### `<time.h>` and CP/M services
 
----
+`time()` reads a CP/M 3 clock and returns `(time_t)-1` if the clock is
+missing or the timestamp is invalid or out of range. `clock()` returns
+−1. The library implements `difftime`, `localtime`, `gmtime`, `mktime`,
+`asctime`, `ctime` and `strftime`. Local and UTC conversions use the same
+clock. See [calendar limits, directory search and C-locale collation](cpm_library.md).
 
-## NOT IMPLEMENTED
+## Partial and unsupported features
 
-### `_Complex` type (C99)
-Keyword parsed. Header `<complex.h>` has declarations and partial assembly implementation.
-No codegen support - code compiles but produces incorrect results.
+- `_Complex` syntax and `<complex.h>` declarations do not provide reliable
+  complex arithmetic. A successful compile alone cannot establish support.
+- `<wchar.h>` and `<wctype.h>` have limited support. Wide I/O and
+  multibyte conversion are incomplete.
+- `<fenv.h>` provides constants and stubs. The software arithmetic does
+  not track floating-point exceptions.
+- [`<stdatomic.h>`](../src/uc80/lib/include/stdatomic.h) supplies wrappers
+  for selected operations. The explicit forms ignore the memory order
+  and the fence macros do nothing. Do not assume full atomicity from
+  an `_Atomic` declaration.
+- [`<threads.h>`](../src/uc80/lib/include/threads.h) distinguishes MP/M
+  from single-tasking CP/M. Plain CP/M has no general thread scheduler.
 
-### `<wchar.h>` / `<wctype.h>` - Minimal
-Type definitions exist. Wide I/O functions declared but mostly stubs.
-
-### `<fenv.h>` - Minimal
-Constants defined. Runtime functions are stubs (no hardware FPU).
-
----
-
-## COMPLIANCE STATUS
-
-Feature	Status
-Core language syntax	DONE
-Integer arithmetic (16/32-bit)	DONE
-64-bit integer arithmetic (long long)	DONE
-Floating-point arithmetic (IEEE 754)	DONE
-`<string.h>`	DONE
-`<ctype.h>`	DONE
-`<math.h>`	DONE (core functions)
-`<stdio.h>`	DONE (printf, scanf, file I/O)
-`<stdlib.h>`	DONE
-`<setjmp.h>`	DONE
-`<signal.h>`	PARTIAL (software only)
-`<locale.h>`	MINIMAL (C locale only)
-`<time.h>`	STUBS (CP/M limitation)
-`_Complex` type	NOT IMPLEMENTED (parsed only)
-`<wchar.h>`	MINIMAL
-
----
-
-## REMAINING WORK
-
-### Priority 1 - Gaps
-1. **`_Complex` codegen** - complex number arithmetic
-2. **Math extras** - asinh/acosh/atanh, fma, fmin, classification macros
-
-### Priority 2 - Nice to have
-4. **`<time.h>`** - real implementation if RTC available
-5. **Wide character support** - wchar.h / wctype.h
-6. **`<fenv.h>`** - floating-point exception tracking
-
----
-
-## C99/C11/C23 FEATURES IMPLEMENTED
+## Additions since C90
 
 Beyond ANSI C:
 - `//` comments
@@ -333,10 +308,10 @@ of a file, then stops with exit status 1.
 
 - **Initializer that is not constant.** An object with static storage
   (a file-scope object or a `static` local) needs a constant initializer.
-  `const int e = 3; static int q = e;` is an error: the compiler gave 0
-  or garbage before. The message names the variable. Use an enumerator,
-  a `constexpr` object or a macro. An address (`&x`, an array name, a
-  function name), `sizeof` and `offsetof` are constants and are correct.
+  A suitable `const int e = 3;` can initialize `static int q = e;` under
+  the named-constant rule above. A value obtained from a parameter at
+  runtime cannot. Enumerators, `constexpr` objects, addresses, `sizeof`
+  of a complete fixed-size type and `offsetof` are other possibilities.
 
 - **Duplicate label, duplicate case value.** Two labels with one name in
   one function are an error (`duplicate label 'L'`). Two `case` values that
@@ -376,9 +351,3 @@ program wrote it.
 A typedef name that a block declares again with a different type in an
 inner block (`typedef short W;` and, in an inner block, `typedef long W;`)
 works. The inner type ends with the inner block.
-
-## C99/C11/C23 FEATURES NOT IMPLEMENTED
-
-- [ ] `_Complex` / `_Imaginary` - parsed but no codegen
-- [ ] `<threads.h>` - threading (not applicable to Z80/CP-M single-tasking)
-- [ ] `<stdatomic.h>` - atomics (Z80 is single-core; DI/EI stubs exist)

@@ -2,7 +2,11 @@
 
 16 December 2026 · [Compiler at d9d5acd](https://github.com/avwohl/uc80/tree/d9d5acd) · [Six-compiler results](corpus_peers.md) · [Speed profiles](../bench/results/corpus_speed_profiles.csv.gz)
 
-**Follow-up.** See the [four controlled trials and independent checks](optimization_followup.md).
+**Outcomes.** The [first four trials](optimization_followup.md) retained
+direct-call evaluation for speed. The [next trials](optimization_next.md)
+extended it to size. The [address and output trials](address_optimization.md)
+retained short literal output in both presets. The loss counts and
+priorities below refer to d9d5acd.
 
 **Start with keeping local values in registers across part of a function.**
 The opportunity appears in all six source families. For size, first measure

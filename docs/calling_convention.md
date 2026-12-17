@@ -1,10 +1,18 @@
 # Calling convention
 
-uc80 has two calling conventions: the stack convention and the register convention. The compiler chooses one convention for each function. It decides before it generates the first call. The plan for the full register convention is section F of [codegen_gap.md](codegen_gap.md). This page describes what the compiler does today (steps 1 and 2 of that plan).
+uc80 normally chooses the stack or register convention for each function
+before generating calls. This guide describes uc80's own conventions.
+For compatible signatures in separately compiled code, see
+[SDCC stack calls](rom_interop.md#sdcc-stack-calls).
 
 ## The two conventions
 
-The stack convention is the original one. The caller pushes every argument as a 16-bit word, from the last argument to the first. The caller pops the arguments after the call. The callee builds a frame with IX and reads each parameter as `(IX+d)`. A function returns a value in HL (DEHL for a long or a float).
+In the stack convention the caller pushes arguments from last to first
+and removes them after the call. Byte and word arguments take a word
+slot. Wider values need multiple words. A callee that needs a stack
+frame uses IX. Scalar results up to 16 bits use HL, 32-bit results use
+DEHL and 64-bit integers use `__acc64`. The examples use the
+[default widths](configurable_int_sizes.md).
 
 The register convention applies to one function at a time. The callee takes its first two scalar parameters in registers. The caller pushes the other parameters, as before. The caller does not pop the register parameters, because they were never pushed. A result that is not a char is returned as in the stack convention. A char result is returned in A (section "Results in A").
 

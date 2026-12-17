@@ -1,5 +1,12 @@
 # Benchmark Expansion Proposal
 
+> **Archived proposal, October 2026.** The estimates, open problems
+> and recommendations below describe that stage of development.
+> uc80 now [builds ROMs](rom.md) and supports [hardware access](rom_hardware.md),
+> [SDCC interoperability](rom_interop.md) and [banked images](images.md).
+> Use the [current comparison](corpus_peers.md) for performance and the
+> [retention policy](optimization_policy.md) for new work.
+
 Status: proposal, revised 2026-10-25. Phases 0 to 2, 4, 5 and part of 6 are done in part or in full (see sections 1 and 7). The plan text of the other sections is the original plan. Starting point: issue
 [avwohl/uc80#1](https://github.com/avwohl/uc80/issues/1), "No sdcc comparison in benchmarks".
 The results are in [benchmarks.md](benchmarks.md) and [benchmarks_speed.md](benchmarks_speed.md).
@@ -18,8 +25,8 @@ What is done:
 - z88dk 80cc is in (nightly tree, `-compiler=80cc -O3`, adapter `bench/cc_z88dk80cc.py`). It is the only compiler that is faster than uc80 on the mean without the `sort-*` programs (ratio 1.11).
 - The games tier (tier 3, 32 programs) is in. 25 programs run with scripted input: our own `game-guess` and `curses-demo`, 6 curses games (robots, worm, snake, mille, canfield, invaders), 4 V7 games, 9 NetBSD stdio games, Super Star Trek (integer version), micro-Max chess, Hamurabi and Empire. 7 programs are size-only: Rogue 3.6, trek, adventure, battlestar, monop, mojozork and `curses-demo-size`. The shared glue is `bench/support/posix_shim.[ch]` and `bench/support/tinycurses.[ch]`. The details are in [bench_games_stdio.md](bench_games_stdio.md), [bench_games_curses.md](bench_games_curses.md) and [bench_big_games.md](bench_big_games.md).
 - The unused-`EXTRN` blocker (6.1) is fixed. The heap bug, `qsort`, `printf` precision, `div()` and `ldiv()` are fixed (6.4, 6.5).
-- The four programs that failed on uc80 earlier now pass: `embench-tarfind` (`sizeof` of a pointer type in a call argument), `whetstone` and `whetstone+static` (a label before an `asm` statement) and `coremark-unofficial` (pointer plus `long` index). The games found 6 more uc80 bugs. We fixed all of them: `atof`, `scanf`, `pow`, a string escape, a dead-code pass that kept two copies of `__tmp32`, a pointer difference that had the pointer type, and a call to a function whose name differs from another global only in case. See the CHANGELOG, "Unreleased".
-- Eight families of code generator work and a faster runtime are in (see the CHANGELOG, "Unreleased").
+- The four programs that failed on uc80 earlier now pass: `embench-tarfind` (`sizeof` of a pointer type in a call argument), `whetstone` and `whetstone+static` (a label before an `asm` statement) and `coremark-unofficial` (pointer plus `long` index). The games found 6 more uc80 bugs. We fixed all of them: `atof`, `scanf`, `pow`, a string escape, a dead-code pass that kept two copies of `__tmp32`, a pointer difference that had the pointer type, and a call to a function whose name differs from another global only in case. See the [release history](../CHANGELOG.md).
+- Eight families of code generator work and a faster runtime are in (see the [release history](../CHANGELOG.md)).
 - `bench/difftest.py` compares uc80, SDCC and a Python model on random programs. A run of 200 programs shows no uc80 failure.
 
 Result against SDCC 4.6.0 (96 programs for size and 78 for T-states that are OK on both, geometric mean of uc80 divided by SDCC):
@@ -29,7 +36,7 @@ Result against SDCC 4.6.0 (96 programs for size and 78 for T-states that are OK 
 - Games (18 games that run on both compilers, whole-run T-states): size 0.79, T-states 1.00. The stdio games are faster on uc80 and the curses games are 30 to 48 percent slower.
 - The "uc80 wins on size" claim is still false as a general claim (ratio 0.94, a small lead), but uc80 is smaller than SDCC 4.6.0 on 66 of 96 programs. The expectation in section 8 that uc80 loses on cycles is false for the mean. It is true for small integer loops, for code with many small functions and for the curses games.
 
-What is left:
+Remaining work at the time of the proposal
 
 - Freestanding and ROM target (6.3, phase 3): nothing built. [rom_target.md](rom_target.md) has the plan: about 32 engineer-days for a minimum version. The answer to issue #1 about the Neo Geo sound driver stays "not today".
 - One program does not fit on uc80: `empire-trefonas` (the .com of 69,376 bytes is more than 64 KB; the row is TOO-BIG, it was HANG because `z88dk-ticks` cannot load the file). Two size-only programs, `battlestar-size` and `rogue36-size`, did stop with BUILD-TIMEOUT at the whole-program build (bug C8, the dead-data pass of `asm_dce.py`). They build now in 37 s and 82 s, and both are TOO-BIG.

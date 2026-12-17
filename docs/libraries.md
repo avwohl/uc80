@@ -129,7 +129,7 @@ writes `runtime.mac` as all `rt/` modules in one file. `build_libs.py` puts a
 `CSEG` line before the banner of each module, so that the banner does not
 come after the data of the module before.
 
-Measured result of the split (`bench/run.py -c uc80 -m size`, 109 programs, without
+Original measurement of the split (`bench/run.py -c uc80 -m size`, 109 programs, without
 `battlestar-size`, `rogue36-size` and `empire-trefonas`): the status of each
 program is the same, no program grows, and 58 programs get smaller. The total
 image goes from 817,781 to 814,805 bytes. The geometric mean against SDCC
@@ -180,8 +180,11 @@ These limits are deliberate. The linked documents give the details.
   for each; `UC80_MAX_FILES` sets another number when the libraries are
   built). `ftell` and `fseek` give exact byte positions up to 8 MB
   ([exit and files](exit_and_files.md)).
-- **Console output.** Every control character, TAB included, goes to the BDOS
-  as it is; the BDOS expands a TAB ([console output](console_output.md)).
+- **Console output.** LF becomes CR LF by default unless it follows CR.
+  Use `--no-crlf` for raw LF. The library passes TAB to the BDOS
+  ([console output](console_output.md)).
+- **Clocks.** See [CP/M services](cpm_library.md) for clock sources,
+  detection and behavior when the machine has no clock.
 - **Reentrancy.** The scanf engine, `strtod` and the math functions use
   static storage for their local variables. They are not reentrant and are
   not thread safe.

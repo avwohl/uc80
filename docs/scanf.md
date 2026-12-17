@@ -14,7 +14,7 @@ have no BDOS call, so they are in the ROM library.
 - `%d %i %u %o %x %X`: integers with an optional sign. `%i` reads the
   prefixes `0x`, `0b` and `0`. `%b` reads a binary number with an optional
   `0b` prefix.
-- The size modifiers `hh`, `h`, `l`, `ll`, `j`, `z`, `t`. An `int` has 2
+- The size modifiers `hh`, `h`, `l`, `ll`, `j`, `z`, `t`. By default an `int` has 2
   bytes, a `long` 4 bytes and a `long long` 8 bytes. The engine stores the
   number of bytes that the modifier gives. A value that does not fit wraps.
 - `%f %e %g %a` and the capital letters, with `l` and `L`. They read `inf`,
@@ -57,8 +57,12 @@ matching failure.
   `getchar` does not see that character.
 - The library does not support wide characters, the locale and `%L` for
   integers.
-- With `--int=32`, the compiler changes `%d`, `%i`, `%u` and `%x` in a format
-  string literal to the `long` forms. `%n` keeps the size of a 16-bit `int`.
+- With `--int=32` the compiler rewrites unmodified `%d`, `%i`, `%u`
+  and `%x` in literal formats of direct `scanf`, `fscanf` and `sscanf`
+  calls to their `long` forms. This does not cover the `v` variants,
+  formats supplied at runtime, `%o` or `%X`. `%n` keeps its 16-bit
+  default. Check [the library ABI](configurable_int_sizes.md#abi-and-library-limits)
+  when changing widths.
 - The engine does the integer conversions, the literal characters, `%%` and
   `%n`. A program that uses only these conversions links about 1.3 KB for
   `sscanf("%d")`. The compiler links the float conversions and the text

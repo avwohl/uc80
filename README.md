@@ -35,10 +35,10 @@ and `crt0.rel`; see [docs/compiler_options.md](https://github.com/avwohl/uc80/bl
 
 ## Features
 
-- ANSI C (C11/C23) with most standard features
+- C23 with selected C2y features and [documented limits](docs/ANSI_C_COMPLIANCE.md)
 - Z80 code generation with peephole optimization
-- IEEE 754 single-precision float
-- Configurable integer sizes (`--int=16|32`, `--long=32|64`); default is 16-bit int, 32-bit long, 64-bit long long
+- Binary32 storage for `float`, `double` and `long double`, with [software arithmetic](docs/FLOAT_STATUS.md)
+- [Configurable integer sizes](docs/configurable_int_sizes.md) (`--int=16|32`, `--long=32|64`); default is 16-bit int, 32-bit long, 64-bit long long
 - Structs, unions, bitfields, enums
 - Automatic variable-length arrays, `_BitInt` up to 64 bits, and UTF-8 identifiers
 - Full preprocessor (#include, #define, #if, #pragma, etc.)
@@ -54,37 +54,29 @@ and `crt0.rel`; see [docs/compiler_options.md](https://github.com/avwohl/uc80/bl
 
 ## Binary Size and Tests
 
-[500 CP/M programs](docs/corpus.md) measure cycles and image size across early Unix and modern C. See [uc80 vs five peers](docs/corpus_peers.md).
-See the [optimization survey](docs/optimization_survey.md), [latest trials](docs/address_optimization.md) and [retention rules](docs/optimization_policy.md).
-The [integer loop report](docs/loop_ir.md) measures equivalent source forms and the cost of faster CRCs.
-The [peer comparison](docs/peer_improvements.md) covers compile-time evaluation, byte transfers and formatted output.
-The [follow-up to the six-compiler comparison](docs/peer_passes.md) raised speed wins from 81 to 92 of 112 and size wins from 98 to 99.
+The [CP/M suite](docs/corpus.md) runs **501 programs** with each preset.
+On [main at 2eecb1c](https://github.com/avwohl/uc80/tree/2eecb1c), 500 matched
+the expected output. V7 `exp` still differs. Twelve correct programs had no
+passing competitor, leaving **488 comparisons** against the best correct
+result from [five other compilers](docs/corpus_peers.md).
 
-The [early Unix comparison](https://github.com/avwohl/uc80/blob/main/docs/early_unix.md)
-covers 139 programs, including command ports, extracts and library drivers.
-On the 111 that passed every build, uc80 0.10.4 was fastest on 76
-and smallest on 97 against five peers. Timings include startup and I/O.
+| Preset | Measure | Wins | Ties | Losses |
+|---|---|---:|---:|---:|
+| `--opt-code-speed` | Whole-program cycles | 395 | 0 | 93 |
+| `--opt-code-size` | Linked image bytes | 422 | 1 | 65 |
 
-Version 0.10.4 removes a decision based on a timing label and a special
-case for CoreMark's CRC loop. CoreMark took 5.7% more cycles than in
-0.10.3. The other 16 Z80 Bench times and all 17 size results were unchanged.
+These are development results after release 0.10.4. The peer measurements
+are unchanged. The [latest gains](docs/address_optimization.md) came from
+output code shared by 310 programs. Timings include startup and I/O.
+See the [optimization survey](docs/optimization_survey.md),
+[retention rules](docs/optimization_policy.md) and [required checks](AGENTS.md).
 
-In local runs, uc80 0.10.3 produced the smallest incremental image on
-all 17 Z80 Bench workloads with `--opt-code-size` and the fewest timed
-T-states on all 17 with `--opt-code-speed`. The comparison uses the best
-successful competing preset from the December 15, 2026 run. Each preset
-builds a separate binary.
-
-The speed preset also beat the fastest passing peer on 41 of 41 z88dk
-comparison programs, 79 of 79 timed CP/M regions and 23 of 23 comparable
-scripted applications. All 25 applications passed, including Empire.
-Two had no passing peer time.
-
-uc80 passed all 85 automated C feature probes, 19 manual feature checks
-and 220 c-testsuite programs. Both presets passed 215 of 260 imported
-tests at the original revisions. The [compiler survey](https://github.com/avwohl/uc80/blob/main/docs/compiler_survey.md)
-documents the tested compilers, timing boundaries, tradeoffs and remaining
-compatibility gaps.
+The [0.10.4 release audit](docs/early_unix/audit.md) documents the removal
+of a timing-label check and a CoreMark-specific CRC rule. The [individual
+review](docs/early_unix/review.md) lists the evidence still missing at release.
+See the [early Unix studies](docs/early_unix.md) for the full comparison. The [compiler survey](docs/compiler_survey.md) records earlier
+Z80 Bench results, scripted applications and external C tests. Those studies
+use different scoring rules and program sets.
 
 ## Documentation
 
@@ -108,8 +100,8 @@ compatibility gaps.
 - [Volatile objects](https://github.com/avwohl/uc80/blob/main/docs/volatile.md) - every volatile access happens as written, and how each pass keeps that
 - [Debug markers](https://github.com/avwohl/uc80/blob/main/docs/debug_info_g.md) - `-g` (0.8.0 and later) writes source line markers for a debugger, and the code stays the same
 - [optnone](https://github.com/avwohl/uc80/blob/main/docs/optnone.md) - `--optnone`, `#pragma uc80 optnone` and `[[uc80::optnone]]` keep one function unoptimized for a debugger (0.8.0 and later)
-- [Binary size and test results](https://github.com/avwohl/uc80/blob/main/docs/benchmarks.md) - speed and size against 8 compilers, and external test suite pass rates
-- [C standard compliance](https://github.com/avwohl/uc80/blob/main/docs/ANSI_C_COMPLIANCE.md) - implemented and missing C features
+- [Binary size and test results](https://github.com/avwohl/uc80/blob/main/docs/benchmarks.md) - archived benchmark runs and links to the current comparison
+- [Architecture](docs/implementation_plan.md) and [C standard compliance](docs/ANSI_C_COMPLIANCE.md) - implementation, supported features and limits
 - [Compile time](https://github.com/avwohl/uc80/blob/main/docs/compile_time.md) - why long expressions and large programs compiled slowly, and the repairs
 - [Build a Z80 ROM](https://github.com/avwohl/uc80/blob/main/docs/rom.md) - `--target=rom`, crt0, vectors, `ul80` ROM link, `libc_rom.lib`, limits
 - [Interrupt functions and hardware access](https://github.com/avwohl/uc80/blob/main/docs/rom_hardware.md) - `#pragma uc80 interrupt`, `<z80.h>` port I/O, critical sections, `__at`, SDCC `__interrupt` and `__sfr`

@@ -1,6 +1,22 @@
 # Does the Z80 Bench speedup carry over to early Unix?
 
-**16 December update.** The [fresh six-compiler comparison](peer_gaps.md)
+## Unix subset of the 501-program suite
+
+At [2eecb1c](https://github.com/avwohl/uc80/tree/2eecb1c) uc80 passed 138
+of 139 Unix inputs in each preset. V7 `exp` has the known discrepancy.
+Against the best passing [archived peer](corpus_peers.md) on each of
+those 138, uc80 won **112 speed** and **124 size** comparisons, with
+26 and 14 losses respectively and no ties. These counts include cases
+where some competitors failed. The earlier 111- and 112-program studies
+require every compiler in their comparison to pass. See [required checks](../AGENTS.md)
+for the full suite and [setup](#retrieve-the-programs) for the Unix inputs.
+
+## Earlier comparisons
+
+The [report index](early_unix/README.md) identifies the build and
+purpose of each saved Unix study, including the file named `current.md`.
+
+The [six-compiler comparison](peer_gaps.md)
 covers all 139 programs with uc80 d385b78 and five peers. It includes
 [every result and the remaining gaps](early_unix/current.md), instruction
 profiles and separate experiments on ways to close the gaps. The
@@ -43,26 +59,26 @@ The new speed build won 81 of 111 comparisons and the size build won 97.
 
 ## Did 100 programs see a substantial improvement?
 
-**108 of 111 improved on at least one measure compared with the current
-defaults. Of those, 60 gained at least 5% and 42 gained at least 10%.**
+**108 of 111 improved on at least one measure compared with the
+defaults in the original study. Of those, 60 gained at least 5% and 42 gained at least 10%.**
 Using 5% as a practical threshold, the count falls short of 100 even
 when comparing with `-O0`. The [preset report](early_unix/optimizations.md)
 shows the exact counts, sign tests and per-program changes.
 
 | Baseline | Fewer cycles | Smaller image | Either improved | Either ≥5% | Either ≥10% |
 |---|---:|---:|---:|---:|---:|
-| Current default | 89 | 100 | 108 | 60 | 42 |
-| Current `-O0` | 108 | 111 | 111 | 86 | 54 |
+| Study default | 89 | 100 | 108 | 60 | 42 |
+| Study `-O0` | 108 | 111 | 111 | 86 | 54 |
 | 0.8.0 default | 93 | 101 | 109 | 60 | 42 |
 
 The speed preset saved a median 3.19% of cycles compared with the
-current default. The size preset saved a median 1.72% of image bytes.
+study default. The size preset saved a median 1.72% of image bytes.
 These are separate builds. A program that improved in both appears
 once in each “either” count. The default already enables optimization.
 `-O0` disables several passes, including peephole optimization. The
 0.8.0 comparison also captures runtime and library changes.
 
-Most of the larger gains came from library drivers. Against the current
+Most of the larger gains came from library drivers. Against the study
 default, 46 of 68 drivers, three of 11 extracts and 11 of 32 command
 ports improved by at least 5% on one measure. `i_dim` tied the default on both measures.
 `mktemp` and `sh-glob` got slower in speed mode and larger in size mode.
@@ -131,11 +147,13 @@ result. Any new difference, build failure or timeout fails the check.
 The CSV goes to `bench/_work/early/run.csv` by default. Use `-o` for a
 different file.
 
-CI runs this check on pushes to main and on pull requests. To use the
-same reference emulator locally on Linux, run the following after installing
-uc80. It builds the emulator from the historical comparison snapshot.
+CI runs these checks on pushes to main and on pull requests. For the
+[required local checks](../AGENTS.md), install uc80 and build its
+libraries. Use Python 3.11 or newer for the benchmark tools. The following
+commands build the reference emulator on Linux from the comparison snapshot.
 
 ```sh
+python3 -m pytest tests/
 suite=$(python3 bench/import_suites.py --source snapshot z80-bench)
 "$suite/tools/build-ticks.sh"
 export Z88DK="$suite/.cache"
@@ -144,12 +162,15 @@ python3 bench/corpus.py --check
 python3 bench/check_modbus.py
 python3 bench/check_loop_ir.py
 python3 bench/check_loop_eval.py
+python3 bench/check_call_eval.py
+python3 bench/check_literal_output.py
 python3 bench/check_z80_bench.py --source snapshot
 ```
 
 The [loop checks](loop_ir.md) include four additional application extracts
-and nine variations of ModbusMaster. Those inputs stay separate from the
-Unix inventory and the benchmark scores.
+and nine variations of ModbusMaster. [Direct-call evaluation](optimization_next.md)
+and [literal output](address_optimization.md) also have independent tests.
+These checks stay separate from the Unix inventory and benchmark scores.
 
 For peer comparisons, set `Z88DK` back to a complete z88dk installation.
 

@@ -13,8 +13,11 @@ These modules are in C:
 - the scanf front ends (`lc_scanf`, `lc_sscanf`, `lc_fscanf`, the `v`
   versions and the readers `lc_scan_str`, `lc_scan_file`, `lc_scan_stdin`,
   `lc_scan_float`)
-- `strtoll`, `strtoull`, `atoll`, `strtoimax`, `strtoumax`, `strtod`,
-  `strtof`, `strtold` and `atof`
+- `strtol`, `strtoul`, `strtoll`, `strtoull`, `atoll`, `strtoimax`,
+  `strtoumax`, `strtod`, `strtof`, `strtold` and `atof`
+- [CP/M filename handling, directory search, time, calendar conversion
+  and collation](cpm_library.md)
+- the [CP/M overlay loader](images.md) for the image builder
 - the math functions that work on the bits of a float (`floor`, `fmod`,
   `frexp`, `nextafter`, `cbrt` and others, see [docs/libm.md](libm.md))
 
@@ -51,23 +54,25 @@ the file.
 - A module has one public function, or a small group of functions that share
   code. A program links only the modules that it calls.
 - The comment `/* ALIAS: floor = floorf floorl */` gives the function more
-  entry points at the same address. `double`, `float` and `long double` are
-  the same 32-bit type, so one function serves three names. The name in an
+  entry points at the same address. `double`, `float` and `long double` share
+  a 32-bit representation, so one function serves three names. The name in an
   `ALIAS` comment is the C name. For a name with a leading underscore, write
   the underscore (`_sc_float = _sc_float_on`).
 - The script makes the labels of the compiler unique. It adds the module name
-  to labels such as `@WHILE1` and `??AUTO`. The joined file `libc.mac` holds
-  every module. A static object or function therefore needs a name that is
+  to labels such as `@WHILE1` and `??AUTO`. The joined file `libc.mac` combines
+  modules except those marked `CONCAT-SKIP`. A static object or function therefore needs a name that is
   not in another module. Start the name with a short prefix of the module
   (`sd_` in `lc_strtod.c`).
 - Static storage that starts as zero goes into a named `COMMON` block. A ROM
   image does not hold the zero bytes ([docs/rom.md](rom.md)). The script does
   this conversion.
-- A C file that contains the word `CONCAT-SKIP` makes a module that
-  `build_libs.py` keeps out of `libc.mac`. `lc_scan_fdefault` is such a
-  module, because `lc_scan_float` defines the same symbol.
-- The compiled functions keep their local variables in static storage, as all
-  uc80 functions do. They are not reentrant.
+- The `CONCAT-SKIP` marker leaves a module in `libc.lib` and excludes
+  it from the joined `libc.mac`. For example, `lc_overlay.c` needs
+  symbols supplied by the image builder. The handwritten fallback
+  `lc_scan_fdefault.mac` has the same marker because `lc_scan_float`
+  defines the same entry point.
+- Some library routines keep state in static storage. Check [reentrancy
+  limits](libraries.md) before sharing them with an interrupt handler.
 - The files `m.h` and `scan.h` are the headers that the C modules share.
 - `cbrt` is the only user of `lc_m_2prod`.
 - `lc_strtod` is correctly rounded for every decimal string. It has a fast

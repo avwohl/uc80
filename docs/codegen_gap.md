@@ -1,4 +1,9 @@
-# Why SDCC is smaller and faster than uc80, and what it takes to fix uc80
+# Historical analysis of size and speed gaps with SDCC
+
+The assembly examples and line numbers record the compiler before
+[family J](family_j.md), [family K](k1_link_size.md) and [family L](family_l.md).
+See the [current comparison with SDCC and four other compilers](corpus_peers.md)
+for present results and the [policy](optimization_policy.md) for new work.
 
 Scope: this report excludes the ROM target issue.
 

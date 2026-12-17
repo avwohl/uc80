@@ -3,10 +3,18 @@
 Back to the [README](../README.md). The limits are also in
 [Known limits of the C library](libraries.md).
 
-`putchar`, `puts`, `printf`, `fputs`, `fputc` and `fwrite` on `stdout` or
-`stderr` write each character with one routine, `__conout`
-(`lc_conout.mac`). It is the only code in the library that calls BDOS function
-2. The routine does these things:
+The CP/M library has two entry points for BDOS function 2. Both take the
+character in E and share the previous character (`__conout_last`) and
+the C variable `__crlf_mode`.
+
+- `__conout` (`lc_conout.mac`) preserves BC, DE and HL. The general
+  library writers use it, including the console branches of `fputc` and
+  `fwrite`.
+- `__putchar_v` (`lc_putchar_v.mac`) can clobber registers. The compiler
+  can use it for a [discarded putchar result](void_putchar.md).
+  [Short strings](address_optimization.md) can reuse either entry.
+
+These rules apply even when consecutive writes use different entry points.
 
 - LF (0AH) becomes CR LF, unless the character before was CR, or the program
   sets `__crlf_mode` to 0 (`--no-crlf`).
@@ -17,19 +25,14 @@ Back to the [README](../README.md). The limits are also in
 
 The CP/M 2.2 BDOS expands a TAB for function 2: it writes spaces up to the
 next multiple of 8 columns. The library does not expand it, so it costs no
-bytes. `cpmemu` 4.10 and older drop the byte 09H. The next version expands
-it as the BDOS does. `z88dk-ticks` passes the byte through, so
-`bench/run.py` compares text with the TABs expanded.
+bytes. Console emulators differ in how they display TAB. `z88dk-ticks`
+passes the byte through, so `bench/run.py` compares text with TABs expanded.
 
 ## The other control characters
 
-`putchar`, `puts`, `printf` and `fputs` send the characters 01H to 1FH and 7FH
-without change, and all four send the same bytes. What the console does with
-them is the decision of the console. `cpmemu` passes BEL (07H), backspace,
-CR, LF and 7FH, and it drops 01H to 06H, 0EH to 19H, 1CH, 1DH and 1FH. It
-acts on ESC (1BH, an escape sequence), Ctrl-Z (1AH, clear screen), Ctrl-K
-(0BH, cursor up), Ctrl-L (0CH, cursor right) and Ctrl-^ (1EH, home cursor). The
-file functions (`fputc` and `fwrite` on a `FILE` that `fopen` returned) write
-all bytes as they are, TAB included.
+Except for the LF rule above, the library passes control characters
+through unchanged. How a terminal displays them depends on the terminal
+or emulator. A disk file opened with `fopen` receives the original bytes
+from `fputc` or `fwrite`, including TAB and LF.
 
 Test: `tests/test_stdio_library.py` (`test_every_console_route_sends_the_same_bytes`), `tests/test_crlf.py`.

@@ -33,8 +33,8 @@ The default build enables these optimizations.
 The [optimization policy](optimization_policy.md) defines the evidence
 needed to keep an optimization and links to the individual measurements.
 
-uc80 0.9.0 adds two mutually exclusive presets. Omit both switches for
-the default optimization settings.
+The two presets are mutually exclusive. Omit both switches to use the
+default optimization settings.
 
 ```bash
 uc80 --opt-code-size main.c utils.c -o program-small.mac
@@ -104,7 +104,7 @@ Use `--no-loop-ir` to disable just this analysis in a speed build.
 Earlier CRC optimizations remain available.
 
 The tables require um80 and ul80 0.4.4 or later for `.ALIGN` and the
-corresponding REL extension. Installing uc80 0.9.0 supplies these tools.
+corresponding REL extension. Installing uc80 supplies these tools.
 The option also uses Z80 `LDIR` for forward byte-copy loops and
 counted byte-array fills. Overlapping copies retain their forward-copy
 behavior. Strided byte stores keep the index and step in registers.
@@ -175,7 +175,7 @@ The switches of family K step 1 are off-switches, with one exception. Each one i
 - `--no-printf-to-putchar`: `printf("\n");` and `printf("c");` stay calls of `printf`.
 - `--no-drop-printf-tables`: the printf dispatch tables are in a program that calls no `printf`.
 - `--fast-bss-clear` selects the push fill at 6000 BSS bytes or more even with `--opt-code-size`. See [start-up code](startup_fast.md).
-- `--no-printf-literal-union`: a format that is not a literal links every conversion.
+- `--no-printf-literal-union` disables narrowing the handler set for [formats traced to literals](k1_link_size.md#formats-that-are-not-literals).
 - `--no-div32w`: an unsigned 32-bit division by a narrow divisor calls `__div32` and `__mod32`.
 - `--no-qsort-small`: `qsort` of a constant count of 32 or less calls the generic `qsort`.
 - `--no-div16b`: an unsigned 16-bit division by a constant of 1 to 255 calls `__div16` and `__mod16`.
@@ -200,15 +200,16 @@ The switches of family K step 2 are all off-switches. Each one is in [k2_code_si
 ### Printf Control
 
 In whole-program mode, an expression statement `printf("text\n");` or
-`printf("%s\n", s);` becomes `puts("text");` or `puts(s);`. A program with no
-other `printf` call then does not link the printf core (a hello program drops
-from about 3.9 KB to 256 B). The compiler rewrites only when no other `printf`-family call is left in the
-program. The compiler does not rewrite a call when the
-result is used, when the literal holds `%` (other than the exact `%s\n`
-form), `\0` or a non-ASCII character, when the program defines its own
+`printf("%s\n", s);` can become `puts("text");` or `puts(s);`. This
+can remove the whole printf core from the linked program. The compiler
+rewrites the calls only when it can remove all remaining printf-family
+calls. The original call stays when the result is used, when the literal
+holds `%` (other than the exact `%s\n` form), `\0` or a non-ASCII character, when the program defines its own
 `printf`, `puts` or `cputs`, or with `--no-whole-program`. A non-empty literal
 without a newline, such as `printf("Hello");`, becomes `cputs("Hello");`.
-The libc function `cputs` writes a string without a newline.
+The libc function `cputs` writes a string without a newline. An eligible
+one-character format can use `putchar` directly. The presets can also
+[lower the resulting string calls](address_optimization.md) after this step.
 
 In whole-program CP/M builds with 16-bit `int`, the speed and size presets
 can use a compact console formatter. Every remaining printf-family call
@@ -246,8 +247,8 @@ screen. CP/M itself translates nothing, so the program must emit both bytes.
 z88dk builds its CP/M library the same way, and C23 7.23.2 allows a text
 stream to alter characters on output to match the host convention.
 
-libc does the translation in one place, `lib/lc/lc_conout.mac`, which every
-console writer calls. A CR is only inserted before an LF that does not
+The [console routines](console_output.md) `__conout` and `__putchar_v`
+share the previous character. They insert a CR before an LF that does not
 already follow a CR, so a program that prints `"\r\n"` does not get
 `"\r\r\n"`, and a `"\r"` progress-bar redraw still works.
 
@@ -274,8 +275,8 @@ File streams are never translated, with or without the flag. `fwrite` and
 
 ### Configurable Integer Sizes
 
-By default `int` is 16 bits (natural Z80 word width).  Code that assumes
-32-bit `int` can be compiled with a CLI override — no source changes:
+By default `int` is 16 bits and `long` is 32 bits. Select a wider type
+with a command-line option.
 
 ```bash
 uc80 program.c --int=32 -o program.mac     # 32-bit int
@@ -285,10 +286,10 @@ uc80 program.c --long=64 -o program.mac    # 64-bit long
 The bundled headers (`<limits.h>`, `<stdint.h>`, `<stddef.h>`, `<inttypes.h>`)
 derive their typedefs and limit macros from compiler-supplied `__SIZEOF_*__`
 and `__*_MAX__` macros, so the same header files work under every config.
-Codegen routes arithmetic, `printf`/`scanf` format dispatch, and `sizeof`
-through the selected widths automatically.
-
-The design notes for this feature are in [configurable_int_sizes.md](configurable_int_sizes.md).
+Use matching widths in all modules. The prebuilt CP/M library uses the
+default ABI. In particular, `%n` still stores a 16-bit count, and the
+32-bit `int` rewrite for `scanf` needs a literal format. See
+[integer widths and ABI limits](configurable_int_sizes.md).
 
 ### ROM target
 

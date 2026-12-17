@@ -2,29 +2,17 @@
 
 ## Status
 
-In progress. The branch flips imports off `uc_core.frontend_legacy` /
-`uc_core.ast_optimizer_legacy` / `uc_core.ast_legacy` back to the
-primary modules (which expose the uplox v3 auto-AST). Tests currently
-fail because `uc80/codegen.py` (10 504 lines) walks the legacy
-resolved-type tree.
-
-## What changed
-
-* `src/uc80/codegen.py` — `from uc_core import ast_legacy as ast`
-  → `from uc_core import ast`.
-* `src/uc80/main.py` — `frontend_legacy` / `ast_optimizer_legacy` /
-  `ast_legacy as ast_module` → `frontend` / `ast_optimizer` /
-  `ast as ast_module`.
-* `tests/test_codegen.py`, `tests/test_type_config_codegen.py` — same.
-
-Once those imports point at the auto-AST, every `isinstance(..., ast.X)`
-in codegen.py needs the same migration uc_core's
-`_convert_translation_unit` was doing internally — only now done lazily
-at use sites instead of up-front.
+The front end and code generator now use the declarator-shaped AST
+from `uc_core.ast`. The [driver](src/uc80/main.py) parses with
+`uc_core.frontend`. The [code generator](src/uc80/codegen.py) walks
+the resulting translation unit directly. It still imports
+`uc_core.ast_legacy as lt` for internal type objects. A reference to
+`lt.BasicType` or `lt.PointerType` does not imply a legacy parser.
 
 ## Migration shape
 
-The auto-AST is **declarator-shaped**. Legacy shapes don't exist:
+The left column shows the former representation. The right column shows
+where to find the information when walking parsed C today.
 
 ```
 legacy                          auto-AST equivalent
@@ -58,39 +46,17 @@ ast.IfStmt(then, else=None)       ast.IfStmt (no else) vs ast.IfStmtElse
 ast.ReturnStmt(value=None)        ast.ReturnStmt vs ast.ReturnStmtValue
 ```
 
-## Migration order
+## Helpers in use
 
-CallGraphAnalyzer first (smaller, fewer call sites), then CodeGenerator:
+| Task | Helper in [codegen.py](src/uc80/codegen.py) |
+|---|---|
+| Get the declared name | `declarator_ident` |
+| Read a function definition | `function_name`, `function_params` |
+| Visit all declarators in a declaration | `iter_var_decls` |
+| Obtain the name and resolved type | `resolve_type_from_decl` |
+| Convert between resolved and legacy type representations | `_to_legacy`, `_from_legacy` |
 
-1. `CallGraphAnalyzer.build_call_graph` + the four collector methods.
-2. `_var_size`, `_calc_locals_size`, `_type_signature` (the type
-   resolution surface — used everywhere).
-3. `_analyze_function_body` + `_analyze_stmt` + `_analyze_expr` (call
-   graph walk).
-4. `CodeGenerator.generate` entry path.
-5. Per-statement codegen handlers: `_gen_function`, `_gen_compound`,
-   `_gen_if`, `_gen_while`, `_gen_for`, `_gen_switch`, `_gen_return`,
-   `_gen_expr_stmt`, `_gen_var_decl`.
-6. Expression codegen: `_gen_expr`, `_gen_binary`, `_gen_unary`,
-   `_gen_call`, `_gen_index`, `_gen_member`, `_gen_cast`, `_gen_sizeof`.
-7. Initializer codegen.
-8. Tests in `tests/test_codegen.py` and
-   `tests/test_type_config_codegen.py` get updated as types change.
-
-## Helpers worth writing once
-
-```python
-def _resolve_type(decl_specs, declarator) -> ResolvedType:
-    """Walk decl_specs + declarator chain → a uc80-internal type info."""
-
-def _iter_declarations(unit):
-    """Yield (kind, name, type_info, init_expr_or_body) for each item."""
-
-def _ident_of(declarator) -> str | None:
-    """Innermost IDENT name of a declarator chain."""
-```
-
-These are similar to the helpers already added to
-`uc_core.ast_optimizer` (`_declarator_ident`,
-`_outermost_fn_declarator`, `_function_param_names`). Reuse those
-where possible; keep uc80-specific resolution local to codegen.py.
+The [code generation tests](tests/test_codegen.py) and
+[type configuration tests](tests/test_type_config_codegen.py)
+exercise the current path. The [original migration checklist](https://github.com/avwohl/uc80/blob/2eecb1c/CODEGEN_MIGRATION.md)
+records the earlier design and proposed order of changes.

@@ -1,6 +1,14 @@
 # Benchmarks and Test Results
 
-Back to the [README](../README.md). The tables are in [benchmarks_speed.md](benchmarks_speed.md). The plan and the status of the benchmark work are in [benchmark_proposal.md](benchmark_proposal.md). [bench_harness.md](bench_harness.md) describes the benchmark harness in `bench/`.
+For the current speed and size results, use the [501-program comparison](corpus_peers.md).
+The [inventory](corpus.md) and [required checks](../AGENTS.md) explain
+which programs run for every change.
+
+This page records earlier Z80 Bench runs, feature checks and separate
+CP/M measurements. See the [generated tables](benchmarks_speed.md),
+[benchmark harness](bench_harness.md) and [original proposal](benchmark_proposal.md).
+The timed regions in those tables measure a different part of execution
+from the complete CP/M runs.
 
 ## Z80 Bench
 
@@ -139,7 +147,7 @@ It reads the benchmark's speed flags and leaves the published marks alone.
 
 ## Speed and Size Summary
 
-The [current tables](benchmarks_speed.md#fastest-successful-peer-on-each-program)
+The [archived tables](benchmarks_speed.md#fastest-successful-peer-on-each-program)
 use separate size and speed builds for uc80 0.10.3. The speed comparison
 selects the fastest passing peer preset for each program and keeps timed
 regions separate from whole-program runs. See the
@@ -173,7 +181,7 @@ The T-state ratio uses only programs where both counts are TIMER-region counts. 
 
 What the data supports:
 
-- **Size.** On the mean, uc80 makes programs that are about as big as those of SDCC, zsdcc, sccz80 and llvm-z80 (ratios 0.89 to 0.95). The programs of uc80 are smaller than those of dcc (0.79), z88dk 80cc (0.84) and HI-TECH C (0.46). Against SDCC 4.6.0, uc80 is smaller on 66 of 96 programs and bigger on 30. The mean size ratio against SDCC 4.6.0 was 1.53 before the library work. Three changes made the ratio 0.99 (measured again on the tree before the register calling convention: 0.987): the `printf` to `puts` rewrite, the split of the float printer and the split of libc into one module for each public function. The register calling convention (family F, steps 1 and 2) and the integration with the C library rewrite made the ratio 0.96. Register locals (family G: two locals in BC and DE, one pointer in IY) made the ratio 0.93. See the "Unreleased" part of the [CHANGELOG](../CHANGELOG.md) and [codegen_gap.md](codegen_gap.md). The claim "smallest known binaries for Z80/CP/M" is not true and this page does not make the claim.
+- **Size.** On the mean, uc80 makes programs that are about as big as those of SDCC, zsdcc, sccz80 and llvm-z80 (ratios 0.89 to 0.95). The programs of uc80 are smaller than those of dcc (0.79), z88dk 80cc (0.84) and HI-TECH C (0.46). Against SDCC 4.6.0, uc80 is smaller on 66 of 96 programs and bigger on 30. The mean size ratio against SDCC 4.6.0 was 1.53 before the library work. Three changes made the ratio 0.99 (measured again on the tree before the register calling convention: 0.987): the `printf` to `puts` rewrite, the split of the float printer and the split of libc into one module for each public function. The register calling convention (family F, steps 1 and 2) and the integration with the C library rewrite made the ratio 0.96. Register locals (family G: two locals in BC and DE, one pointer in IY) made the ratio 0.93. See the [release history](../CHANGELOG.md) and [codegen_gap.md](codegen_gap.md). The claim "smallest known binaries for Z80/CP/M" is not true and this page does not make the claim.
 - **Speed.** uc80 is faster than SDCC 4.6.0 (speed mode) on 63 of 78 programs. The mean ratio is 0.55. Much of the gain comes from the library: `qsort()` of SDCC is up to 5000 times slower than the one of uc80 on sorted input. The 32-bit programs `pi`, `pi_ldiv` and `davidly-tpi` are also 4 to 5 times faster on uc80 than on SDCC. Without the eight `sort-*` programs the mean ratio is 0.66. The speed families D and E of [codegen_gap.md](codegen_gap.md) made the `snd-*` kernels and `davidly-ttt` faster, and they moved the mean from 0.629 to 0.623. The register calling convention (family F, steps 1 and 2: parameters in registers, byte results in A, tail calls, push and pop for parameters across a call) moved the mean to 0.585 on the tree that has the library work (0.606 on the same tree without the register calling convention). Register locals (family G, steps 1 and 2) moved the mean to 0.563: step 1 gave 0.565 and the pointer in IY gave the rest (see [register_locals.md](register_locals.md)). uc80 is slower than SDCC on small integer loops and on code with many small functions (for example `sieve`, `queens`, `tak`, `stanford-perm`, `stanford-towers`, `davidly-ttt`).
 - **llvm-z80 and z88dk 80cc are the closest rivals on speed.** Without the `sort-*` programs the mean ratio against llvm-z80 is 0.86 (uc80 wins on 45 programs and loses on 26). z88dk 80cc is the only compiler that is faster than uc80 on the mean without `sort-*`: the ratio is 1.06 (uc80 wins on 23 of 43 programs). With the `sort-*` programs the ratio is 0.75.
 - **Games (tier 3).** 25 game programs run with scripted input. uc80 runs 24 of them, sdcc 18, sdcc-4.4 17, zsdcc 17, sccz80 16, llvm-z80 19, 80cc 14, dcc 12 and HI-TECH C 11. The numbers below are the geometric mean of uc80 divided by the other compiler over the games that run on both. The T-state counts are whole-run counts (the games have no TIMER labels), compared with the speed mode of the other compiler. The table is from before the register calling convention (steps 1 and 2) and before the library rewrite in C. It is not recomputed: the games method is not in the repository. The register calling convention made uc80 programs a little smaller and faster, so the ratios are a little too high.
@@ -191,12 +199,15 @@ What the data supports:
 
   On the games the uc80 programs are 21 percent smaller than SDCC 4.6.0 and 26 percent smaller than llvm-z80. The mean T-state ratio of 1.00 hides two groups. Most stdio games that use `printf` and `scanf` are faster on uc80 (for example `fuzix-startrek` 40 M against 68 M T-states), because the library is faster. The curses games are 30 to 48 percent slower on uc80 than on SDCC 4.6.0 (`robots`, `worm`, `canfield`, `invaders` and `mille`). `snake` is 9 percent slower. [bench_games_stdio.md](bench_games_stdio.md) and [bench_games_curses.md](bench_games_curses.md) describe these games.
 - **Big games (size only).** `monop` and `mojozork` fit in 64 KB with every compiler that links them (uc80: 41,371 and 39,772 bytes, SDCC 4.6.0: 42,636 and 34,063). `trek` and `adventure` do not fit with any compiler. `battlestar` (120 KB of room data) does not fit with any compiler that links it. Rogue 3.6 builds its objects only with uc80 and llvm-z80. For `battlestar` and Rogue 3.6 the whole-program uc80 link stops at the time limit (BUILD-TIMEOUT). [bench_big_games.md](bench_big_games.md) has the details. The register-convention tree is not smaller on every game: `mojozork` grows from 38,447 to 39,772 bytes (image plus BSS, +1,325) against `c2fcd87` run again with the same harness, and the `monop` image grows by 325 bytes while its BSS falls by 535 (41,581 to 41,371 in all). The cause is the call graph fix: a function that a call through a pointer can reach now keeps its locals on the stack and not in the shared `??AUTO` area, and these two games call through tables of function pointers. The fix is a correctness fix (see CHANGELOG).
-- **Historical failure in this run** (1 of 105 that run). `empire-trefonas` produced wrong output with a 63,360-byte image. The [updated port](bench_games_stdio.md#empire-follow-up) passes with the size preset and with [disk overlays](images.md#empire). Earlier versions of this page named four more failures (`embench-tarfind`, `whetstone`, `whetstone+static` and `coremark-unofficial`). Code generator fixes in the "Unreleased" part of the [CHANGELOG](../CHANGELOG.md) fix these four programs.
+- **Historical failure in this run** (1 of 105 that run). `empire-trefonas` produced wrong output with a 63,360-byte image. The [updated port](bench_games_stdio.md#empire-follow-up) passed with both presets in 0.10.3 and with [disk overlays](images.md#empire). Earlier versions of this page named four more failures (`embench-tarfind`, `whetstone`, `whetstone+static` and `coremark-unofficial`). The [release history](../CHANGELOG.md) records the fixes for these four programs.
 - All numbers are for one version of each compiler on one machine. They are T-states of the Z80 program, not host time, so they do not change from run to run.
 
-How the size changed since the first run (commit 24fdef8, 61 programs that are OK on uc80 and SDCC 4.6.0 in both runs). The "Now" column is recomputed on the integrated tree (same method as the first run: image bytes minus the empty program, T-state region counts, SDCC 4.6.0 size mode). The size-mode means on the 109 programs are in the summary table at the top of this page.
+The original comparison used commit `24fdef8` and a later integrated
+build. It covered 61 programs that ran on uc80 and SDCC 4.6.0 in
+both runs. Image bytes exclude the empty program. T-states cover timed
+regions. The reference compiler used size mode.
 
-| Measure | First run | Now |
+| Measure | First run | Integrated build |
 |---|---|---|
 | Size ratio against SDCC 4.6.0 (size mode) | 2.01 | 1.03 |
 | T-state ratio against SDCC 4.6.0 (size mode) | 0.87 | 0.54 |
@@ -210,7 +221,9 @@ An earlier note gave "1.93 times bigger and 2.47 times slower than SDCC" for 53 
 
 ## Test Results
 
-Tested against multiple external test suites:
+These counts preserve the older external suite runs. For later checks
+and their exact program sets, see the [0.10.3 compiler survey](compiler_survey.md#tests-imported)
+and [0.10.4 release validation](early_unix/validation.md).
 
 | Suite | Pass Rate | Notes |
 |-------|-----------|-------|
@@ -223,7 +236,9 @@ Tested against multiple external test suites:
 | Fujitsu 0012 | 4/9 | 4 int16/long long, 1 static DCE |
 | [SDCC regression tests](https://sourceforge.net/projects/sdcc/) | 514/523 | 3 fail, 4 sdcc ext, 2 multi-file link |
 
-Remaining tests that do not pass are environmental, not codegen bugs:
+The original run recorded the following failure categories. SDCC syntax
+support has since expanded, including [inline assembly blocks](rom_interop.md).
+
 - **sdcc ext**: SDCC-specific extensions (`__asm`, `#pragma save/restore`)
 - **multi-file**: tests that require separate compilation units
 - **float precision**: ACOSF/TANF near asymptotes (single-precision IEEE 754 limit)

@@ -1,5 +1,9 @@
 # Loop-invariant loads and row addresses
 
+This pass handles eligible fixed-size arrays. Functions with variable-length
+arrays are normally excluded. The [variable-length row experiment](address_optimization.md)
+was measured separately and remains outside the shipping compiler.
+
 A loop often reads the same array element in each pass. The loop `for (k = 0; k <= piecemax[i]; k++)` loads `piecemax[i]` in each pass, and `i` does not change. The load costs about 80 T-states (index, scale, base address, two byte loads). The address `p[i]` of a row of a two-dimensional array costs about 60 T-states. The expression `p[i][k]` computes this address in each pass. This pass loads the element one time, before the loop.
 
 The pass is part of [licm.md](licm.md). The code is in `src/uc80/licm.py`. Family J step 3 in [family_j.md](family_j.md) lists the change.

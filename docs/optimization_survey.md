@@ -4,7 +4,11 @@
 
 **Follow-up.** The [five trials](corpus_trials.md) test these priorities
 on [500 measured CP/M programs](corpus.md). Only the specialized
-byte-search optimization met the retention criteria.
+byte-search optimization met the retention criteria in that set.
+Subsequent trials retained bounded direct-call evaluation for
+[speed](optimization_followup.md) and [size](optimization_next.md),
+then [short literal output](address_optimization.md) in both presets.
+The inventory and priorities below describe 3e5ff47.
 
 **Start with register allocation inside loops, then generalize strength
 reduction for array indexes.** Both need the same information about

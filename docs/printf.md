@@ -3,12 +3,19 @@
 Back to the [README](../README.md). The limits are also in
 [Known limits of the C library](libraries.md).
 
-`printf`, `fprintf`, `sprintf`, `snprintf`, `vprintf`, `vfprintf`, `vsprintf` and
-`vsnprintf` use one engine (`lc_printf_core.mac`). The engine reads the format string and
-finds each conversion in a dispatch table. The compiler writes the table next
-to `main()`. The table has only the conversions that the format strings of the
-program use, so a program links only the handlers that it needs
-([compiler options](compiler_options.md)).
+The general formatter (`lc_printf_core.mac`) serves `printf`, `fprintf`,
+`sprintf`, `snprintf` and their `v` variants. The compiler writes conversion
+tables beside `main`. When it can see the formats, it can limit the table
+entries and linked handlers to the conversions used by the program.
+See [compiler options](compiler_options.md) for manual selection.
+
+Whole-program CP/M builds with either optimization preset can also use
+a [compact formatter](../src/uc80/small_printf.py) for direct `printf`
+calls with a supported set of literal formats. `--no-small-printf` disables
+that choice. Some calls need no formatter at all. After simplifying
+`printf`, the compiler can replace short `puts` and `cputs` calls with
+[character writes](address_optimization.md) under the default data model.
+`--no-literal-output` disables only this last step.
 
 ## snprintf and vsnprintf
 
@@ -26,10 +33,10 @@ The two functions share `lc_snprintf_run.mac`, which has the sink, the NUL and
 the count. `vsnprintf` takes the argument `ap` as a `va_list`, but `<stdio.h>`
 declares the last parameter as `...`, as it does for `vsprintf`.
 
-The code generator does not scan the format string of a `vsnprintf` call. So a
-program that calls `vsnprintf` gets every conversion in the dispatch table, as
-for a format that is not a literal. A `--printf` option or a `#pragma printf`
-in the program overrides this (`main.py`, `printf_hook.uses_unscanned`).
+`vsnprintf` bypasses the code generator's format scan. Without an
+explicit `--printf` or `#pragma printf` setting, the driver checks
+whether the formats can be traced to literals. When that fails it
+requests `all`. See [format selection](k1_link_size.md#formats-that-are-not-literals).
 
 The count has 16 bits. An output of 65,536 characters or more gives a wrong
 return value. Test: `tests/test_stdio_library.py`.
@@ -106,8 +113,12 @@ method.
 - `%hhd`, `%hhu`, `%hhx` and so on: a short routine (`lc_printf_hh`) that
   narrows the argument before the normal handler
 
-A format that is not a string literal, for example `printf(fmt)`, links all of
-these parts except `%a`. `--printf all` links all of them, `%a` included.
+If all formats can be traced to literals, whole-program compilation
+can select optional parts from those literals even for a wrapper
+around `printf`. When it cannot prove that, the ordinary `printf(fmt)`
+fallback includes the optional parts above except hexadecimal float
+output. Use `--printf all` to include `%a` and `%A` for formats supplied
+at runtime. See [the dispatch hook](../src/uc80/printf_hook.py).
 
 With `--no-whole-program`, only the unit that defines `main()` has a table.
 Compile that unit with `--printf all`, or the table does not have the parts that

@@ -1,6 +1,10 @@
 # Family L: the last gaps to SDCC
 
-Family L is the work that follows [family K](k1_link_size.md). The aim has two parts. The image of each benchmark program must not be bigger than the image of SDCC 4.6.0 in its size mode. The program must run faster than SDCC in its speed mode. The plan with the measured numbers is in [family_l_plan.json](family_l_plan.json). The tools that measured the plan are in `bench/tools/faml`.
+Family L followed [family K](k1_link_size.md). The
+[original measurements](family_l_plan.json) compared linked size
+and run time with SDCC 4.6.0 using `bench/tools/faml`. For new work,
+apply the [retention policy](optimization_policy.md) and run the
+[full suite](../AGENTS.md).
 
 Each change has a switch that turns the change off. Each change has a test that runs code with uc80 and with the host compiler and compares the output.
 
@@ -132,7 +136,7 @@ The change gives a gain of 38% in T-states for `davidly-e`. The hidden local var
 
 A loop `for (v = c1; v < c2; v += c) ;` with constant bounds and an empty body only sets the counter. The compiler changes the loop to `v = final;`. The counter must be a non-volatile variable of an integer type of 16 bits or more, and the final value must be 32767 or less. The loop test uses `<`, `<=` or `!=`.
 
-A ROM build or a build with `--freestanding` does not make this change. A ROM program often waits with such a loop. The fold removes the wait: a loop of 3000 iterations took 162,409 T-states, and then 357. Use `--empty-loop-fold` to fold the loops in a ROM build too. Else make the counter `volatile`.
+A ROM build or a build with `-ffreestanding` does not make this change. A ROM program often waits with such a loop. The fold removes the wait: a loop of 3000 iterations took 162,409 T-states, and then 357. Use `--empty-loop-fold` to fold the loops in a ROM build too. Else make the counter `volatile`.
 
 The sort programs have such a loop in `main`, because the print statements of the loop are empty in a timed build. The change saves 35 bytes in each sort program.
 

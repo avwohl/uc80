@@ -2,6 +2,10 @@
 
 15 December 2026 · [Benchmark results](benchmarks.md) · [CP/M harness](bench_harness.md)
 
+For newer development builds and whole-program comparisons, see the
+[501-program suite](corpus_peers.md). The measurements below are from
+the December 15 study.
+
 **A separate [early Unix comparison](early_unix.md) found 76 speed
 wins and 97 size wins in 111 programs that passed across all builds.**
 It measures complete runs, including startup and output.
@@ -423,7 +427,7 @@ identifies each project.
 | [HI-TECH C](https://github.com/agn453/HI-TECH-Z80-C/blob/54071b5465/README.md#release-v309-7) | Native CP/M development, Z280 support and integrated CP/M disk overlays with resident symbol export. |
 | [dcc](https://github.com/davidly/dcc/blob/529ff1f54b/stdlib.h) | Convenient BDOS and BIOS register interfaces, [directory traversal](https://github.com/davidly/dcc/blob/529ff1f54b/dirent.h) and program chaining. A chained program replaces the caller. uc80 now has [BDOS wrappers, directory search and CP/M 3 time](cpm_library.md). |
 | [gb-llvm](https://github.com/DaveDuck321/gb-llvm/tree/5bc8de9127f7/llvm/test/CodeGen/GB) | SM83 code generation for Game Boy. This entry does not compete in Z80 rankings. |
-| uc80 today | Whole-program optimization, CP/M and ROM builds, [interrupts and hardware I/O](rom_hardware.md), and [SDAS interoperability](rom_interop.md). The [SDCC stack interface](rom_interop.md#sdcc-stack-calls) covers word, long and pointer signatures. |
+| uc80 | Whole-program optimization, CP/M and ROM builds, [interrupts and hardware I/O](rom_hardware.md), and [SDAS interoperability](rom_interop.md). The [SDCC stack interface](rom_interop.md#sdcc-stack-calls) covers word, long and pointer signatures. |
 
 ### Three different meanings of overlay
 

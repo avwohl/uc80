@@ -1,8 +1,11 @@
 # Family K step 1: library and link size
 
-Family K is the work that follows [family J](family_j.md). The aim is a small linked image. The image of each benchmark program must not be bigger than the image of SDCC 4.6.0 in its size mode. The column `image` in `bench/results/results.csv` is this image. It holds the library code and the start-up code.
-
-The analysis of the 26 programs that were bigger than SDCC is in [codegen_gap.md](codegen_gap.md). About 40% of the gap was library code that SDCC does not link: the printf core, `qsort` and the 32-bit divide. Step 1 changes the choice of library code. It does not change the speed of any benchmark program for the worse.
+Following [family J](family_j.md), this study examined the 26 images
+larger than SDCC's size builds in the [original comparison](codegen_gap.md).
+Library code accounted for about 40% of the gap. The results below
+measure changes to module selection at that time. See the [retention
+policy](optimization_policy.md) for current criteria and [short literal
+output](address_optimization.md) for later changes.
 
 Each change has a switch that turns the change off. Each change has a test that runs code and compares the output with the host compiler.
 
@@ -17,7 +20,8 @@ Each change has a switch that turns the change off. Each change has a test that 
 
 ## printf of one character
 
-The call `printf("\n");` links the whole printf core. The core is 814 bytes of code and 60 bytes of data. The core pulls the console routine as well. A program that prints only a newline with `printf` pays all of this.
+Before this change, even `printf("\n");` linked the whole printf core
+(814 bytes of code and 60 bytes of data) and the console routine.
 
 The compiler already changed `printf("text\n")` to `puts("text")` when the program has no other printf call. The rule now has one more case. A call `printf("c");` with a format of exactly one character is a call of `putchar(c)`. The character can be a newline. The call then uses the statement form of `putchar` (`ld E,c` and `call __putchar_v`, see [void_putchar.md](void_putchar.md)).
 
@@ -28,7 +32,7 @@ The rewrite is made only when all of these are true:
 - The rewrite removes every printf-family call of the program. A program that keeps one `printf` with a conversion keeps all its calls.
 - The statement form of `putchar` is on. It is off for a ROM, for sdas text and with `--no-void-putchar`. The program does not define its own `putchar`.
 
-`printf` and `putchar` write to the same console routine, so the bytes are the same. The change saves 884 bytes in the programs `pi`, `pi_ldiv` and `davidly-tpi`.
+`printf` and `putchar` share the same [console rules](console_output.md). The change saved 884 bytes in the programs `pi`, `pi_ldiv` and `davidly-tpi`.
 
 ## No printf tables without printf
 
@@ -57,16 +61,20 @@ uses the size preset and BSS size alone, independent of labels.
 
 A format that is not a string literal (for example the format parameter of a `vfprintf` wrapper) made the compiler link every conversion, also the float printer and the soft-float code. The program `fuzix-startrek` has such a wrapper. It uses only `%d %s %u %6s %02d %-25s`, and it linked 4700 bytes of printf code.
 
-A format that the program builds at run time comes from a string literal of the program in nearly all cases. So the compiler now takes the union of the conversions of all string literals of the program. It adds `int` to this set, always. The same union decides the optional parts that [printf_hook.py](libraries.md) links (`%n`, `*`, `%hhd`, `%a`).
-
-The rule has a risk. A program can build a format at run time, or read a format from a file or from the user. The format can then ask for a conversion that no literal has. The conversion would print as plain text. So the compiler uses the union only when it can show that every format that is not a literal comes from a literal. The proof has these cases:
+For a whole-program build without assembly inputs, uc80 can select the
+union of conversions in the program's string literals, plus integer
+support. [The printf hook](../src/uc80/printf_hook.py) uses the same
+evidence for optional parts such as `%n`, `*`, `%hhd` and `%a`.
+Every format must be traceable to a literal for this to work.
 
 - The format is a parameter of a function (a wrapper around `vprintf` or `vfprintf`). The function does not assign the parameter. The program does not take the address of the function. Every call of the function passes a string literal at that position. A call can instead pass a parameter of another function that passes the same test.
 - The format is a pointer variable that the program sets once, in its declaration, from a string literal. The program does not assign the pointer and does not take its address.
 
-Any other format that is not a literal (an array, an expression, a pointer that the program assigns, the address of `printf`) has no proof. The compiler then links every conversion, as before. This includes a format that `sprintf` builds, a format in a char array, and a format from `argv` or from a file.
-
-When no string literal of the program has a conversion, the format must come from outside, and the compiler links every conversion as before. The rule does not apply to a build with an assembly file or without whole-program mode. These builds keep every conversion.
+An array, a format read from a file or the address of `printf` prevents
+that proof. So does the absence of a literal containing a conversion.
+In those cases uc80 uses the general fallback. Use `--printf all` for
+runtime formats that may include `%a` or `%A`. See [printf](printf.md)
+for separate compilation and `vsnprintf`.
 
 The change saves 2594 bytes in `fuzix-startrek`.
 

@@ -119,8 +119,9 @@ File sizes below include record padding and overlay headers.
 | Speed | 29,824 | 16,640 | 5,120 | 20,480 | 0xcb33 |
 
 An overlay saves resident space at the cost of repeated disk reads and
-checksum work. The single-image size build also fits. The speed build
-with unrestricted whole-program inlining exceeds the test machine's TPA.
+checksum work. With unrestricted inlining, the 0.10.2 speed build
+exceeded the test machine's application area. With the inlining limits
+introduced in 0.10.3, [both single-image presets fit](compiler_survey.md#scripted-applications).
 
 ## Neo Geo sound ROM
 

@@ -4,11 +4,12 @@ Back to [rom.md](rom.md). The plan is in [rom_target.md](rom_target.md) (Phase 5
 
 A sound ROM often has code from more than one tool. The SDCC tools (`sdasz80`, `sdldz80`) build the sound driver nullsound of ngdevkit. This page tells how to put C code from uc80 in such a ROM, and how to use SDCC `__asm` blocks in uc80 source.
 
-Three parts are available:
+uc80 supports four ways to work with SDCC.
 
 - SDCC `__asm ... __endasm;` blocks in the C source of uc80.
 - The option `--asm-syntax=sdas`. The compiler writes sdas text (a `.s` file) in place of MACRO-80 text.
 - A library of the uc80 runtime and libc for `sdldz80`.
+- [SDCC stack calls](#sdcc-stack-calls) through `__sdcccall(0)` for compatible signatures in separately compiled modules.
 
 uc80 stays the compiler. Its own tools (`um80`, `ul80`) stay the default. The sdas output is opt-in. The default output does not change.
 
