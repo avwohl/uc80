@@ -2,6 +2,9 @@
 
 [Full results](address_results.md) · [Measurements](../bench/results/address_trials.csv.gz) · [Inventory](corpus.md)
 
+The [next trial](region_allocation.md) measures what happens when the
+compiler assigns registers before choosing instructions for a loop.
+
 **Keep literal output in both presets.** It cut the geometric mean of
 image bytes by 5.336% in size mode and cycles by 1.078% in speed mode.
 All 310 changed programs use the same line-ending code. The figures
