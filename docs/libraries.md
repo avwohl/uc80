@@ -17,12 +17,13 @@ uc80.lib_dir()             # -> Path to the library directory
 uc80.lib_file("libc.lib")  # -> Path to one asset
 ```
 
-Wheels ship the three link artifacts, so `pip install uc80` is enough. In a
-git checkout they are build output (`.gitignore` covers `*.lib` and `*.rel`),
-so build them once:
+Wheels ship these CP/M files plus `libc_rom.lib` and `crt0_rom.rel`.
+Since 0.10.5 they also include `crt0_rom_vec.rel` for [separately
+compiled ROM interrupt handlers](rom_hardware.md). In a Git checkout
+the libraries and startup objects are build output. Build them once.
 
 ```bash
-uc80 --build-libs          # assembles libc.lib, libc_rom.lib, runtime.lib and crt0.rel (~40 s)
+uc80 --build-libs
 ```
 
 Re-run that after editing anything in `src/uc80/lib/lc/` or `src/uc80/lib/rt/`.

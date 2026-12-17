@@ -1,6 +1,6 @@
 [build-system]
 # um80 supplies the um80/ulib80 console scripts that _uc80_build.py uses to
-# assemble libc.lib, runtime.lib and crt0.rel into the wheel. Without it a
+# assemble the CP/M and ROM libraries and startup objects. Without it a
 # published wheel ships a compiler with nothing to link against.
 requires = ["setuptools>=64.0", "wheel", "um80>=0.4.4"]
 build-backend = "_uc80_build"
@@ -8,7 +8,7 @@ backend-path = ["."]
 
 [project]
 name = "uc80"
-version = "0.10.4"
+version = "0.10.5"
 description = "ANSI C compiler targeting Z80/CP/M"
 readme = "README.md"
 license = "GPL-3.0-or-later"
@@ -61,10 +61,8 @@ where = ["src"]
 # in CI, and PEP 561 is a support promise. The entry was declared here for a
 # file that does not exist; dropping the claim is what matches reality.
 #
-# The library globs are deliberately narrow. build_libs.py also produces
-# libc.rel, runtime.rel and ~92 per-module lc/*.rel and rt/*.rel that
-# nothing links against; a "lib/**/*.rel" glob would put ~105 KB of them in
-# every wheel. Only these four are link inputs.
+# List the three startup objects explicitly to exclude intermediate
+# assembler objects from build_libs.py.
 uc80 = [
     "lib/**/*.mac",
     "lib/**/*.h",
@@ -73,6 +71,7 @@ uc80 = [
     "lib/*.lib",
     "lib/crt0.rel",
     "lib/crt0_rom.rel",
+    "lib/crt0_rom_vec.rel",
 ]
 
 [project.optional-dependencies]

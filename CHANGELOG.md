@@ -4,6 +4,21 @@ All notable changes to uc80 are recorded here. Versions follow
 `major.minor.patch`: the minor number is raised when a release changes the
 observable behaviour of a program uc80 compiles.
 
+## 0.10.5 — 2026-12-16
+
+- Evaluate bounded integer calls at compile time in both presets and
+  propagate known arguments. Speed builds can also evaluate closed loops,
+  recognize equivalent feedback shifts and keep byte searches in registers.
+- Generate native Z80 instructions for eligible math routines in speed
+  mode. This can increase image size.
+- Use a compact formatter for simple literal formats and replace short
+  string calls with character writes when the linked code shrinks.
+- Ship `crt0_rom_vec.rel` in the wheel for ROM programs with separately
+  compiled interrupt handlers.
+- Expand the [CP/M test suite](docs/corpus.md) to 501 programs and
+  [compare both presets with five compilers](docs/corpus_peers.md).
+  The known V7 `exp` discrepancy remains unscored.
+
 ## 0.10.4 — 2026-12-15
 
 - Select CP/M startup code by BSS size and optimization mode. A timer

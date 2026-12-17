@@ -55,8 +55,8 @@ and `crt0.rel`; see [docs/compiler_options.md](https://github.com/avwohl/uc80/bl
 ## Binary Size and Tests
 
 The [CP/M suite](docs/corpus.md) runs **501 programs** with each preset.
-On [main at 2eecb1c](https://github.com/avwohl/uc80/tree/2eecb1c), 500 matched
-the expected output. V7 `exp` still differs. Twelve correct programs had no
+With uc80 0.10.5, 500 matched the expected output. V7 `exp` still differs.
+Twelve correct programs had no
 passing competitor, leaving **488 comparisons** against the best correct
 result from [five other compilers](docs/corpus_peers.md).
 
@@ -65,9 +65,9 @@ result from [five other compilers](docs/corpus_peers.md).
 | `--opt-code-speed` | Whole-program cycles | 395 | 0 | 93 |
 | `--opt-code-size` | Linked image bytes | 422 | 1 | 65 |
 
-These are development results after release 0.10.4. The peer measurements
-are unchanged. The [latest gains](docs/address_optimization.md) came from
-output code shared by 310 programs. Timings include startup and I/O.
+The peer measurements come from the original comparison. The [latest
+gains](docs/address_optimization.md) came from output code shared by 310
+programs. Timings include startup and I/O.
 See the [optimization survey](docs/optimization_survey.md),
 [retention rules](docs/optimization_policy.md) and [required checks](AGENTS.md).
 

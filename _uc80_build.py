@@ -38,7 +38,7 @@ LIB = Path(__file__).parent / "src" / "uc80" / "lib"
 
 
 def _assemble_libs():
-    """Produce libc.lib, runtime.lib and crt0.rel inside the package tree.
+    """Build the libraries and CP/M and ROM startup objects in the package.
 
     Failures are fatal (check=True).  A wheel that silently lacks its
     libraries is exactly the bug this exists to fix, so a broken assembler
@@ -49,8 +49,9 @@ def _assemble_libs():
     # it from LIB anyway so any relative path it grows later still works.
     subprocess.run([sys.executable, str(LIB / "build_libs.py")],
                    check=True, cwd=str(LIB))
-    # build_libs.py does not build the startup modules (crt0.mac, crt0_rom.mac).
-    for stem in ("crt0", "crt0_rom"):
+    # Assemble the same startup modules as uc80 --build-libs, including
+    # the ROM vectors for separately compiled interrupt handlers.
+    for stem in ("crt0", "crt0_rom", "crt0_rom_vec"):
         subprocess.run(["um80", str(LIB / f"{stem}.mac"), "-o",
                         str(LIB / f"{stem}.rel")], check=True)
 

@@ -349,7 +349,8 @@ class TestPackaging:
         text = (REPO / "_uc80_build.py").read_text()
         assert "def build_wheel(" in text
         assert "build_libs.py" in text
-        assert "crt0.mac" in text
+        for stem in ("crt0", "crt0_rom", "crt0_rom_vec"):
+            assert f'"{stem}"' in text
 
     def test_backend_delegates_the_editable_hooks(self):
         """A backend without build_editable makes pip reject -e installs."""
@@ -370,7 +371,8 @@ class TestPackaging:
     def test_package_data_ships_the_link_artifacts(self):
         data = self._cfg()["tool"]["setuptools"]["package-data"]["uc80"]
         assert "lib/*.lib" in data
-        assert "lib/crt0.rel" in data
+        for stem in ("crt0", "crt0_rom", "crt0_rom_vec"):
+            assert f"lib/{stem}.rel" in data
 
     def test_package_data_excludes_the_intermediate_rel_files(self):
         """lib/**/*.rel would add ~105 KB of per-module objects nothing links."""
