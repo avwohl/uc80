@@ -4302,7 +4302,10 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         self.fast_embedded_runtime = False
         self._adjusted_byte_functions = set()
         self.speed_specialization = False
-        self.optimize_compact_crc = True
+        self.enable_crc_stream = False
+        self.enable_byte_stores = False
+        self.enable_byte_shift_xor = False
+        self.enable_byte_extract = False
         self.fold_float_division = True
         self._crc_tables = {}
         self._mul_pages = {}
@@ -8224,6 +8227,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
     # read (register parameters, char returns) is not here: the plan for
     # such a switch leaves the function out (_plan_register_cc_defs).
     _OPTNONE_OFF = (
+        "enable_byte_extract", "enable_byte_shift_xor", "enable_crc_stream", "enable_byte_stores",
         "enable_blockops", "enable_addr_cse", "enable_chain_store",
         "enable_dead_store", "enable_register_locals", "enable_licm",
         "enable_licm_load", "enable_range_cmp", "enable_narrow_index",
@@ -8404,7 +8408,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                 and not self.rom_data and not getattr(self, "sdas_output", False))
             else None)
         self._byte_loop_body = (
-            func.body if (self.optimize_compact_crc or self.optimize_code_speed)
+            func.body if (self.enable_crc_stream or self.optimize_code_speed or self.optimize_code_size)
             and not optnone and not self.rom_data and not getattr(self, "sdas_output", False)
             else None)
         self._byte_loop_return = None
@@ -11602,10 +11606,10 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
 
     def gen_while(self, stmt: ast.WhileStmt) -> None:
         """Generate code for while loop."""
-        if ((self._byte_loop_address_taken is not None or self._byte_loop_body is not None)
-                and byte_loops.try_emit_crc(self, stmt)
-                or self._byte_loop_address_taken is not None and self.enable_blockops
-                and (byte_loops.try_emit_copy(self, stmt) or byte_transfer.try_emit(self, stmt))):
+        if ((self.enable_crc_stream and self._byte_loop_body is not None
+             and byte_loops.try_emit_crc(self, stmt))
+                or (self._byte_loop_address_taken is not None and self.enable_blockops
+                    and (byte_loops.try_emit_copy(self, stmt) or byte_transfer.try_emit(self, stmt)))):
             # The expansion holds live state in BC, DE and HL across the
             # loop back edge. Keep later slot promotion out of this body.
             self._byte_loop_lowered = True
@@ -11707,7 +11711,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                      or self.enable_blockops and byte_loops.try_emit_indexed_move(self, stmt))):
             self._byte_loop_lowered = True
             return
-        if (self._byte_loop_address_taken is not None
+        if (self.enable_byte_stores and self._byte_loop_address_taken is not None
                 and byte_loops.try_emit_store(self, stmt)):
             if not self.optimize_code_size:
                 self._byte_loop_lowered = True
@@ -20874,7 +20878,8 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                 or self._bf_fast_pos(x) is not None
                 or (self.enable_char_noext
                     and self._char_call_type(x) is not None)
-                or self._a_structural(x))
+                or self._a_structural(x)
+                or self.enable_byte_extract and self._byte_extract_plan(x) is not None)
 
     def _emit_a_imm(self, op: str, b: int) -> None:
         """A = A op b for a constant byte b."""
@@ -20906,6 +20911,72 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             self.ctx.emit_instr("add", f"A,{operand}")
         else:
             self.ctx.emit_instr(self._A_ALU[op], operand)
+
+    def _byte_extract_plan(self, expr):
+        """Plan the low byte of a constant right shift, optionally masked.
+
+        If every requested bit comes from the same byte of a fixed object,
+        a byte load, circular rotation and mask suffice. A mask can select
+        bits from the next byte even when the shift starts in the preceding
+        one. Do not narrow an observable load or discard sign propagation.
+        """
+        if not isinstance(expr, ast.BinaryOp):
+            return None
+        mask = 255
+        if self._op_of(expr) == "&":
+            for side, other in ((expr.left, expr.right), (expr.right, expr.left)):
+                if isinstance(side, ast.BinaryOp) and self._op_of(side) == ">>":
+                    constant = self._const_int_operand(other)
+                    if constant is None:
+                        return None
+                    mask = constant & 255
+                    expr = side
+                    break
+        if not mask or self._op_of(expr) != ">>":
+            return None
+        shift = self._const_int_operand(expr.right)
+        if shift is None or not 0 < shift < 32:
+            return None
+        src = expr.left
+        loc = self._direct_loc(src)
+        if loc is None or self._node_touches_volatile(src):
+            return None
+        t = _to_legacy(self._get_expr_type(src))
+        if self._is_volatile_type(t):
+            return None
+        t = self._expand_typedefs_deep(t)
+        if (not isinstance(t, lt.BasicType) or self._is_volatile_type(t)
+                or bitint.width(t) or not self._int_scalar_expr(src)):
+            return None
+        width = self._type_size(t) * 8
+        if width not in (16, 32) or shift >= width:
+            return None
+        if mask.bit_length() + shift > width:
+            if self._is_signed_type(t):
+                return None
+            mask &= (1 << (width - shift)) - 1
+        wanted = mask << shift
+        if not wanted:
+            return None
+        byte = (wanted.bit_length() - 1) // 8
+        if wanted & ((1 << (8 * byte)) - 1):
+            return None
+        return loc, byte, shift % 8, mask
+
+    def _emit_byte_extract(self, plan) -> None:
+        loc, byte, count, mask = plan
+        offset = loc[2] + byte
+        if loc[1] == "??AUTO":
+            # Keep +0 explicit so the register allocator sees every slot.
+            self.ctx.emit_instr("ld", f"A,(??AUTO+{offset})")
+        else:
+            self._gen_loc_byte_a((loc[0], loc[1], offset))
+        if count == 1 and mask == 127:
+            self.ctx.emit_instr("srl", "A")
+        else:
+            for _ in range(min(count, 8 - count)):
+                self.ctx.emit_instr("rrca" if count <= 4 else "rlca")
+            self._emit_a_imm("&", mask)
 
     def _emit_byte_shift_xor(self, expr) -> bool:
         """Use the carry of a byte shift in a polynomial reduction."""
@@ -20998,8 +21069,13 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             self._want_a = True
             self.gen_call(expr)
             return
-        if self._emit_byte_shift_xor(expr):
+        if self.enable_byte_shift_xor and self._emit_byte_shift_xor(expr):
             return
+        if self.enable_byte_extract:
+            plan = self._byte_extract_plan(expr)
+            if plan is not None:
+                self._emit_byte_extract(plan)
+                return
         if (self.optimize_code_speed and not self._optnone_now
                 and isinstance(expr, ast.BinaryOp) and self._op_of(expr) in ("==", "!=")
                 and self._is_zero_operand(expr.right) and self._int_scalar_expr(expr.left)

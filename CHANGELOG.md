@@ -4,6 +4,18 @@ All notable changes to uc80 are recorded here. Versions follow
 `major.minor.patch`: the minor number is raised when a release changes the
 observable behaviour of a program uc80 compiles.
 
+## 0.10.6 — 2026-12-17
+
+- Load and rotate a single byte for eligible integer bit extractions
+  in both presets. See the [measurements and limitations](docs/byte_extract.md).
+- Make three previously enabled optimizations opt-in after
+  [individual testing](docs/benchmark_behavior.md). Use `--crc-stream`,
+  `--byte-shift-xor` or `--byte-stores` to restore them individually.
+  The separate integer loop analysis remains enabled in speed mode.
+- Add runtime checks for byte extraction and call evaluation, and
+  [measure alternate-register saves](docs/bank_saves.md) separately.
+  The installed CP/M library keeps its existing BDOS assumptions.
+
 ## 0.10.5 — 2026-12-16
 
 - Evaluate bounded integer calls at compile time in both presets and

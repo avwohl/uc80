@@ -61,6 +61,10 @@ call with character calls when the estimated linked code shrinks. The
 decision accounts for other uses of the same library routine. Use
 `--no-literal-output` to disable [this choice](address_optimization.md).
 
+When only a byte result is needed, both presets can select one byte
+from a wider integer, rotate it and mask the result. Use
+`--no-byte-extract` to disable this [instruction selection](byte_extract.md).
+
 ### Optimize for speed
 
 With `--opt-code-speed`, uc80 can evaluate a bounded integer loop before
@@ -85,9 +89,8 @@ In speed mode uc80 can also keep a byte search in registers and select
 `CPIR` or `CPDR` for bounded scans. Use `--no-scan-loops` to disable that
 decision separately. See the [eligibility and results](corpus_trials.md).
 
-The default build lowers recognized MSB-first software CRC loops to
-compact carry-driven shifts. It folds division of normal floating-point
-literals when the result rounds to a normal binary32 value.
+The default build folds division of normal floating-point literals when
+the result rounds to a normal binary32 value.
 
 `--opt-code-speed` lets uc80 replace recognized software CRC loops
 with byte-at-a-time lookup tables for CP/M. It supports unsigned
@@ -101,13 +104,11 @@ The [integer loop analysis](loop_ir.md) also handles equivalent counter
 tests, countdowns, initialized `while` loops, and updates of 8, 16, 24 or
 32 steps. It keeps the counter's final value available after the loop.
 Use `--no-loop-ir` to disable just this analysis in a speed build.
-Earlier CRC optimizations remain available.
 
 The tables require um80 and ul80 0.4.4 or later for `.ALIGN` and the
 corresponding REL extension. Installing uc80 supplies these tools.
-The option also uses Z80 `LDIR` for forward byte-copy loops and
-counted byte-array fills. Overlapping copies retain their forward-copy
-behavior. Strided byte stores keep the index and step in registers.
+The speed preset also uses Z80 `LDIR` for forward byte-copy loops and
+eligible fills. Overlapping copies retain their forward-copy behavior.
 Multiplication by a literal `2.0` uses a shorter path for normal
 floating-point values. The speed preset permits more unrolling of short loops,
 including loops bounded by constant arguments in internal functions.
@@ -127,6 +128,22 @@ rotation. It can reduce execution speed and adds a return address on the
 stack each time an outlined sequence is called. The size preset applies
 when uc80 embeds its standard runtime. Separate compilation and builds
 using `--no-embed-runtime` or a custom `--runtime-lib` skip the size preset.
+
+### Experimental optimizations
+
+Three older rules are off by default following the
+[individual comparison](benchmark_behavior.md). Each has a separate
+switch for testing. The last switch for a rule wins.
+
+| Enable | Disable | Effect when eligible |
+|---|---|---|
+| `--crc-stream` | `--no-crc-stream` | Combine the outer byte loop with CRC feedback. Use a table in speed mode and compact carry-driven shifts otherwise. |
+| `--byte-stores` | `--no-byte-stores` | Lower indexed byte fills in both presets and strided stores in speed mode. |
+| `--byte-shift-xor` | `--no-byte-shift-xor` | Use carry from doubling a byte for a conditional polynomial XOR. |
+
+These options leave the separate inner loop analysis, ordinary fill
+optimizer and block transfer switches intact. `-O0` and per-function
+`optnone` suppress the experimental rules.
 
 ## Register calling convention
 

@@ -55,19 +55,22 @@ and `crt0.rel`; see [docs/compiler_options.md](https://github.com/avwohl/uc80/bl
 ## Binary Size and Tests
 
 The [CP/M suite](docs/corpus.md) runs **501 programs** with each preset.
-With uc80 0.10.5, 500 matched the expected output. V7 `exp` still differs.
+With uc80 0.10.6, 500 matched the expected output. V7 `exp` still differs.
 Twelve correct programs had no
 passing competitor, leaving **488 comparisons** against the best correct
 result from [five other compilers](docs/corpus_peers.md).
 
 | Preset | Measure | Wins | Ties | Losses |
 |---|---|---:|---:|---:|
-| `--opt-code-speed` | Whole-program cycles | 395 | 0 | 93 |
-| `--opt-code-size` | Linked image bytes | 422 | 1 | 65 |
+| `--opt-code-speed` | Whole-program cycles | 398 | 0 | 90 |
+| `--opt-code-size` | Linked image bytes | 431 | 1 | 56 |
 
-The peer measurements come from the original comparison. The [latest
-gains](docs/address_optimization.md) came from output code shared by 310
-programs. Timings include startup and I/O.
+The peer measurements come from the original comparison.
+Timings include startup and I/O. Compared with 0.10.5,
+[single-byte extraction](docs/byte_extract.md) reduced speed cycles
+by 1.935% and size bytes by 1.769% across the 500 correct pairs.
+All 275 changed programs use a common output helper.
+Three [older optimizations](docs/benchmark_behavior.md) are now opt-in.
 See the [optimization survey](docs/optimization_survey.md),
 [retention rules](docs/optimization_policy.md) and [required checks](AGENTS.md).
 

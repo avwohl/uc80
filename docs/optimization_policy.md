@@ -21,6 +21,25 @@ justify keeping the optimization enabled. Remove or disable it, or
 establish the missing evidence before claiming it qualifies. Do not
 infer from a shortfall alone that a transformation recognizes a benchmark.
 
+## What counts as benchmark-specific?
+
+Judge the decision the compiler makes. A benchmark can expose a missed
+optimization, inspire its implementation and appear in a comment or a
+regression test. None of that disqualifies the change. A narrow pattern
+can implement a valid operation yet still lack evidence of useful coverage.
+
+For example, evaluating a side-effect-free call from its known arguments
+can legitimately eliminate all the work in a fixed-input test. Substituting
+a stored answer selected by the fixture is a shortcut. Change the input
+so the expected result changes, then supply both inputs to one executable
+at runtime. Report where the savings persist. For a source pattern, try
+renaming, equivalent expressions and nearby cases with different results.
+Measure how much each rewrite costs and which decision accounts for it.
+Keep those diagnostics separate from the scored programs.
+
+The [Z80 Bench review](benchmark_behavior.md) applies these checks to
+the CRC, byte reduction, array store and call evaluation examples.
+
 ## How to review a change
 
 1. State the optimization, intended scope and preset **before** measuring.

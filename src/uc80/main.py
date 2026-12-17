@@ -1427,6 +1427,17 @@ def main() -> int:
         help="Use the original AST loop lowering in speed mode"
     )
     parser.add_argument(
+        "--no-byte-extract", action="store_true",
+        help="Disable single-byte loads for constant bit extractions"
+    )
+    for option, description in (
+        ("crc-stream", "outer CRC byte loops"),
+        ("byte-shift-xor", "byte doubling with a conditional XOR"),
+        ("byte-stores", "indexed fills and strided byte stores"),
+    ):
+        parser.add_argument("--" + option, action=argparse.BooleanOptionalAction,
+                            default=False, help=f"Experimental lowering of {description} (off by default)")
+    parser.add_argument(
         "--no-blockops",
         action="store_true",
         help="Call memset and memcpy for a constant size, no inline "
@@ -2141,6 +2152,12 @@ def main() -> int:
         gen.scan_loops = gen.optimize_code_speed and not (args.no_scan_loops or uses_atomic)
         gen.byte_transfer = gen.optimize_code_speed and not args.no_byte_transfer
         gen.loop_ir = gen.optimize_code_speed and not args.no_loop_ir
+        gen.enable_byte_extract = (
+            (gen.optimize_code_speed or gen.optimize_code_size)
+            and not (args.no_byte_extract or uses_atomic))
+        gen.enable_crc_stream = args.crc_stream and not args.no_optimize
+        gen.enable_byte_stores = args.byte_stores and not args.no_optimize
+        gen.enable_byte_shift_xor = args.byte_shift_xor and not args.no_optimize
         gen.enable_small_printf = (
             not args.no_small_printf and (gen.optimize_code_speed or gen.optimize_code_size)
             and whole_program and embed_runtime and embed_startup and not rom
@@ -2153,7 +2170,6 @@ def main() -> int:
         gen.speed_specialization = (gen.optimize_code_speed and enable_const_propagation
                                     and ast_opt is not None and not args.no_loop_unroll
                                     and not mac_files and not startup_is_opaque)
-        gen.optimize_compact_crc = not args.no_optimize
         gen.fold_float_division = not args.no_optimize
         # The start-up code of a whole-program CP/M build skips the shared
         # automatic storage when it clears the BSS (a sdas, ROM or

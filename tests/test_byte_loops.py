@@ -51,10 +51,13 @@ int main(void) {{
         for _ in range(8):
             value = ((value << 1) ^ (poly if value & top else 0)) & seed
     want = f"{value:x} 65535 8 256\n{seed:x} 65535 91 0\n"
-    assert build_and_run(tmp_path, source, storage, name="loop") == want
+    assert build_and_run(tmp_path, source, storage, name="plain") == want
+    assert "CRC_BIT" not in (tmp_path / "plain.mac").read_text()
+    assert build_and_run(tmp_path, source, (*storage, "--crc-stream"), name="loop") == want
     compact = (tmp_path / "loop.mac").read_text()
     assert "CRC_BIT" in compact and "CRCTAB" not in compact
-    assert build_and_run(tmp_path, source, (*storage, "--opt-code-speed"), name="tab") == want
+    assert build_and_run(tmp_path, source, (*storage, "--opt-code-speed", "--crc-stream"),
+                         name="tab") == want
     assert "CRCTAB" in (tmp_path / "tab.mac").read_text()
 
 
@@ -153,6 +156,7 @@ int main(void) {{
     expected = f"{mask:x} {value:x}\n"
     for flags in ((), ("--no-register-cc", "--no-shared-storage")):
         assert build_and_run(tmp_path, source, flags) == expected
+        assert build_and_run(tmp_path, source, (*flags, "--crc-stream")) == expected
 
 
 @pytest.mark.parametrize("storage", [(), ("--no-shared-storage",)])
@@ -188,7 +192,9 @@ int main(void) {
 """
     expected = "0 .......\n1 x......\n7 xxxxxxx\n65535 yyyyxxx\n7 yyyyxxx\n"
     flags = (*storage, "--opt-code-speed", "--no-inlining")
-    assert build_and_run(tmp_path, source, flags, name="stores") == expected
+    assert build_and_run(tmp_path, source, flags, name="plain") == expected
+    assert "STORE_DONE" not in (tmp_path / "plain.mac").read_text()
+    assert build_and_run(tmp_path, source, (*flags, "--byte-stores"), name="stores") == expected
     text = (tmp_path / "stores.mac").read_text()
     assert "STORE_DONE" in text
     assert "STORE_BODY" in text
@@ -215,7 +221,10 @@ int main(void) {
 }
 """
     flags = (preset, "--no-inlining")
-    assert build_and_run(tmp_path, source, flags, name="fill") == "4 xxxxefgh\n1 xxxxefgh\n"
+    expected = "4 xxxxefgh\n1 xxxxefgh\n"
+    assert build_and_run(tmp_path, source, flags, name="plain") == expected
+    assert "STORE_DONE" not in (tmp_path / "plain.mac").read_text()
+    assert build_and_run(tmp_path, source, (*flags, "--byte-stores"), name="fill") == expected
     text = (tmp_path / "fill.mac").read_text()
     assert "STORE_DONE" in text
 
