@@ -11,11 +11,10 @@ See [compiler options](compiler_options.md) for manual selection.
 
 Whole-program CP/M builds with either optimization preset can also use
 a [compact formatter](../src/uc80/small_printf.py) for direct `printf`
-calls with a supported set of literal formats. `--no-small-printf` disables
-that choice. Some calls need no formatter at all. After simplifying
-`printf`, the compiler can replace short `puts` and `cputs` calls with
-[character writes](address_optimization.md) under the default data model.
-`--no-literal-output` disables only this last step.
+calls with a supported set of literal formats. Some calls need no
+formatter at all. After simplifying `printf`, the size preset can replace
+short `puts` and `cputs` calls with [character writes](address_optimization.md)
+under the default data model.
 
 ## snprintf and vsnprintf
 

@@ -38,9 +38,10 @@ int main(void) {
     return 0;
 }
 """
-    old, new = compare(tmp_path, src, "--no-resident-loops", (SPEED, *extra),
+    old, new = compare(tmp_path, src, "--no-resident-loops", (SPEED, "--resident-loops", *extra),
                        "2 2 2\n3 3 -1\n0 0 -1\n3 0\n0 4\n29 4\n")
     assert "@REGLOOP" in new and "@REGLOOP" not in old
+    assert "@REGLOOP" not in assembly(tmp_path, src, SPEED, *extra)
 
 
 def test_word_stream_short_circuit_and_signed_shift(tmp_path):
@@ -63,7 +64,7 @@ int main(void) {
     return 0;
 }
 """
-    _, new = compare(tmp_path, src, "--no-resident-loops", (SPEED,), "7 121 8 4\n")
+    _, new = compare(tmp_path, src, "--no-resident-loops", (SPEED, "--resident-loops",), "7 121 8 4\n")
     assert "@REGLOOP" in new
 
 
@@ -78,7 +79,7 @@ def test_register_allocation_requires_private_compatible_values(tmp_path, change
         src = src.replace("while", change + " while")
     else:
         src = src.replace("char *a" if "*a" in change else "int n", change)
-    assert "@REGLOOP" not in assembly(tmp_path, src, SPEED)
+    assert "@REGLOOP" not in assembly(tmp_path, src, SPEED, "--resident-loops")
 
 
 @pytest.mark.parametrize("preset", [SPEED, SIZE])
@@ -103,8 +104,9 @@ static int start(int n, int delta, int (*f)(int)) {
 volatile int n=10;
 int main(void) {printf("%d\n", start(n, 3, twice));return 0;}
 """
-    off, on = compare(tmp_path, src, "--no-known-args", (preset, "--no-inlining"), "44\n")
+    off, on = compare(tmp_path, src, "--no-known-args", (preset, "--known-args", "--no-inlining"), "44\n")
     assert "__callhl" in off and "__callhl" not in on
+    assert "__callhl" in assembly(tmp_path, src, preset, "--no-inlining")
 
 
 @pytest.mark.parametrize("preset", [SPEED, SIZE])
@@ -131,12 +133,12 @@ int main(void) {
     return 0;
 }
 """
-    compare(tmp_path, src, "--no-known-args", (preset,), "7 6 11 9 9 16 11\n1\n")
+    compare(tmp_path, src, "--no-known-args", (preset, "--known-args",), "7 6 11 9 9 16 11\n1\n")
 
 
 def test_internal_entry_only(tmp_path):
     source = """int f(int n, int x) {return x*n;}
     volatile int i; int main(void) {return f(7, i);}"""
     for flag in ("--no-whole-program", "--no-const-propagation", "--entry=f"):
-        opts = (SPEED, "--no-inlining", flag)
+        opts = (SPEED, "--known-args", "--no-inlining", flag)
         assert assembly(tmp_path, source, *opts) == assembly(tmp_path, source, *opts, "--no-known-args")

@@ -257,19 +257,3 @@ def install(package, trials):
             self.ctx.emit_label(end_label)
             return""",
     )
-    insert(
-        "tested", "codegen",
-        "        early = guard.then_branch",
-        r"""
-        a = guard.condition
-        b = getattr(early, "value", None)
-        if (
-            self.optimize_code_size
-            and isinstance(a, ast.UnaryOp)
-            and self._op_of(a) == "*"
-            and isinstance(b, ast.UnaryOp)
-            and self._op_of(b) == "*"
-            and isinstance(b.operand, ast.PostfixOp)
-        ):
-            return body""",
-    )

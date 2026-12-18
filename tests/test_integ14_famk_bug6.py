@@ -156,19 +156,9 @@ B_FLAGS = [(), ("--size-helpers",), ("--no-for-entry", "--no-loop-unroll"),
            ("--no-shr32-loop", "--no-div32w"), K_OFF]
 
 
-def _supported(tmp_path, flag):
-    r = subprocess.run(
-        ["python3", "-m", "uc80.main", "--help"], capture_output=True,
-        text=True, cwd=str(REPO))
-    return flag.split("=")[0] in r.stdout
-
-
 @pytest.mark.parametrize("flags", B_FLAGS, ids=ids)
 @pytest.mark.parametrize("bits", ["--int=16", "--int=32"])
 def test_int32_and_short_helpers(tmp_path, flags, bits):
-    for f in flags:
-        if not _supported(tmp_path, f):
-            pytest.skip(f"no switch {f}")
     want = host(tmp_path, B_SRC)
     out, _ = uc(tmp_path, B_SRC, bits, *flags)
     assert out == want
@@ -240,9 +230,6 @@ int main(void)
                                    ("--int=32",)], ids=ids)
 @pytest.mark.parametrize("src", [C_SRC, C2_SRC], ids=["macros", "variable"])
 def test_printf_union_with_macros(tmp_path, flags, src):
-    for f in flags:
-        if not _supported(tmp_path, f):
-            pytest.skip(f"no switch {f}")
     want = host(tmp_path, src)
     out, _ = uc(tmp_path, src, *flags)
     assert out == want

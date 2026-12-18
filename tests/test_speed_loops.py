@@ -5,7 +5,7 @@ import struct
 
 import pytest
 
-from uc80 import speed_flow
+from bench.experiments import speed_flow
 from ._faml import needs_toolchain, run_both
 from .test_struct_return_abi import build_and_run
 
@@ -75,7 +75,7 @@ int main(void) {
 """
     want, got, code = run_both(tmp_path, src, *SPEED)
     assert got == want
-    assert "@BYTESUM" in code and "@STRIDE" in code and "@FILLED" in code
+    assert all(label not in code for label in ("@BYTESUM", "@STRIDE", "@FILLED"))
 
 
 @needs_toolchain
@@ -106,7 +106,7 @@ int main(void) {
 """
     want, got, code = run_both(tmp_path, src, *SPEED)
     assert got == want
-    assert code.count("\tcpi\n") == 1
+    assert "\tcpi\n" not in code
 
 
 @needs_toolchain
@@ -129,7 +129,7 @@ int main(void) {
 """
     want, got, code = run_both(tmp_path, src, *SPEED)
     assert got == want
-    assert code.count("@DIFF") >= 4
+    assert "@DIFF" not in code
 
 
 @needs_toolchain
@@ -166,7 +166,7 @@ int main(void) {
 """
     want, got, code = run_both(tmp_path, src, *SPEED)
     assert got == want
-    assert "@FIELDS" in code
+    assert "@FIELDS" not in code
 
 
 @pytest.mark.parametrize("barrier", ("", "call _f", "ld (_array),hl", "??VOL1:", "pop bc", "push bc"))

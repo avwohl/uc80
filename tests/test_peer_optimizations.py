@@ -149,7 +149,7 @@ int main(void) {
     for _ in range(39):
         state = ((state * 333331 + 47) ^ 0x12345) & 0xffffffff
         x ^= state
-    off, on = compare(tmp_path, source, "--no-loop-eval", (SPEED,), f"{state} {x} 78\n")
+    off, on = compare(tmp_path, source, "--no-loop-eval", (SPEED, "--loop-eval",), f"{state} {x} 78\n")
     assert "__mul32" in off and "__mul32" not in on
 
 
@@ -171,7 +171,7 @@ int main(void) {
     qr = [divmod(i * 719, 17) for i in range(1, 14)]
     x = sum(-q - 11*r for q, r in qr)
     y = sum(-q + 11*r for q, r in qr)
-    off, on = compare(tmp_path, code, "--no-loop-eval", (SPEED,), f"{x} {y} 14\n")
+    off, on = compare(tmp_path, code, "--no-loop-eval", (SPEED, "--loop-eval",), f"{x} {y} 14\n")
     assert "@WHILE" in off and "@WHILE" not in on
 
 
@@ -188,7 +188,7 @@ def test_typed_loop_preserves_unsigned_wrap(tmp_path, loop):
     # A for initializer may hide an outer i. The pass can decline shadowing.
     if loop.startswith("for"):
         code = code.replace("i=0,x", "x")
-    off, on = compare(tmp_path, code, "--no-loop-eval", (SPEED,), str(value)+"\n")
+    off, on = compare(tmp_path, code, "--no-loop-eval", (SPEED, "--loop-eval",), str(value)+"\n")
     assert "@FOR" in off or "@WHILE" in off
     assert "@FOR" not in on and "@WHILE" not in on
 
@@ -205,7 +205,7 @@ def test_typed_loop_preserves_unsigned_wrap(tmp_path, loop):
 def test_no_eval_for_unknown_effects_or_excessive_work(tmp_path, decl, loop):
     code = '#include <stdio.h>\nstatic unsigned source; unsigned step(void){return source++;}'
     code += "int main(void){unsigned i;" + decl + loop + "return x;}"
-    text = assembly(tmp_path, code, SPEED, "--no-inlining")
+    text = assembly(tmp_path, code, SPEED, "--loop-eval", "--no-inlining")
     assert "@FOR" in text or "@WHILE" in text
 
 
@@ -265,6 +265,6 @@ void f{j}(void) {{
             x = (x + y) & mask
         expected.append(f"{x} {y}\n")
     source = "\n".join(["#include <stdio.h>", *functions, "int main(void) {", *calls, "return 0;}"])
-    off, on = compare(tmp_path, source, "--no-loop-eval", (SPEED, "--no-inlining"),
+    off, on = compare(tmp_path, source, "--no-loop-eval", (SPEED, "--loop-eval", "--no-inlining"),
                       "".join(expected))
     assert "@FOR" in off and "@FOR" not in on

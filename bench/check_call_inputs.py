@@ -1,4 +1,4 @@
-"""Vary the inputs of the 20 corpus programs helped by early call evaluation.
+"""Vary the inputs of the corpus programs helped by early call evaluation.
 
 Keep the original function and output routine. Change only the driver data,
 first at compile time and then via a runtime choice in a single executable.
@@ -8,6 +8,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import csv
 import os
+import re
 from pathlib import Path
 
 import corpus
@@ -24,7 +25,30 @@ ARGS = {7: (12031, 132), 29: (20473, 1029), 35: (12, 4), 201: (859, 500),
 ELEMENTS = {11: {0: 20}, 53: {3: 7}, 121: {13: 15}, 136: {5: 9}, 153: {4: 1},
             169: {i: 6 for i in (0, 2, 3, 5, 7, 8)}, 268: {3: 6}, 485: {7: 1},
             540: {5: 3}, 674: {12: 6}, 852: {7: 11}, 2270: {0: 50}}
-NAMES = {f"algo-{i}": i for i in ARGS.keys() | ELEMENTS.keys()}
+ORIGINAL = {f"algo-{i}": i for i in ARGS.keys() | ELEMENTS.keys()}
+# Each fragment locates the final decimal literal in the fragment. Include
+# enough of the surrounding driver to distinguish repeated input values.
+ADDED = {
+    134: ("int a[]={1", 0),
+    209: ("minSubArrayLen(7", 10),
+    330: ("a,3,20", 2),
+    376: ("1,7,4", 8),
+    413: ("7,9", 10),
+    441: ("arrangeCoins(728", 300),
+    713: ("a,4,100", 25),
+    724: ("1,7", 6),
+    991: ("7,113", 49),
+    1064: ("-5,0,3", 2),
+    1099: ("a,8,60", 43),
+    1248: ("a,5,3", 2),
+    1608: ("0,4,3", 1),
+    1863: ("5,1,6", 14),
+    2073: ("int a[]={2", 1),
+    2485: ("pivotInteger(49", 8),
+    2540: ("int b[]={2", 1),
+    2997: ("a,4,1", 4),
+}
+NAMES = ORIGINAL | {f"lc-{i}": i for i in ADDED}
 
 
 def change(code, i, dynamic):
@@ -34,7 +58,10 @@ def change(code, i, dynamic):
     prefix, marker, driver = code.rpartition("int main(void){\n")
     if not marker:
         raise ValueError(f"review main for {i}")
-    if i in ARGS:
+    if i in ADDED:
+        before, new = ADDED[i]
+        after = re.sub(r"[0-9]+$", lambda m: value(m[0], new), before)
+    elif i in ARGS:
         old, new = ARGS[i]
         before = algo.SCALARS[i]
         if before.count(str(old)) != 1:

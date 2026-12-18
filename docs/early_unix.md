@@ -1,6 +1,6 @@
 # Does the Z80 Bench speedup carry over to early Unix?
 
-## Unix subset of the 501-program suite
+## Unix subset of the 1,001-program suite
 
 At [2eecb1c](https://github.com/avwohl/uc80/tree/2eecb1c) uc80 passed 138
 of 139 Unix inputs in each preset. V7 `exp` has the known discrepancy.
@@ -135,7 +135,7 @@ distributions omit these downloaded and generated sources.
 ## Test every program
 
 The [expanded suite](corpus.md) includes these 139 Unix programs and
-362 modern C inputs. Run both the historical check and the full suite
+862 modern C inputs. Run both the historical check and the full suite
 for new work. The additional cases leave the historical reports intact.
 
 With uc80, its libraries, um80 and z88dk-ticks available, run

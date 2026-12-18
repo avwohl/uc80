@@ -169,14 +169,15 @@ int main(void) { int i, s = 0;
 """
 
 
-def test_big_bss_uses_push_fill_regardless_of_labels(tmp_path):
-    out, mac = uc(tmp_path, BSS_SRC)
+@pytest.mark.parametrize("flags", [(), ("--fast-bss-clear",)])
+def test_big_bss_uses_push_fill_only_by_request_regardless_of_labels(tmp_path, flags):
+    out, mac = uc(tmp_path, BSS_SRC, *flags)
     assert out == "0\n"
-    assert "__bss_big:" in mac
+    assert ("__bss_big:" in mac) == bool(flags)
     src = BSS_SRC.replace("int i, s = 0;", 'int i, s = 0; asm("TIMER_START::");')
-    out, mac = uc(tmp_path, src)
+    out, mac = uc(tmp_path, src, *flags)
     assert out == "0\n"
-    assert "__bss_big:" in mac
+    assert ("__bss_big:" in mac) == bool(flags)
 
 
 CHECK_SRC = r"""

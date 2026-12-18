@@ -12,10 +12,10 @@ from early_unix.ports import sources
 from retention import checksum
 
 
-class Runtime(early.LocalUc80):
+class Experimental(early.LocalUc80):
     @classmethod
     def _flags(cls, mode):
-        return [*super()._flags(mode), "--no-loop-eval"]
+        return [*super()._flags(mode), "--loop-eval"]
 
 
 def inputs():
@@ -34,7 +34,7 @@ def main():
     parser.add_argument("--peers", action="store_true", help="also run LLVM-Z80 and SDCC")
     parser.add_argument("-o", type=Path, default=early.ROOT / "loop-eval.csv")
     args = parser.parse_args()
-    tools = {"on": early.LocalUc80(), "off": Runtime()}
+    tools = {"on": Experimental(), "off": early.LocalUc80()}
     if args.peers:
         tools.update({"llvm-z80": early.LLVM(), "sdcc": early.Sdcc()})
     if (os.environ.get("UC80_BENCH_FLAGS") or not early.ticks_path().is_file()

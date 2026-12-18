@@ -39,7 +39,7 @@ int main(void) {
 """
     expected = "".join(struct.pack(">f", value).hex() + "\n" for value in range(256))
     assert build_and_run(tmp_path, source, ("--opt-code-size",)) == expected
-    assert "__u8tof:" in (tmp_path / "t.mac").read_text()
+    assert "__u8tof:" not in (tmp_path / "t.mac").read_text()
 
 
 def test_speed_mode_float_doubling(tmp_path):
@@ -87,7 +87,7 @@ int main(void) {
     assert build_and_run(tmp_path, source, ("-O0",), name="runtime") == expected
     assert build_and_run(tmp_path, source, name="fast") == expected
     assert "__fdiv:" in (tmp_path / "runtime.mac").read_text()
-    assert "__fdiv:" not in (tmp_path / "fast.mac").read_text()
+    assert "__fdiv:" in (tmp_path / "fast.mac").read_text()
 
 
 def test_float_division_respects_unsigned_negation(tmp_path):

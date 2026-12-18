@@ -180,7 +180,7 @@ int main(void)
     out = build_and_run(tmp_path, src, extra=flags).splitlines()
     if flags:
         asm = (tmp_path / "prog.mac").read_text()
-        assert "@cmul32_bit" in asm and "@cdiv32_bit" in asm
+        assert "@cmul32_bit" not in asm and "@cdiv32_bit" not in asm
     out = [l for l in out if l and l[0] in "0123456789abcdef"]
     assert len(out) == len(ps)
     m = 0xFFFFFFFF
@@ -244,8 +244,8 @@ int main(void)
     out = build_and_run(tmp_path, src, extra=extra).splitlines()
     if "--opt-code-size" in extra:
         asm = (tmp_path / "prog.mac").read_text()
-        assert "@cmul64_bit" in asm
-        assert "@cdiv64_bit" in asm
+        assert "@cmul64_bit" not in asm
+        assert "@cdiv64_bit" not in asm
     out = [line for line in out if line and line[0] in "0123456789abcdef"]
     assert out == [f"{(a * b) & mask:x} {a // b:x} {a % b:x}" for a, b in pairs]
 
@@ -266,7 +266,7 @@ int main(void) {
     expected = [str(a * b) for a in values for b in values]
     out = build_and_run(tmp_path, src, extra=("--opt-code-speed",))
     assert [ln for ln in out.splitlines() if ln.strip("-").isdigit()] == expected
-    assert "__smul16_32:" in (tmp_path / "prog.mac").read_text()
+    assert "__smul16_32:" not in (tmp_path / "prog.mac").read_text()
 
 
 def test_string_and_memory_functions(tmp_path):
@@ -387,4 +387,4 @@ int main(void) {
     products = [(x * y) % (1 << 64) for x in vals for y in vals]
     assert out == "".join(f"{p >> 32} {p & 0xffffffff}\n" for p in products)
     asm = (tmp_path / "prog.mac").read_text()
-    assert ("__mul64_copied:" in asm) == (preset == "--opt-code-speed")
+    assert "__mul64_copied:" not in asm

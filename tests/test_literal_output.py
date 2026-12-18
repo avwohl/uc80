@@ -29,6 +29,9 @@ def test_literal_output(tmp_path, body, entry, mode):
     code = "#include <stdio.h>\nint main(void){" + body + "return 0;}"
     host, target, asm = run_both(tmp_path, code, "--opt-code-" + mode)
     assert host == target
+    if mode == "speed":
+        assert "__puts_s" in asm
+        return
     assert entry in asm
     assert "__puts_s" not in asm and "_cputs" not in asm
     if "putchar" not in body:
@@ -59,7 +62,7 @@ def test_keep_string_calls(tmp_path, body):
 
 
 @pytest.mark.parametrize("flags", [
-    (), ("-O0",), ("--opt-code-speed", "--no-literal-output"),
+    (), ("-O0",), ("--opt-code-speed",), ("--opt-code-size", "--no-literal-output"),
     ("--opt-code-size", "--no-puts-small"), ("--opt-code-size", "--no-void-putchar"),
     ("--opt-code-size", "--optnone", "main"), ("--opt-code-size", "--no-whole-program"),
 ])
@@ -78,7 +81,7 @@ def test_user_binding_wins(tmp_path, declaration):
     local = "" if "int puts" in declaration else "int (*puts)(const char *) = alt;"
     source = '#include <stdio.h>\n' + declaration + '\nint main(void){' + local + (
         'puts("hello");return 0;}')
-    host, target, _ = run_both(tmp_path, source, "--opt-code-speed")
+    host, target, _ = run_both(tmp_path, source, "--opt-code-size")
     assert host == target == "A"
 
 

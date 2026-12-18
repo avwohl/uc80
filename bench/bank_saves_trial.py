@@ -28,12 +28,7 @@ def install(package):
 
     shutil.copyfile(Path(__file__).with_name("experiments") / "bank_saves.py",
                     package / "bank_saves.py")
-    line = '        "--no-resident-loops", action="store_true",'
-    edit("main", line, '''        "--no-bank-saves", action="store_true",
-        help="Disable trial Z80 bank exchanges for register saves"
-    )
-    parser.add_argument(
-''' + line)
+    retention.add_trial_switch(edit, "bank-saves")
     line = "        # The volatile markers and fence labels are for the passes above only."
     edit("main", line, """        try_banks = (
             (gen.optimize_code_speed or gen.optimize_code_size)

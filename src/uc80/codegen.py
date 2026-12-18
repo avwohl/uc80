@@ -26,7 +26,7 @@ from uc_core.volatility import VolatileInfo, declared_names
 from uc_core.volatility import children as _children
 from .volatile_fence import VOL_BEGIN, VOL_END
 from . import absaddr
-from . import byte_loops, byte_transfer, ir_loops, resident, scan, small_printf, word_updates
+from . import byte_loops, byte_transfer, ir_loops, resident, scan, small_printf
 from . import bitint
 from . import ptrabs
 from . import regcc
@@ -3818,7 +3818,7 @@ class CodeGenContext:
     constexpr_values: dict = field(default_factory=dict)
     enum_const_types: dict[str, "lt.BasicType"] = field(default_factory=dict)
 
-    # Static local variables: label -> (type, init_value, resolved_addr)
+    # Static local variables: label -> (type, init_value, resolved_addr[, scope, alignment])
     static_locals: dict[str, tuple] = field(default_factory=dict)
     static_counter: int = 0
     # Map from original variable name (func:varname) to static local label
@@ -4137,9 +4137,6 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         self.enable_byte_tern = True
         self._mul16_sites = []
         self._loop_stmts = []
-        self._static_init_labels = None
-        self._fn_static_fn = None
-        self._fn_static_labels = {}
         self._dm_pending = {}
         self._loop_calls = {}
         self.enable_mul16c_loop = True
@@ -4300,15 +4297,11 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         self.enable_small_printf = False
         self._small_printf = None
         self.fast_embedded_runtime = False
-        self._adjusted_byte_functions = set()
-        self.speed_specialization = False
         self.enable_crc_stream = False
         self.enable_byte_stores = False
         self.enable_byte_shift_xor = False
         self.enable_byte_extract = False
-        self.fold_float_division = True
         self._crc_tables = {}
-        self._mul_pages = {}
         self._byte_loop_address_taken = None
         self._byte_loop_body = None
         self._byte_loop_return = None
@@ -4936,7 +4929,6 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
 
     def generate(self, unit: ast.TranslationUnit) -> str:
         """Generate assembly for a translation unit."""
-        self._adjusted_byte_functions.clear()
         if self.debug_info:
             self._dbg_reset()
             self.dbg_install()
@@ -4986,18 +4978,6 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                 self.call_graph_analyzer.build_call_graph(unit)
 
         # Interprocedural constant propagation (after inlining, before dead elimination)
-        if (self.speed_specialization and self.call_graph_analyzer
-                and self.call_graph_analyzer.specialize_loop_parameters(unit)):
-            from .ast_opt import Uc80ASTOptimizer
-            optimizer = Uc80ASTOptimizer(3, type_config=self.type_config)
-            optimizer.speed_unroll = True
-            optimizer.dead_test = False
-            optimizer.empty_loop_fold = False
-            optimizer.optnone = frozenset(self.optnone)
-            unit = optimizer.optimize(unit)
-            self.call_graph_analyzer = self._new_analyzer()
-            self.call_graph_analyzer.build_call_graph(unit)
-
         if self.enable_const_propagation and self.call_graph_analyzer:
             unit, self.constants_propagated = self.call_graph_analyzer.propagate_constants(unit)
             # Rebuild call graph after constant propagation if any changes
@@ -5444,15 +5424,15 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                 var_type, init = entry[0], entry[1]
                 resolved_addr = entry[2] if len(entry) > 2 else None
                 self._emit_aligned_label(label, entry[4] if len(entry) > 4 else 1)
-                self._static_init_labels = (entry[3] if len(entry) > 3
-                                            else None)
+                saved_locals = self.ctx.locals
+                self.ctx.locals = entry[3] if len(entry) > 3 else {}
                 try:
                     if has_resolved:
                         self._emit_address_const(*resolved_addr)
                     else:
                         self._emit_initializer(init, var_type)
                 finally:
-                    self._static_init_labels = None
+                    self.ctx.locals = saved_locals
 
         def emit_compound_literals(items):
             for label, init, target_type, size in items:
@@ -5515,18 +5495,11 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                 emit_compound_literals(ram_cls)
             self.ctx.compound_literals = []
 
-        if self._crc_tables or self._mul_pages:
+        if self._crc_tables:
             if not in_dseg:
                 self.ctx.emit("\tdseg")
                 in_dseg = True
             byte_loops.emit_tables(self)
-            for factor, label in self._mul_pages.items():
-                self._emit_aligned_label(label, 256)
-                for shift in (0, 8):
-                    for start in range(0, 256, 16):
-                        row = (str(((x * factor) >> shift) & 255)
-                               for x in range(start, start + 16))
-                        self.ctx.emit_instr("db", ",".join(row))
 
         # Data segment with string literals (emitted after globals so that
         # strings created during global initializer emission are included,
@@ -7039,7 +7012,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         from . import divmod_pair
         self.divmod_pairs = divmod_pair.run(
             unit, int_size=self.type_config.int_size, name_of=function_name,
-            params_of=function_params, skip=self.optnone, wide=self.fast_embedded_runtime)
+            params_of=function_params, skip=self.optnone)
         self._dm_pending = getattr(unit, "_dm_pending", {})
 
     def _gen_divmod_first(self, expr) -> None:
@@ -8262,144 +8235,12 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             for f, v in saved.items():
                 setattr(self, f, v)
 
-    def _expose_tail_self_calls(self, func, name):
-        """Turn a terminal assignment of a self-call into a direct return."""
-        items = func.body.items if func.body else ()
-        if len(items) < 2 or not isinstance(items[-1], ast.ReturnStmtValue):
-            return
-        value = items[-1].value
-        if not isinstance(value, ast.Identifier):
-            return
-        result = value.name.text
-        locals_ = [(t, decl_storage_class(decl.decl_specs))
-                   for decl in iter_body_declarations(func.body)
-                   for n, t, _, _ in iter_var_decls(decl) if n == result]
-        if len(locals_) != 1:
-            return
-        local_type, storage = locals_[0]
-        _, fn_type = resolve_type_from_decl(func.decl_specs, func.declarator)
-        if (storage not in (None, "auto", "register") or local_type != fn_type.return_type
-                or self._is_volatile_type(local_type)
-                or self._char_type_signed(_to_legacy(local_type)) is None):
-            return
-        address_taken = byte_loops.address_exposure(func.body)
-        if address_taken is None or address_taken:
-            return
-
-        def rewrite(stmt):
-            if isinstance(stmt, ast.CompoundStmt) and stmt.items:
-                stmt.items[-1] = rewrite(stmt.items[-1])
-            elif isinstance(stmt, (ast.IfStmt, ast.IfStmtElse)):
-                stmt.then_branch = rewrite(stmt.then_branch)
-                if isinstance(stmt, ast.IfStmtElse):
-                    stmt.else_branch = rewrite(stmt.else_branch)
-            elif isinstance(stmt, ast.ExpressionStmt):
-                expr = stmt.expr
-                if (isinstance(expr, ast.BinaryOp) and self._op_of(expr) == "="
-                        and isinstance(expr.left, ast.Identifier) and expr.left.name.text == result
-                        and isinstance(expr.right, (ast.Call, ast.CallNoArgs))
-                        and isinstance(expr.right.func, ast.Identifier)
-                        and expr.right.func.name.text == name):
-                    return ast.ReturnStmtValue(value=expr.right, pos=stmt.pos)
-            return stmt
-
-        items[-2] = rewrite(items[-2])
-
-    def _gen_adjusted_byte_return(self, body, return_type):
-        """Return an unsigned byte with a high byte set above a threshold."""
-        if (len(body.items) != 2 or not isinstance(body.items[0], ast.IfStmt)
-                or not isinstance(body.items[1], ast.ReturnStmtValue)
-                or self.type_config.int_size != 2
-                or not isinstance(_to_legacy(return_type), lt.BasicType)
-                or self._type_size(return_type) != 2):
-            return False
-        branch, normal = body.items
-        test, adjusted = branch.condition, branch.then_branch
-        if isinstance(adjusted, ast.CompoundStmt) and len(adjusted.items) == 1:
-            adjusted = adjusted.items[0]
-        if not isinstance(adjusted, ast.ReturnStmtValue) or not isinstance(test, ast.BinaryOp):
-            return False
-        value = adjusted.value
-        op = self._op_of(test)
-        if (op not in (">", ">=") or not isinstance(value, ast.BinaryOp)
-                or self._op_of(value) != "-" or self._const_int_operand(value.right) != 256):
-            return False
-        threshold = self._const_int_operand(test.right)
-        if threshold is None:
-            return False
-        threshold += op == ">"
-        if not 1 <= threshold <= 255 or self._node_touches_volatile(body):
-            return False
-
-        def access(expr):
-            if (isinstance(expr, ast.Cast)
-                    and self._type_size(self._get_expr_type(expr)) == 2
-                    and self._int_scalar_expr(expr)):
-                expr = expr.expr
-            if isinstance(expr, ast.Identifier):
-                return type(expr), expr.name.text
-            if isinstance(expr, (ast.Member, ast.ArrowMember)) and isinstance(expr.obj, ast.Identifier):
-                return type(expr), expr.obj.name.text, expr.member.text
-            return None
-
-        source = access(test.left)
-        if (source is None or source != access(value.left) or source != access(normal.value)
-                or self._char_ext_operand(test.left) is not False):
-            return False
-        self._gen_expr_a(test.left)
-        e = self.ctx.emit_instr
-        e("ld", "L,A")
-        e("cp", str(threshold))
-        e("sbc", "A,A")
-        e("cpl")
-        e("ld", "H,A")
-        self._adjusted_byte_functions.add(self.ctx.current_function)
-        return True
-
-    def _place_early_return_last(self, body):
-        """Put a leading guard return after the function's main path."""
-        items = body.items
-        if (len(items) < 3 or not isinstance(items[0], ast.IfStmt)
-                or not isinstance(items[-1], ast.ReturnStmtValue)):
-            return body
-        guard = items[0]
-        early = guard.then_branch
-        end = early.items[-1] if isinstance(early, ast.CompoundStmt) and early.items else early
-        if not isinstance(end, ast.ReturnStmtValue):
-            return body
-        from uc_core.volatility import children
-        todo = [body]
-        while todo:
-            node = todo.pop()
-            if isinstance(node, (ast.Declaration, ast.LabelStmt, ast.GotoStmt, ast.AsmDeclaration)):
-                return body
-            todo.extend(children(node))
-
-        fast_items = items[1:]
-        # A conditional refill immediately before a return is usually cold.
-        # Give the nonzero case a straight path into the return.
-        refill, ret = fast_items[-2:]
-        if (isinstance(refill, ast.IfStmt) and isinstance(refill.condition, ast.UnaryOp)
-                and self._op_of(refill.condition) == "!"):
-            fast_items = [*fast_items[:-2],
-                          ast.IfStmt(condition=refill.condition.operand,
-                                     then_branch=copy.deepcopy(ret), pos=ret.pos),
-                          refill.then_branch, ret]
-        fast_path = ast.CompoundStmt(items=fast_items, pos=items[1].pos)
-        inverse = ast.UnaryOp(op="!", operand=guard.condition, pos=guard.condition.pos)
-        return ast.CompoundStmt(items=[
-            ast.IfStmt(condition=inverse, then_branch=fast_path, pos=guard.pos),
-            early,
-        ], pos=body.pos)
-
     def _gen_function(self, func) -> None:
         name = function_name(func)
         if name is None:
             return
         optnone = self._optnone_now
         has_vla = getattr(func, "_has_vla", False)
-        if self.optimize_code_speed and not optnone and not has_vla:
-            self._expose_tail_self_calls(func, name)
         self._has_vla = has_vla
         self._vla_stack = []
         self._byte_loop_address_taken = (
@@ -8653,12 +8494,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         self._holder_cache = {}
         self._holder_busy = set()
         try:
-            if not (self.optimize_code_speed and not optnone and name != "main"
-                    and self._gen_adjusted_byte_return(func.body, return_type)):
-                body = func.body
-                if self.optimize_code_speed and not optnone and not has_vla and name != "main":
-                    body = self._place_early_return_last(body)
-                self.gen_compound_stmt(body)
+            self.gen_compound_stmt(func.body)
         finally:
             self._holders = None
         if (name == "main" and not self.rom_data and
@@ -8992,14 +8828,6 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                 return False
         return True
 
-    def _unsigned_auto_word(self, expr):
-        sym = self._simple_sym(expr)
-        if sym is None or sym.is_global or expr.name.text in self._vol_names:
-            return False
-        t = _to_legacy(sym.sym_type)
-        return (self._bunsigned(t) and self._type_size(t) == 2
-                and not self._is_volatile_type(t) and not bitint.width(t))
-
     def gen_compound_stmt(self, stmt: ast.CompoundStmt) -> None:
         """Generate code for a compound statement (block)."""
         # Save block-scoped extern names for scope restoration
@@ -9020,8 +8848,6 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         self.dbgv_block_push(stmt)
         fold_words = (self.optimize_code_speed and not self._optnone_now
                       and self.type_config.int_size == 2 and not self.debug_info)
-        if fold_words:
-            from .unsigned_updates import simplify
         while i < len(items):
             if (fold_words and self.loop_ir and i + 1 < len(items)
                     and self._byte_loop_address_taken is not None
@@ -9030,18 +8856,6 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                 self._byte_loop_lowered = True
                 i += 2
                 continue
-            if (fold_words and i + 8 <= len(items)
-                    and self._byte_loop_address_taken is not None
-                    and byte_loops.try_emit_unrolled_crc(self, items, i)):
-                self._byte_loop_lowered = True
-                i += 8
-                continue
-            if fold_words and i + 1 < len(items):
-                folded = simplify(items, i, self._unsigned_auto_word)
-                if folded:
-                    expr, i = folded
-                    self._gen_block_item(ast.ExpressionStmt(expr=expr, pos=expr.pos))
-                    continue
             pair = (self._dm_pair(items[i], items[i + 1])
                     if i + 1 < len(items) else None)
             if pair is None:
@@ -9557,10 +9371,6 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
 
         # Record mapping from variable name to label for late-binding initializers
         self.ctx.static_local_labels[decl.name] = label
-        if self._fn_static_fn != func_name:
-            self._fn_static_fn = func_name
-            self._fn_static_labels = {}
-        self._fn_static_labels[decl.name] = label
 
         self.dbgv_static(decl.name, decl.var_type, label)
 
@@ -9581,12 +9391,13 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             if addr[0] is not None:
                 resolved_addr = addr
 
-        # Store type, init value, and pre-resolved address for data segment emission
-        # the statics of the function seen so far: an initializer such as
-        # { &slot, 3 } names one of them, and is emitted after the function
+        # Data emission happens after leaving this block. Capture the same
+        # symbols that lookup() sees here, including types for unevaluated
+        # operands such as sizeof(array) in an aggregate initializer.
+        externs = getattr(self.ctx, "block_externs", ())
+        scope = {k: v for k, v in self.ctx.locals.items() if k not in externs} if decl.init else {}
         self.ctx.static_locals[label] = (
-            decl.var_type, decl.init, resolved_addr,
-            dict(self._fn_static_labels), decl.alignment)
+            decl.var_type, decl.init, resolved_addr, scope, decl.alignment)
 
     def _gen_local_string_array_init(self, sym: 'Symbol', array_type: lt.ArrayType,
                                       string_lit: ast.StringLiteral,
@@ -11503,8 +11314,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                   and self._int_scalar_expr(value)
                   and not self._is_long_expr(value)):
                 # A char result goes back in A (register convention).
-                if not self._gen_byte_mask_return(value):
-                    self._gen_expr_a(value)
+                self._gen_expr_a(value)
             elif (self._char_type_signed(_to_legacy(ret_type)) is not None
                   and self._a_profitable(value)):
                 # A char result: only the low byte of the value matters.
@@ -11564,27 +11374,6 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         # Jump to function epilogue
         self.ctx.emit_instr("jp", f"@{self.ctx.current_function}_ret")
 
-    def _gen_byte_mask_return(self, value):
-        """Leave 0 or 1 in A using the zero flag from a byte AND."""
-        if (not self.optimize_code_speed or self._optnone_now or self._has_vla
-                or not isinstance(value, ast.BinaryOp) or self._op_of(value) not in ("==", "!=")
-                or not self._is_zero_operand(value.right)):
-            return False
-        mask = value.left
-        if (not isinstance(mask, ast.BinaryOp) or self._op_of(mask) != "&"
-                or not self._a_structural(mask) or not self._cmp16_operand(mask)
-                or not self._byte_kind(mask)
-                or any(self._const_int_operand(operand) is not None
-                       for operand in (mask.left, mask.right))):
-            return False
-        self._gen_expr_a(mask)
-        e = self.ctx.emit_instr
-        e("ld", "A,1")
-        cc = "Z" if self._op_of(value) == "==" else "NZ"
-        e("jp", f"{cc},@{self.ctx.current_function}_ret")
-        e("dec", "A")
-        return True
-
     def gen_if(self, stmt: ast.IfStmt) -> None:
         """Generate code for if statement."""
         else_label = self.ctx.new_label("ELSE")
@@ -11609,17 +11398,10 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         if ((self.enable_crc_stream and self._byte_loop_body is not None
              and byte_loops.try_emit_crc(self, stmt))
                 or (self._byte_loop_address_taken is not None and self.enable_blockops
-                    and (byte_loops.try_emit_copy(self, stmt) or byte_transfer.try_emit(self, stmt)))):
+                    and byte_transfer.try_emit(self, stmt))):
             # The expansion holds live state in BC, DE and HL across the
             # loop back edge. Keep later slot promotion out of this body.
             self._byte_loop_lowered = True
-            return
-        if (self.optimize_code_speed and self._byte_loop_address_taken is not None
-                and byte_loops.try_emit_difference(self, stmt)):
-            self._byte_loop_lowered = True
-            return
-        if (self.optimize_code_speed and self._byte_loop_address_taken is not None
-                and byte_loops.try_emit_reader_copy(self, stmt)):
             return
         if scan.try_emit(self, stmt) or resident.try_emit(self, stmt):
             self._byte_loop_lowered = True
@@ -11647,7 +11429,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
     def gen_do_while(self, stmt: ast.DoWhileStmt) -> None:
         """Generate code for do-while loop."""
         if (self.optimize_code_speed and self._byte_loop_address_taken is not None
-                and (byte_loops.try_emit_stride(self, stmt) or byte_transfer.try_emit(self, stmt))):
+                and byte_transfer.try_emit(self, stmt)):
             self._byte_loop_lowered = True
             return
         if scan.try_emit(self, stmt) or resident.try_emit(self, stmt):
@@ -11703,12 +11485,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         if self._fill_try(stmt):
             return
         if (self.optimize_code_speed and self._byte_loop_address_taken is not None
-                and (self.enable_blockops and byte_loops.try_emit_byte_range(self, stmt)
-                     or byte_loops.try_emit_stride(self, stmt)
-                     or word_updates.emit(self, stmt)
-                     or ir_loops.try_emit(self, stmt)
-                     or byte_loops.try_emit_crc_rounds(self, stmt)
-                     or self.enable_blockops and byte_loops.try_emit_indexed_move(self, stmt))):
+                and ir_loops.try_emit(self, stmt)):
             self._byte_loop_lowered = True
             return
         if (self.enable_byte_stores and self._byte_loop_address_taken is not None
@@ -11747,11 +11524,6 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             else:
                 with self._vol_region(stmt.init):
                     self.gen_expr_discard(stmt.init)
-
-        if (self.optimize_code_speed and self.enable_blockops
-                and self._byte_loop_address_taken is not None
-                and byte_loops.try_skip_equal_prefix(self, stmt)):
-            self._byte_loop_lowered = True
 
         # The range holds after the init clause has stored the counter, not
         # inside the init clause (which can read the old value).
@@ -13124,12 +12896,6 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             self.ctx.regs.release_reg('de', self._emit_reg)
             self.ctx.regs.mark_free('hl')
             return
-        if ((self.optimize_code_size or self.optimize_code_speed)
-                and not self._optnone_now and op in ("&", "|", "^")
-                and self._gen_narrow_bitwise_16(expr, op)):
-            self.ctx.regs.release_reg('de', self._emit_reg)
-            self.ctx.regs.mark_free('hl')
-            return
         if op in self._SWAP_CMP:
             cc = self._gen_cmp16_flags(expr, op)
             if cc is not None:
@@ -13228,44 +12994,6 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         else:
             self._gen_binary_operands_16(expr, ptr_elem_size, ptr_sub)
         self._emit_binary_op_16_tail(expr, op, ptr_elem_size, ptr_sub)
-
-    def _gen_narrow_bitwise_16(self, expr: ast.BinaryOp, op: str) -> bool:
-        if (isinstance(expr.left, _SavedAddrValue)
-                or isinstance(expr.right, _SavedAddrValue)
-                or not self._a_structural(expr)):
-            return False
-        if "u" in self._byte_kind(expr):
-            self._gen_expr_a(expr)
-            self._emit_a_to_hl(False)
-            return True
-        wide, byte = expr.left, expr.right
-        if "u" not in self._byte_kind(byte):
-            wide, byte = byte, wide
-            if "u" not in self._byte_kind(byte):
-                return False
-        # A zero-extended operand leaves the high byte of OR and XOR alone.
-        e = self.ctx.emit_instr
-        self._gen_expr_a(byte)
-        count = 0
-        source = wide
-        if isinstance(wide, ast.BinaryOp) and self._op_of(wide) == "<<":
-            count = self._const_int_operand(wide.right)
-            source = wide.left
-        sym = self._simple_sym(source)
-        if (self.optimize_code_speed and count is not None and 0 <= count <= 4
-                and sym is not None and self._type_size(sym.sym_type) == 2
-                and (sym.is_global or sym.uses_shared_storage)):
-            label = sym.label() if sym.is_global else f"??AUTO+{sym.shared_offset}"
-            e("ld", f"HL,({label})")
-            for _ in range(count):
-                e("add", "HL,HL")
-        else:
-            e("push", "AF")
-            self.gen_expr(wide)
-            e("pop", "AF")
-        self._emit_a_alu(op, "L")
-        e("ld", "L,A")
-        return True
 
     def _emit_op16_hl_de(self, op: str) -> None:
         """HL = HL op DE for + - & | ^ (left in HL, right in DE)."""
@@ -13496,32 +13224,6 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         self.ctx.regs.release_reg('de', self._emit_reg)
         self.ctx.regs.mark_free('hl')
 
-    def _gen_widening_word_product(self, left, right):
-        operands = []
-        signs = []
-        for operand in (left, right):
-            if (isinstance(operand, ast.Cast)
-                    and self._type_size(self._get_expr_type(operand)) == 4):
-                operand = operand.expr
-            if (not self._int_scalar_expr(operand) or not self._cmp16_operand(operand)
-                    or isinstance(operand, _SavedAddrValue)):
-                return False
-            t = self._arith_operand_type(operand)
-            if not isinstance(t, lt.BasicType) or self._type_size(t) not in (1, 2):
-                return False
-            signs.append(self._is_signed_type(t))
-            operands.append(operand)
-        if signs[0] != signs[1]:
-            return False
-        e = self.ctx.emit_instr
-        self.gen_expr(operands[0])
-        e("push", "HL")
-        self.gen_expr(operands[1])
-        e("ex", "DE,HL")
-        e("pop", "BC")
-        self._call_runtime("__smul16_32" if signs[0] else "__mul16_32")
-        return True
-
     def _gen_binary_op_32(self, expr: ast.BinaryOp, op: str,
                           branch: tuple[str, bool] | None = None) -> None:
         """Generate 32-bit binary operation. Result in DEHL.
@@ -13531,9 +13233,6 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         (_gen_branch)."""
         if (op in ("*", "/", "%", "<<", ">>")
                 and self._gen_const_op_32(expr, op)):
-            return
-        if (op == "*" and self.fast_embedded_runtime and not self._optnone_now
-                and self._gen_widening_word_product(expr.left, expr.right)):
             return
         if op in ("+", "-", "&", "|", "^") and self._gen_alu32(expr, op):
             return
@@ -14111,44 +13810,13 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
     def _gen_binary_op_float(self, expr: ast.BinaryOp, op: str,
                              branch: tuple[str, bool] | None = None) -> None:
         """Generate floating-point binary operation. Result in DEHL (IEEE 754)."""
-        if op == "/" and self.fold_float_division and not self._optnone_now:
-            left = self._normal_float_literal(expr.left)
-            right = self._normal_float_literal(expr.right)
-            if left is not None and right is not None:
-                # Binary64 has enough precision to round a ratio of two
-                # binary32 significands to binary32 without a double round.
-                bits = float_to_ieee754(left / right, keep_subnormal=True)
-                if 0 < (bits >> 23 & 255) < 255:
-                    self.ctx.emit_instr("ld", f"HL,{bits & 0xFFFF}")
-                    self.ctx.emit_instr("ld", f"DE,{bits >> 16}")
-                    return
         if self.optimize_code_speed and not self._optnone_now and op == "*":
-            # Conversion of an integer produces a normal float or zero.
-            # Multiplication by +1 is exact for those values. Arbitrary
-            # floats can include subnormals, which __fmul flushes.
-            for factor, value in ((expr.left, expr.right), (expr.right, expr.left)):
-                if isinstance(factor, ast.Cast) and self._is_float_expr(factor):
-                    factor = factor.expr
-                if self._normal_float_literal(factor) == 1 and not self._is_float_expr(value):
-                    self._gen_float_operand(value)
-                    return
             if isinstance(expr.left, ast.FloatLiteral) and float_value(expr.left) == 2.0:
                 self._gen_float_double(expr.right)
                 return
             if isinstance(expr.right, ast.FloatLiteral) and float_value(expr.right) == 2.0:
                 self._gen_float_double(expr.left)
                 return
-            if (self.fast_embedded_runtime and not self.isr_safe and not self.has_mac_files
-                    and isinstance(expr.left, ast.Identifier)
-                    and isinstance(expr.right, ast.Identifier)
-                    and expr.left.name.text == expr.right.name.text
-                    and not self._node_touches_volatile(expr)):
-                self._gen_float_operand(expr.left)
-                self._call_runtime("__fsquare")
-                return
-        if (self.fast_embedded_runtime and not self._optnone_now and op in self._SWAP_CMP
-                and self._gen_float_compare_constant(expr, op, branch)):
-            return
         # Float operations: right operand to __tmp32, left in DEHL, call float runtime
 
         left_is_complex = self._uses_tmp32(expr.left)
@@ -14175,8 +13843,6 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         # Left in DEHL, right in __tmp32.
         if op in ("+", "-", "*", "/"):
             runtime = {"+": "__fadd", "-": "__fsub", "*": "__fmul", "/": "__fdiv"}[op]
-            if op == "-" and self.fast_embedded_runtime and not self._optnone_now:
-                runtime = "__fsub_fast"
             self._call_runtime(runtime)
         elif op in self._SWAP_CMP:
             if branch is None:
@@ -14218,29 +13884,6 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             self.ctx.emit_instr("inc", "SP")
             self.ctx.emit_instr("inc", "SP")
             self.ctx.emit_instr("inc", "SP")
-
-    def _gen_float_compare_constant(self, expr, op, branch):
-        lhs, rhs = expr.left, expr.right
-        value = self._normal_float_literal(rhs)
-        if (self._is_zero_operand(rhs)
-                or isinstance(rhs, ast.FloatLiteral) and float_value(rhs) == 0):
-            bits = 0
-        elif value is not None and value > 0:
-            bits = float_to_ieee754(value)
-            if bits & 0x7fffff:
-                return False
-        else:
-            return False
-        self._gen_float_operand(lhs)
-        runtime = "__fcmp_zero"
-        if bits:
-            self.ctx.emit_instr("ld", f"BC,{bits >> 16}")
-            runtime = "__fcmp_positive_pow2"
-        if branch is None:
-            self._gen_comparison_float(op, runtime=runtime)
-        else:
-            self._gen_float_cmp_branch(op, *branch, runtime=runtime)
-        return True
 
     def _gen_float_cmp_branch(self, op, label, jump_if, runtime="__fcmp"):
         self._call_runtime(runtime)
@@ -17945,37 +17588,6 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                 e("ld", f"HL,{result_hl(v)}")
             return True
 
-        if (self.optimize_code_speed and not used and d and d[0] == "label"
-                and not self._node_touches_volatile(expr)):
-            # An addition to the top field wraps at the byte boundary.
-            # Scale just the increment. Its low zero bits preserve every
-            # neighboring field, without extracting the original value.
-            def same(x):
-                return (isinstance(x, ast.Member) and isinstance(x.obj, ast.Identifier)
-                        and x.obj.name.text == m.obj.name.text and x.member.text == m.member.text)
-
-            x = self._peel_int_casts(rhs)
-            if (isinstance(x, ast.BinaryOp) and self._op_of(x) == "&"
-                    and self._const_int_operand(x.right) == mask):
-                x = self._peel_int_casts(x.left)
-            if (w == 1 and isinstance(x, ast.UnaryOp)
-                    and self._op_of(x) == "!" and same(x.operand)):
-                e("ld", f"A,({d[1]})")
-                e("xor", str(fmask))
-                e("ld", f"({d[1]}),A")
-                return True
-            if (k+w == 8 and isinstance(x, ast.BinaryOp)
-                    and self._op_of(x) == "+" and same(x.left)
-                    and self._int_scalar_expr(x.right)
-                    and self._type_size(_to_legacy(self._get_expr_type(x.right))) <= 4):
-                self._gen_expr_a(x.right)
-                for _ in range(k):
-                    e("add", "A,A")
-                e("ld", f"HL,{d[1]}")
-                e("add", "A,(HL)")
-                e("ld", "(HL),A")
-                return True
-
         # rhs in A, rotated into place and masked to the field
         self._gen_expr_a(rhs)
         # A trailing ``and K`` with K inside the field already masks.
@@ -19744,26 +19356,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             return
         digits = min(self._mul_digit_forms(n, 16),
                      key=self._mul16_chain_cost)
-        cycles, size = self._mul16_chain_cost(digits)
-        if (self.fast_embedded_runtime and not self._optnone_now and
-                (n in self._mul_pages or
-                 (not self._mul_pages and len(self._loop_stmts) >= 2 and cycles >= 160))):
-            # One shared two-page table per program, only for an expensive
-            # product in a nested loop. Split x into bytes. The high byte
-            # of n*x is hi(n*L) + lo(n*H) modulo 256.
-            if n not in self._mul_pages:
-                self._mul_pages[n] = self.ctx.new_label("MULPAGE")
-            e("ld", "D,H")
-            e("ld", f"H,HIGH({self._mul_pages[n]})")
-            e("ld", "E,(HL)")
-            e("inc", "H")
-            e("ld", "A,(HL)")
-            e("dec", "H")
-            e("ld", "L,D")
-            e("add", "A,(HL)")
-            e("ld", "H,A")
-            e("ld", "L,E")
-            return
+        _, size = self._mul16_chain_cost(digits)
         if size > self._MUL16_INLINE_BYTES:
             e("ld", f"DE,{n}")
             self._call_runtime("__mul16")
@@ -24100,9 +23693,6 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         if self._is_long_long_expr(expr):
             self.ctx.runtime_used.add("__acc64")
             self._call_runtime("__ulltof" if unsigned else "__lltof")
-        elif ((self.optimize_code_size or self.fast_embedded_runtime) and not self._optnone_now
-              and self._cmp16_operand(expr) and "u" in self._byte_kind(expr)):
-            self._call_runtime("__u8tof")
         else:
             self._call_runtime("__uitof" if unsigned else "__itof")
 
@@ -24402,9 +23992,6 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         """Prove the sign of the difference is reliable for two such values."""
         if self._byte_kind(expr):
             return True
-        if isinstance(expr, (ast.Call, ast.CallNoArgs)) and isinstance(expr.func, ast.Identifier):
-            return (self._regcc_callee_plan(expr) is not None
-                    and expr.func.name.text in self._adjusted_byte_functions)
         if allow_slot and isinstance(expr, ast.Identifier) and self._holders:
             values = self._holders.get(expr.name.text, ())
             sym = self.ctx.lookup(expr.name.text)
@@ -25912,9 +25499,6 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             if isinstance(operand, ast.Identifier):
                 oname = getattr(operand.name, "text", operand.name)
                 sym = self.ctx.lookup(oname)
-                if (self._static_init_labels is not None
-                        and oname in self._static_init_labels):
-                    return (self._static_init_labels[oname], 0)
                 if sym:
                     return (sym.label(), 0)
                 elif oname in self.ctx.static_local_labels:

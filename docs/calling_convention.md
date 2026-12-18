@@ -133,7 +133,6 @@ The compiler does not do this when:
 The slot of a parameter has the same storage rules as every other local variable.
 
 - A recursive function does not use shared storage. The slots are in the stack frame, one for each activation. The prologue therefore saves a register parameter that is live across the recursive call. Two activations never use one static slot.
-- `--no-shared-storage` puts all slots in the stack frame.
 - `--isr-safe` already keeps the functions that an interrupt function reaches on the stack. Without `--isr-safe`, the compiler would put the slot of a parameter in `??AUTO`. An interrupt could then overwrite the parameter of an interrupted call. In the stack convention a parameter was safe, because it was on the stack. Therefore the compiler keeps the stack convention for every function that an interrupt function reaches, with or without `--isr-safe`.
 - The call-graph analyser sees the slot as part of the local storage of the function (`func_storage`). Two functions that can be active together never share a slot.
 

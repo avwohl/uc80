@@ -36,7 +36,7 @@ int main(void) {
 """.replace("TYPE", "unsigned long long" if unsigned else "long long").replace("PAIR", order)
     want, got, code = run_both(tmp_path, source, SPEED)
     assert got == want
-    assert "call\t__smod64" not in code and "call\t__mod64" not in code
+    assert ("call\t__mod64" if unsigned else "call\t__smod64") in code
     assert ("call\t__div64" if unsigned else "call\t__sdiv64") in code
 
 
@@ -60,7 +60,7 @@ int main(void) {
 """
     want, got, code = run_both(tmp_path, src, SPEED, *extra)
     assert got == want
-    assert ("call\t__smod64" in code) == bool(extra)
+    assert "call\t__smod64" in code
 
 
 @pytest.mark.parametrize("first, second", [
@@ -115,8 +115,8 @@ int main(void) {
     want, got, code = run_both(tmp_path, src, SPEED)
     assert got == want
     if count == 17:
-        assert re.search(r"@FORB\d+:\s+add\s+HL,HL", code, re.I)
-        assert re.search(r"djnz\s+@FORB", code, re.I)
+        assert not re.search(r"@FORB\d+:\s+add\s+HL,HL", code, re.I)
+        assert not re.search(r"djnz\s+@FORB", code, re.I)
 
 
 def test_loop_observable_updates(tmp_path):
@@ -169,4 +169,4 @@ int main(void) {
 """
     want, got, code = run_both(tmp_path, src, SPEED)
     assert got == want
-    assert "call\t__div16" not in code and "call\t__mul16" not in code
+    assert "call\t__div16" in code and "call\t__mul16" in code

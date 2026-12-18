@@ -29,11 +29,9 @@ def install(package, trial):
             trial.run(self, unit)""")
     else:
         change("reglocals_gen", """        elif res is None:
-            return
-        if self._rl_long_slots:""", f"""        elif res is None and not getattr(self, 'runtime_trial', False):
+            return""", f"""        elif res is None and not getattr(self, 'runtime_trial', False):
             return
         if getattr(self, 'runtime_trial', False) and not self.debug_info:
             from . import trial
             free = [v for v in self._rl_vars if v not in assigned]
-            base_lines = trial.promote(base_lines, free, env, trial.{trial})
-        if (res is not None or iy is not None) and self._rl_long_slots:""")
+            base_lines = trial.promote(base_lines, free, env, trial.{trial})""")

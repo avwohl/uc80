@@ -2,6 +2,7 @@
 
 import pytest
 
+from bench.experiments import speed_pairs
 from uc80 import peep_flow as flow, peep_local
 from ._faml import needs_toolchain, run_both
 
@@ -13,7 +14,7 @@ def records(*lines):
 
 def rewritten(*lines):
     rs = records(*lines)
-    flow._fast_pairs(rs)
+    speed_pairs._fast_pairs(rs)
     return [r.line.strip().lower().replace("\t", " ") for r in rs if not r.dead]
 
 
@@ -53,21 +54,20 @@ def test_pair_liveness_and_fences():
 def test_loop_copies_require_one_entry_and_an_unchanged_pointer():
     loop = ("@DO1:", "ld H,B", "ld L,C", "inc HL", "ld B,H", "ld C,L",
             "@DOCOND2:", "ld A,H", "or L", "jr nz,@DO1")
-    assert flow._carry_pointer(records(*loop))
+    assert speed_pairs._carry_pointer(records(*loop))
     for other in ("jr @DO1", "jr @DOCOND2"):
-        assert not flow._carry_pointer(records(other, *loop))
+        assert not speed_pairs._carry_pointer(records(other, *loop))
     for use in ("inc B", "call _f", "??VOL2:", "ld E,C"):
-        assert not flow._carry_pointer(records(*loop[:3], use, *loop[3:]))
-    assert not flow._carry_pointer(records(*loop[:-1], "dec HL", loop[-1]))
+        assert not speed_pairs._carry_pointer(records(*loop[:3], use, *loop[3:]))
+    assert not speed_pairs._carry_pointer(records(*loop[:-1], "dec HL", loop[-1]))
 
 
-def test_carry_branch_requires_equivalent_saved_byte(monkeypatch):
-    monkeypatch.setattr(peep_local, "FAST_STACK_COPIES", True)
+def test_saved_byte_does_not_trigger_carry_rewrite():
     def merge(saved):
         lines = records(saved, "and 128", "jr z,@ELSE1", "ld A,C", "add A,C", "xor 49",
                         "jr @END2", "@ELSE1:", "ld A,C", "add A,C", "@END2:", "ret")
         return peep_local._branch_merge_one([r.line for r in lines], 0)[0]
-    assert "\tjr\tnc,@END2" in merge("ld C,A")
+    assert "\tjr\tnc,@END2" not in merge("ld C,A")
     assert "\tjr\tnc,@END2" not in merge("ld B,A")
 
 
@@ -97,7 +97,7 @@ int main(void) {
 """
     want, got, code = run_both(tmp_path, source, *flags)
     assert got == want
-    assert ("@LDILOOP" in code) == (flags == ("--opt-code-speed",))
+    assert "@LDILOOP" not in code
 
 
 @needs_toolchain
@@ -158,7 +158,7 @@ int main(void) {
 """.replace("ELEMENT", type_name)
     want, got, code = run_both(tmp_path, src, "--opt-code-speed", *extra)
     assert got == want
-    assert "@MOVEDONE" in code and "@SWAP" in code
+    assert "@MOVEDONE" not in code and "@SWAP" not in code
 
 
 @needs_toolchain
@@ -204,4 +204,4 @@ int main(void) {
 """
     want, got, code = run_both(tmp_path, src, "--opt-code-speed")
     assert got == want
-    assert "call\t__fmul" not in code.lower()
+    assert "call\t__fmul" in code.lower()

@@ -172,13 +172,13 @@ def test_startup_variant_follows_the_bss_size(tmp_path):
     t_old = compile_c(tmp_path, big, "--no-fast-bss-clear",
                       name="o").read_text()
     assert "__bss_big" not in t_small and "LDIR" in t_small.upper()
-    assert "__bss_big:" in t_big
+    assert "__bss_big:" not in t_big
     for i, flags in enumerate(((), ("--opt-code-speed",), ("--opt-code-size",),
                                ("--opt-code-size", "--fast-bss-clear"))):
         for label in ("TIMER_START", "process"):
             source = big.replace("return", f'asm("{label}::"); return')
             mac = compile_c(tmp_path, source, *flags, name=f"t{i}").read_text()
-            assert ("__bss_big:" in mac) == (flags != ("--opt-code-size",))
+            assert ("__bss_big:" in mac) == ("--fast-bss-clear" in flags)
     assert "__bss_big:" in t_fast
     assert "__bss_big" not in t_old and "LDIR" in t_old.upper()
 

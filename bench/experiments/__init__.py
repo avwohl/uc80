@@ -6,13 +6,13 @@ proofs and negative tests needed for use as compiler optimizations.
 from pathlib import Path
 from shutil import copyfile
 
-from retention import Control
-
 TRIALS = {"stride": "speed", "paths": "size", "invariants": "speed", "divpair": "speed"}
 
 
 def install(package, trial):
     """Apply one trial in an isolated compiler. Fail on changed patch sites."""
+    from retention import Control
+
     def change(module, before, after):
         path = package / (module + ".py")
         path.write_text(Control(module, before, after).edit(path.read_text()))
@@ -38,8 +38,13 @@ def install(package, trial):
         found: dict = {}''')
     elif trial == "paths":
         args = "merged_ast, set(roots.keep) | set(roots.public) | set(roots.regcall or ())"
-        before = f"            known_args.run({args})"
-        change("main", before, before + f"""
+        # The historical pass ran under the same safety checks as known
+        # arguments. Keep those checks even though that pass is now opt-in.
+        change("main", "and args.known_args and not args.no_optimize", "and not args.no_optimize")
+        before = f"            from . import known_args\n            known_args.run({args})"
+        change("main", before, f"""            if args.known_args:
+                from . import known_args
+                known_args.run({args})
             from . import trial
             trial.run({args})""")
 
@@ -47,6 +52,8 @@ def install(package, trial):
 def _divpair(change):
     # A long division also produces a remainder. Capture it in a private
     # frame slot before the next call can overwrite the runtime scratch.
+    change("codegen", "params_of=function_params, skip=self.optnone)",
+           "params_of=function_params, skip=self.optnone, wide=self.fast_embedded_runtime)")
     kinds = "    a = fx.kind(op.left)\n    b = fx.kind(op.right)"
     change("divmod_pair", kinds, '''    if fx.wide and isinstance(op.left, ast.Identifier):
         name = _tok(op.left.name)

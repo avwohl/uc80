@@ -115,7 +115,7 @@ if another allocation can do the same work more cheaply.
   the existing newline behavior and proof that this is the bundled
   implementation.
 
-**Compiler design.** The [current loop register pass](../src/uc80/loop_regs.py)
+**Compiler design.** The [current loop register pass](https://github.com/avwohl/uc80/blob/4f16ec706fd0bc927b2649899af88d0441bdcf4b/src/uc80/loop_regs.py)
 requires a counted loop and a reload of the 32-bit value on exit.
 That excludes a scan that stops on a bit test and returns a count.
 Use definitions, uses and live values at each exit instead. For each natural

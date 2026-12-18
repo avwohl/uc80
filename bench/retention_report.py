@@ -14,7 +14,7 @@ import early
 import early_report
 import check_loop_ir
 from early_markdown import table
-from retention import (CONTROLS, FIELDS, MODES, PASS_CONTROLS, PEER_CONTROLS, RELEASE_CONTROLS,
+from retention import (CONTROLS, FIELDS, LIVE_CONTROLS, MODES, PASS_CONTROLS, PEER_CONTROLS, RELEASE_CONTROLS,
                        WORK, checksum, latest_compiler_change)
 
 SAVED = early.BENCH / "results/retention.csv.gz"
@@ -340,8 +340,8 @@ def main():
     source.add_argument("--saved", action="store_true", help="read a recorded audit")
     source.add_argument("--write", action="store_true", help="save results and, for full runs, Markdown")
     args = ap.parse_args()
-    if set(args.controls) - set(CONTROLS):
-        ap.error("unknown control")
+    if set(args.controls) - set(CONTROLS if args.saved else LIVE_CONTROLS):
+        ap.error("unknown or retired control")
     if len(set(args.controls)) != len(args.controls):
         ap.error("duplicate control")
     snapshot = None
@@ -352,7 +352,7 @@ def main():
         if args.write and set(args.controls) != snapshot[0].keys():
             ap.error("include all controls in the snapshot when recording this audit")
         args.controls = [n for n in snapshot[0] if n in args.controls]
-    names = args.controls or (RELEASE_CONTROLS if args.saved else list(CONTROLS))
+    names = args.controls or (RELEASE_CONTROLS if args.saved else list(LIVE_CONTROLS))
     rows = load(names, args.saved)
     checks = results(rows, names)
     if args.write:

@@ -186,7 +186,7 @@ int main(void) {
     baseline = build_and_run(tmp_path, source)
     speed = build_and_run(tmp_path, source, args=("--opt-code-speed", *extra))
     assert speed == baseline
-    assert "call	__fsquare" in (tmp_path / "prog.mac").read_text().lower()
+    assert "call	__fsquare" not in (tmp_path / "prog.mac").read_text().lower()
 
 
 def test_int_to_float_rounds_to_nearest_even(tmp_path):

@@ -1,0 +1,2502 @@
+{
+  "alg-armstrong_number": {
+    "output": "0\n0\n0\n1\n0\n0\n0\n0\n0\n0\n",
+    "path": "math/armstrong_number.c",
+    "sha256": "d9589198a97b7d6dd74670d6ae3812a50cab6f267ce3734deb9f8ad210c13443"
+  },
+  "alg-binary_to_decimal": {
+    "output": "717\n",
+    "path": "conversions/binary_to_decimal.c",
+    "sha256": "dd619146a65a988145bb4cb0f3e0f010e5d1cb5973a2f94f9a8b398d5805a89c"
+  },
+  "alg-bisection_method": {
+    "output": "1.8474\n",
+    "path": "numerical_methods/bisection_method.c",
+    "sha256": "e4f4bba3e6189a4bdbf3827f1d7eb4fa64bcd420b3315e7f094935209f48c5f6"
+  },
+  "alg-comb_sort": {
+    "output": "2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n13\n17\n",
+    "path": "sorting/comb_sort.c",
+    "sha256": "bd2c27e4a832ccb46f8f34da69e963854476ccea66fe5d2d4549b60f6ae389d6"
+  },
+  "alg-cycle_sort": {
+    "output": "2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n13\n17\n",
+    "path": "sorting/cycle_sort.c",
+    "sha256": "56f805d3c54deaf6de5a73ad0b21d6aa4a0794bb4088d76f3ce25c416b26f6e5"
+  },
+  "alg-demonetization": {
+    "output": "22\n",
+    "path": "misc/demonetization.c",
+    "sha256": "d4d96c502e03598995e64ae5b2b4682a0adb9604e9e4b9a4229e323c9a76fe81"
+  },
+  "alg-fibonacci_search": {
+    "output": "1\n3\n4\n-1\n-1\n-1\n8\n",
+    "path": "searching/fibonacci_search.c",
+    "sha256": "b15500279f93f28f545fd48fe49d45bf993a258f5aab794a9e54bced4c2f14c3"
+  },
+  "alg-hash_adler32": {
+    "output": "1345259330\n",
+    "path": "hash/hash_adler32.c",
+    "sha256": "792de7ab9bc5c38940637192d2f6fafc2b3d341790a130611c2cb8cc9c7dab6b"
+  },
+  "alg-hash_crc32": {
+    "output": "414463787\n",
+    "path": "hash/hash_crc32.c",
+    "sha256": "7e38d7b84f2d684ecc4dd0b8769bfd319079572a50b7fe0a3c963f5a2dabeda6"
+  },
+  "alg-hash_djb2": {
+    "output": "6492716992299560070\n",
+    "path": "hash/hash_djb2.c",
+    "sha256": "46280a2194dc80ea346329bd05788014fa903fff1dcd749496307e352092f8be"
+  },
+  "alg-hash_sdbm": {
+    "output": "7689906631436967799\n",
+    "path": "hash/hash_sdbm.c",
+    "sha256": "bbb5a65acc5a44591394662b35b5436bfcc542c96fcb303674cb480a82961cb2"
+  },
+  "alg-hash_xor8": {
+    "output": "191\n",
+    "path": "hash/hash_xor8.c",
+    "sha256": "089522492eeed0137b9696de8268fe69d0dda410b5b42f3852835b9ef434af71"
+  },
+  "alg-int_to_string": {
+    "output": "b93\n",
+    "path": "conversions/int_to_string.c",
+    "sha256": "a9d215d0880bffa2567d2517a0ccb3d01b7fea3d1d36480cda52944ac556ecba"
+  },
+  "alg-interpolation_search": {
+    "output": "1\n3\n4\n-1\n-1\n-1\n8\n",
+    "path": "searching/interpolation_search.c",
+    "sha256": "350888e61876091359b14a4ce21ebebce268b9dfd39b056f1361de05c0a37cb7"
+  },
+  "alg-jump_search": {
+    "output": "1\n3\n4\n-1\n-1\n-1\n8\n",
+    "path": "searching/jump_search.c",
+    "sha256": "3ee1b2595d16c028405f5a7093a4e28ce00d4d95dcfdd4c0787da4bb81ed3210"
+  },
+  "alg-lexicographic_permutations": {
+    "output": "ABCD\nABDC\nACBD\nACDB\nADBC\nADCB\nBACD\nBADC\nBCAD\nBCDA\nBDAC\nBDCA\nCABD\nCADB\nCBAD\nCBDA\nCDAB\nCDBA\nDABC\nDACB\nDBAC\nDBCA\nDCAB\nDCBA\n",
+    "path": "misc/lexicographic_permutations.c",
+    "sha256": "787cf908baf12303144ec64c0899ce81186384ace5a2c11f20540e96330900ab"
+  },
+  "alg-lu_decompose": {
+    "output": "1.000 2.000\n0.000 3.000\n0.000 4.000\n0.500 0.000\n1.000 1.500\n0.000 0.000\n2.000 0.000\n-2.667 0.000\n1.000 -5.000\n",
+    "path": "numerical_methods/lu_decompose.c",
+    "sha256": "829da664427bd6219ecda4dc9bd60a559e1e38458d508538769f0d919354a70c"
+  },
+  "alg-pancake_sort": {
+    "output": "2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n13\n17\n",
+    "path": "sorting/pancake_sort.c",
+    "sha256": "b178d4c812e7863c67c663f66a588b8c5bd59a224f7cefda9d2762a392afb5d1"
+  },
+  "alg-patience_sort": {
+    "output": "2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n13\n17\n",
+    "path": "sorting/patience_sort.c",
+    "sha256": "434d799bdef43a27ec2c6ee59815cbce8431f3f80f67c58c761fe70804cab0ea"
+  },
+  "alg-pid": {
+    "output": "6.3750\n1.6250\n-0.3125\n-1.9375\n1.5625\n",
+    "path": "misc/pid.c",
+    "sha256": "b2cffcdb93e9157a327c793c25109b9057e724114b71fe3fa486b9cccdd98e87"
+  },
+  "alg-pigeonhole_sort": {
+    "output": "2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n13\n17\n",
+    "path": "sorting/pigeonhole_sort.c",
+    "sha256": "bf37dd3d726dbfd4005c9e6707b8b1dda8082fd9135042d6a186c5573c1708b6"
+  },
+  "alg-secant_method": {
+    "output": "1.7321\n",
+    "path": "numerical_methods/secant_method.c",
+    "sha256": "80aededff29e5a51a1fe6f7d510c8ff95d912eb94cbdd01022feca1290c4c2f8"
+  },
+  "alg-shell_sort2": {
+    "output": "2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n13\n17\n",
+    "path": "sorting/shell_sort2.c",
+    "sha256": "06cf77306a7b7cd15b4245e0592c810d132c8c24805950d43095a6e22d3aca39"
+  },
+  "alg-shunting_yard": {
+    "output": "3+4*2/(1-5) \n",
+    "path": "misc/shunting_yard.c",
+    "sha256": "9f96707375a9140e66f1cafcea4362b0282156f80318c114e942a047bb81c555"
+  },
+  "alg-strong_number": {
+    "output": "0\n0\n0\n0\n0\n1\n0\n0\n0\n0\n0\n",
+    "path": "math/strong_number.c",
+    "sha256": "15ad85b2912c18c7b29ad4fd764056d7094d453a168c08e483fb7abab6e80310"
+  },
+  "alg-ternary_search": {
+    "output": "1\n3\n4\n-1\n-1\n-1\n8\n",
+    "path": "searching/ternary_search.c",
+    "sha256": "6c0080f197b5b3484347e7f9ce67a4317d3bc149b5ae72124cb9b86140464f38"
+  },
+  "calg-arraylist": {
+    "output": "12345678\n",
+    "path": "src/arraylist.c",
+    "sha256": "729d6aa1e5e4a412b130a3b8b83b0db77e09461d58025355bbbf4c1ca34b2be9"
+  },
+  "calg-avl-tree": {
+    "output": "83572461\n",
+    "path": "src/avl-tree.c",
+    "sha256": "6a12f059f7cb9f6990f2007549050e2c0cafd90d638a6c41d723aa913565ab96"
+  },
+  "calg-binary-heap": {
+    "output": "12345678\n",
+    "path": "src/binary-heap.c",
+    "sha256": "659ce185f1e0d69d01a5351be37a0e2682d10652d3f95d3bf1a94a52f23b1787"
+  },
+  "calg-binomial-heap": {
+    "output": "87654321\n",
+    "path": "src/binomial-heap.c",
+    "sha256": "9b32111f235ce952aba36239e808435c8a8a1839bfc4b5705b1b4e1d2de7a540"
+  },
+  "calg-bloom-filter": {
+    "output": "10101010\n",
+    "path": "src/bloom-filter.c",
+    "sha256": "943c93750cce7d63e465acdcae02545fb880d4094b9127dd3f6471a8fa82eb31"
+  },
+  "calg-hash-table": {
+    "output": "42753816\n",
+    "path": "src/hash-table.c",
+    "sha256": "d62bc17f06cb293bf67ef4e172311246c535197978449d3d1a402a77e314f8d4"
+  },
+  "calg-list": {
+    "output": "12345678\n",
+    "path": "src/list.c",
+    "sha256": "2ee6998afd94f7c2cee81a8a47bdf5aaa788a93134d875a170dc40eb967fa7dd"
+  },
+  "calg-queue": {
+    "output": "37418625\n",
+    "path": "src/queue.c",
+    "sha256": "c95ccf1f4c93afcc3aeb364dd15b2384ac437f387e584a2008223660767cf146"
+  },
+  "calg-rb-tree": {
+    "output": "18357246\n",
+    "path": "src/rb-tree.c",
+    "sha256": "d5a1842ec07bd2fe86257ff0f956df8d9229995f996a86877498433429eda7f9"
+  },
+  "calg-set": {
+    "output": "10110110\n",
+    "path": "src/set.c",
+    "sha256": "3134e197e63538d211af245c5789d1fb46b92c748a91b5f05d1944c95d7bf6f9"
+  },
+  "calg-slist": {
+    "output": "12345678\n",
+    "path": "src/slist.c",
+    "sha256": "ccd895e0cd8418c13f3270bdd68fc86fe22e7537ca7c2e715d0132e473f7fcf0"
+  },
+  "calg-sortedarray": {
+    "output": "12345678\n",
+    "path": "src/sortedarray.c",
+    "sha256": "c8225ce197aa4f7fa4fa939a289f3c4ac82a1db82711956865d5b93dceabfaee"
+  },
+  "calg-trie": {
+    "output": "35724618\n",
+    "path": "src/trie.c",
+    "sha256": "bcfb9602315d935cd0bd628190b8c0f4ee4813ae72a482a06af4f465fa5f7b19"
+  },
+  "fix-asin": {
+    "output": "5726\n13988\n22685\n31652\n41061\n51389\n63763\n",
+    "path": "libfixmath/fix16_trig.c",
+    "sha256": "5a45f85ea91a8202574f518a44ce483abe982bd1f7433485cf43b6435cda45f0"
+  },
+  "fix-atan2": {
+    "output": "12636\n28280\n40821\n50492\n57975\n63847\n68532\n",
+    "path": "libfixmath/fix16_trig.c",
+    "sha256": "9dd6f5e6a7b1f884d7def3275761ffc2e92033aade5698cc629ad35221daebf6"
+  },
+  "fix-div": {
+    "output": "21675\n48852\n76028\n103204\n130381\n157557\n184734\n",
+    "path": "libfixmath/fix16.c",
+    "sha256": "44898ac7b5b1aa3e3669282cf75fb3a4782d77cb0cb63055f42cb577033f04e8"
+  },
+  "fix-exp": {
+    "output": "72223\n81578\n92146\n104083\n117566\n132795\n149997\n",
+    "path": "libfixmath/fix16_exp.c",
+    "sha256": "a627e578bab02e32f86738265a8654df911e0fa1172aba3bbef6cbd741dda501"
+  },
+  "fix-format": {
+    "output": "0.0972\n0.2190\n0.3408\n0.4626\n0.5844\n0.7062\n0.8280\n",
+    "path": "libfixmath/fix16_str.c",
+    "sha256": "970a49dbc029a1cace41ef361698905fe2a06aef8155fa280785e85127cd4379"
+  },
+  "fix-lerp": {
+    "output": "6367\n21097\n34078\n45308\n54789\n62520\n68501\n",
+    "path": "libfixmath/fix16.c",
+    "sha256": "d2d3309d51401d65a8106b478591e48cf3f9bc1fa70e8eb90cdf3e885bb5b6be"
+  },
+  "fix-log": {
+    "output": "-152795\n-99539\n-70552\n-50523\n-35204\n-22797\n-12368\n",
+    "path": "libfixmath/fix16_exp.c",
+    "sha256": "cb870bfbbe6657d3afab01e03d0c13b8d4d5bdbb82a7b2e4113bd4695aa87f11"
+  },
+  "fix-log2": {
+    "output": "-220437\n-143605\n-101785\n-72890\n-50789\n-32888\n-17843\n",
+    "path": "libfixmath/fix16_exp.c",
+    "sha256": "f1671808d51899d42fae99256358b233f03056e0a594002349f475ab025733f7"
+  },
+  "fix-mod": {
+    "output": "6367\n14350\n7060\n15043\n7753\n463\n8446\n",
+    "path": "libfixmath/fix16.c",
+    "sha256": "15de31dee8f99ebc82f22afb4faa87f5013afe60f635ae002cc315d9f715b9e7"
+  },
+  "fix-mul": {
+    "output": "11384\n25657\n39930\n54203\n68475\n82748\n97021\n",
+    "path": "libfixmath/fix16.c",
+    "sha256": "d45ae558a8b12a8b4f528876b891351f9f93ce4d72b1853e443e355e394d45dd"
+  },
+  "fix-parse": {
+    "output": "1311\n65536\n2064384\n20906\n176947\n4096\n1640366\n",
+    "path": "libfixmath/fix16_str.c",
+    "sha256": "004175849523528099f3b3acdbf022272b77f430b233efdcbef589ac416547a1"
+  },
+  "fix-sin": {
+    "output": "6357\n14236\n21903\n29246\n36156\n42529\n48274\n",
+    "path": "libfixmath/fix16_trig.c",
+    "sha256": "50c59f9a17ca8567844720a4edc18879ac1f1033158385522df14852b1783596"
+  },
+  "fix-sqrt": {
+    "output": "20427\n30667\n38257\n44573\n50100\n55074\n59635\n",
+    "path": "libfixmath/fix16_sqrt.c",
+    "sha256": "70c1ed553e3d65d912c232fc1a98231afc85c9dfc5f9b9c401f53517752cdf8e"
+  },
+  "gsl-absdev": {
+    "output": "4.5200\n",
+    "path": "statistics/absdev_source.c",
+    "sha256": "025a99bda986434ad29c268cb37a75ba836054b50f1934a15915efeaf7e8eee6"
+  },
+  "gsl-cmrg": {
+    "output": "189416425\n1132566147\n269671942\n221251496\n1012090588\n1715949790\n1828521940\n674655879\n849569112\n1120568450\n1472827771\n1793767575\n685849818\n1796131277\n1757789740\n1623961582\n",
+    "path": "rng/cmrg.c",
+    "sha256": "8b8bace9f900eba99d4846dbfc16963585a3e340e4f73407eb2d3001f458ff25"
+  },
+  "gsl-covariance": {
+    "output": "0.7333\n",
+    "path": "statistics/covariance_source.c",
+    "sha256": "62cd481a4353c3e4c6a6533271423c553028efefea9598966b457c9f352398b0"
+  },
+  "gsl-fishman2x": {
+    "output": "234949\n1574409360\n597319637\n1322118039\n1248791332\n388566048\n507143345\n1617206539\n1318519572\n1622649272\n1250241413\n1275339732\n141099456\n1996122090\n1657301615\n895872107\n",
+    "path": "rng/fishman2x.c",
+    "sha256": "f307e371452ff6cf36f6bcb768eb69aea15e4368f71a83ae39f6988118d30aaf"
+  },
+  "gsl-gastwirth": {
+    "output": "8.3000\n",
+    "path": "statistics/gastwirth_source.c",
+    "sha256": "e1ec10320f860daa4ee8ee680f263abd30b20dbb73e9b3d5d6a46b17a0c4e2af"
+  },
+  "gsl-knuthran": {
+    "output": "360448518\n28691256\n935874709\n470057452\n219101324\n796024181\n455721678\n112079537\n1041654348\n607155689\n1053989830\n567889933\n124852107\n472333413\n435584315\n257917647\n",
+    "path": "rng/knuthran.c",
+    "sha256": "fb4e040fc58520f5755c870c0ee5599b34df5fb7ce53bd61bace902852ecad54"
+  },
+  "gsl-kurtosis": {
+    "output": "-0.9512\n",
+    "path": "statistics/kurtosis_source.c",
+    "sha256": "290946ed275c9f72ba2739391a9a3581ce995f8874129d5bef21df54beefb1a7"
+  },
+  "gsl-lag1": {
+    "output": "-0.0340\n",
+    "path": "statistics/lag1_source.c",
+    "sha256": "8b0d1ddc29566c1cd5335f255b4165496d3a4ceeafcb6de08aafef5746f35718"
+  },
+  "gsl-mrg": {
+    "output": "442420104\n136775282\n748126724\n1563986144\n1611454290\n2124180714\n1685051525\n117442892\n194042772\n1099385971\n1352346774\n208900828\n497675371\n202636859\n1210125908\n2087326193\n",
+    "path": "rng/mrg.c",
+    "sha256": "c66c63fbaab7b47bf79c229790bf4332565491a2abb05a043a257d7e0bce9859"
+  },
+  "gsl-mt": {
+    "output": "1228591826\n124517975\n4115032080\n1384409982\n3308468834\n2626096791\n4238574394\n2776367132\n894063868\n1481429725\n588054246\n946111068\n3901435770\n3943087530\n294800174\n4020846342\n",
+    "path": "rng/mt.c",
+    "sha256": "cfa9c04e8d7530e2cdd3b113c6faf5d0871200842041674980907a4453859f2b"
+  },
+  "gsl-p_variance": {
+    "output": "36.0444\n",
+    "path": "statistics/p_variance_source.c",
+    "sha256": "c51b6983ec7da2112db77cd6007cd24aeee81fa14439adb20a0cc5ee3625cc1e"
+  },
+  "gsl-quantiles": {
+    "output": "7.0000\n",
+    "path": "statistics/quantiles_source.c",
+    "sha256": "6e5941b3c8dbd3a39bc803bb26677fc4fd9b68d09195e2e97e98484b3d447e8e"
+  },
+  "gsl-r250": {
+    "output": "484595628\n2244209220\n330448028\n3452542244\n599218540\n2559133828\n1874868156\n3550356772\n2309095020\n3434592964\n241495324\n2545340772\n1295303468\n2004673284\n3878075516\n2793398756\n",
+    "path": "rng/r250.c",
+    "sha256": "6ff23f249cb41d279fa20434770d6a12cb8a5d94e1d822f10bf0bd31f52f328d"
+  },
+  "gsl-ran1": {
+    "output": "1582498798\n1730079197\n1411563950\n1902423923\n218844763\n1313821056\n2023069629\n2094826863\n124959026\n1550824539\n985821422\n718960571\n1413485448\n760275535\n1924102532\n423217095\n",
+    "path": "rng/ran1.c",
+    "sha256": "c8ae35cb933c8fed0ae008f590ea395f03276239e77cd255b230a2a8051c2a61"
+  },
+  "gsl-ran2": {
+    "output": "1352191346\n1104022097\n1451679310\n558497115\n1795707145\n638992006\n62004378\n530308397\n634481141\n665948546\n1346268053\n97339452\n264070826\n442740441\n1077847065\n1354935316\n",
+    "path": "rng/ran2.c",
+    "sha256": "88f410b8d6a9f7f4598f3f6142487825a3d6115defa5dd9e7f2e67fd178dfb43"
+  },
+  "gsl-ran3": {
+    "output": "227332288\n478430118\n990534977\n328416390\n851939204\n8331287\n342153005\n219697683\n185928860\n774952682\n617280045\n463268471\n332209015\n630713672\n141860725\n340948890\n",
+    "path": "rng/ran3.c",
+    "sha256": "6c23c15de5aacb565925376885b0e28b0eee35c5f93033249a8263fdbb799129"
+  },
+  "gsl-rand48": {
+    "output": "711674383\n2543507000\n4244218368\n1295405617\n906522884\n2065005324\n212387950\n2750790748\n207398920\n7000063\n2173703387\n695149670\n573774042\n783834559\n2781646287\n1961360043\n",
+    "path": "rng/rand48.c",
+    "sha256": "63265519a90f00eb4353116d15aef77dedcf0a1ee59a61647bb43da55be87e8e"
+  },
+  "gsl-ranf": {
+    "output": "0\n3862870542\n2487104758\n1893326398\n3522372486\n1240922130\n4170115145\n3593623933\n977395702\n3577603345\n2913339261\n2799069618\n2841235223\n620152690\n1805863545\n3263299135\n",
+    "path": "rng/ranf.c",
+    "sha256": "a88db3bff9356c67784b2efd1caa86ec5ab4cbaf9f8a3d3e1da67c2c0ce736bd"
+  },
+  "gsl-ranlux": {
+    "output": "5414794\n11374398\n8344904\n5392624\n13919069\n10269837\n125248\n5272536\n1470188\n10189540\n10916491\n10011460\n12484523\n10825427\n6978423\n16396729\n",
+    "path": "rng/ranlux.c",
+    "sha256": "a0e60adc1260941adbcbe34738c52cf7e1aa581a0461208e032d9ccee7bc5094"
+  },
+  "gsl-ranmar": {
+    "output": "15705585\n15425028\n10729366\n3685842\n13219368\n16488888\n13534322\n8715682\n11454403\n8093999\n10413121\n11870397\n5906796\n11133405\n74240\n7340331\n",
+    "path": "rng/ranmar.c",
+    "sha256": "85f099d9b9db6cd856adaa487140cc3468fc5e0eed0a59ddf58385a0a6fe8821"
+  },
+  "gsl-select": {
+    "output": "10.0000\n",
+    "path": "statistics/select_source.c",
+    "sha256": "4cdcc3d37972642c1b0b5a849244bf0085ce3890586d3770f58d1954af8b92ad"
+  },
+  "gsl-skew": {
+    "output": "0.7159\n",
+    "path": "statistics/skew_source.c",
+    "sha256": "3abc3b99eba53b41d1030ab7d430bf97a4c48a8eeed5be0b6bf743cab7ed9012"
+  },
+  "gsl-taus": {
+    "output": "245953098\n344653107\n397714061\n3203604696\n3664642317\n2335799485\n3955311081\n3055611162\n947666985\n621532810\n1810298595\n1572149034\n3476148396\n188258030\n4108827661\n690488051\n",
+    "path": "rng/taus.c",
+    "sha256": "b902156d4390baaa9b3faf12fd07af6b9c92b5db971df78bad916046af205fcd"
+  },
+  "gsl-trmean": {
+    "output": "8.3333\n",
+    "path": "statistics/trmean_source.c",
+    "sha256": "a3e8ac7c6e05e54bdd971d6edd5bf82b8c982f0d56a24038de88c700b8e7e8cc"
+  },
+  "gsl-tt": {
+    "output": "42665876\n3245886379\n4131297737\n3258196479\n1972899607\n3682513661\n58750311\n4061055477\n2961905780\n3369689578\n3628908187\n2444420761\n2076100049\n3736921439\n679086013\n454413902\n",
+    "path": "rng/tt.c",
+    "sha256": "e234a9eafd3471e1a4852455333d1090e0d3470cff7b7e25a4159cc31f6b6955"
+  },
+  "gsl-ttest": {
+    "output": "-1.0429\n",
+    "path": "statistics/ttest_source.c",
+    "sha256": "0b7e3d023d0d213bd2f66c7d9ea2cfdea54d6c8178dfb256f476aea0341591f9"
+  },
+  "gsl-uni": {
+    "output": "19312\n25391\n16879\n9135\n13424\n7009\n27459\n10296\n19579\n4945\n10277\n19196\n23092\n27467\n31173\n2638\n",
+    "path": "rng/uni.c",
+    "sha256": "b7da48be7715b537ecbd480a467eec36a751837fc05757234356844886fe384b"
+  },
+  "gsl-wabsdev": {
+    "output": "4.6400\n",
+    "path": "statistics/wabsdev_source.c",
+    "sha256": "0c3f91234cf1f6a09f6e9d37cd9ddbddbadc58b8b71e97c94bd69ae04ba4ae73"
+  },
+  "gsl-wkurtosis": {
+    "output": "-0.9555\n",
+    "path": "statistics/wkurtosis_source.c",
+    "sha256": "150ef57c9add616d9460d51b192df7034ada6152b359076ea1d4c0561eb73021"
+  },
+  "gsl-wmean": {
+    "output": "8.9500\n",
+    "path": "statistics/wmean_source.c",
+    "sha256": "1f5434ad1658eb8a31db489d149d132e7d33a6aac976368faa16a42080e4dcc7"
+  },
+  "gsl-wskew": {
+    "output": "0.8104\n",
+    "path": "statistics/wskew_source.c",
+    "sha256": "84045b7061f4a88c963dc933abc1a5ddcb983888121f399fada83bea5bfe183a"
+  },
+  "gsl-wvariance": {
+    "output": "38.7971\n",
+    "path": "statistics/wvariance_source.c",
+    "sha256": "44b41d04f0c121ba4b80e713b01750b72952e318a1781c499a614a23fdddba24"
+  },
+  "gsl-zuf": {
+    "output": "1431062\n16578278\n8448687\n1129288\n11594238\n5159956\n15698694\n13330766\n10102885\n3379618\n12828402\n15417072\n7290834\n10723067\n1179665\n7590131\n",
+    "path": "rng/zuf.c",
+    "sha256": "b530111f9986aeed907bd35b75d31e1310341165f9bd87003a42e130c015068a"
+  },
+  "heatshrink-demo": {
+    "output": "b0db2e168b0c82c572b0ddadf2005f82c6c6031b95b2d36509f84e80a90a\n",
+    "path": "heatshrink_encoder.c",
+    "sha256": "7c7e4dfe07e968c47c3aa793976e527136c5752b8b4248761590162c55baacd6"
+  },
+  "ht-demo": {
+    "output": "oak 3\nbeech 1\nelm 2\noak 3\nfir 2\noak 3\nash 1\nelm 2\nbirch 1\nfir 2\nyew 1\n",
+    "path": "ht.c",
+    "sha256": "d64550c6a9f96c153db44681134788739353d1dd40f66344d35ae9e2971bf478"
+  },
+  "inih-demo": {
+    "output": "[machine] name=Kaypro\n[machine] ram=64\n[serial] port=A\n[serial] speed=19200\nstatus 0\n",
+    "path": "ini.c",
+    "sha256": "9080d6c0adaacb33a0f8c2566c83ddc81cbb8178a251c95d1b174027cc7366f5"
+  },
+  "jsmn-demo": {
+    "output": "1 4 {\"name\":\"oak\",\"ports\":[42,65,77],\"on\":true,\"groups\":{\"alpha\":1,\"beta\":2}}\n4 1 name\n4 0 oak\n4 1 ports\n2 3 [42,65,77]\n8 0 42\n8 0 65\n8 0 77\n4 1 on\n8 0 true\n4 1 groups\n1 2 {\"alpha\":1,\"beta\":2}\n4 1 alpha\n8 0 1\n4 1 beta\n8 0 2\n",
+    "path": "jsmn.h",
+    "sha256": "2af8fda7434ffd58a8231ac32b7fbc695690196340468a51b9d028a99cda897b"
+  },
+  "lc-1005": {
+    "output": "8\n",
+    "path": "leetcode-c-sol/1005_maximize-sum-of-array-after-k-negations/1005_maximize-sum-of-array-after-k-negations.c",
+    "sha256": "e1db654ff85d9a304ccce5d0da8c0370ffecd366a31656cfc83ec0be8efe3697"
+  },
+  "lc-1007": {
+    "output": "2\n",
+    "path": "leetcode-c-sol/1007_minimum-domino-rotations-for-equal-row/1007_minimum-domino-rotations-for-equal-row.c",
+    "sha256": "002eedebe23c2b3d4b2058063f8d576b96c91931b54011519a902fe58ce88bfd"
+  },
+  "lc-1010": {
+    "output": "3\n",
+    "path": "leetcode-c-sol/1010_pairs-of-songs-with-total-durations-divisible-by-60/1010_pairs-of-songs-with-total-durations-divisible-by-60.c",
+    "sha256": "2b213f067af3ed38340e014211d78c52f32c85d6b5a7b67c7b5049afc8f0379c"
+  },
+  "lc-1025": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/1025_divisor-game/1025_divisor-game.c",
+    "sha256": "74ceafcc3d29926dd5f713384d9271253f751eb8a1890dc2259e247430532433"
+  },
+  "lc-1035": {
+    "output": "2\n",
+    "path": "leetcode-c-sol/1035_uncrossed-lines/1035_uncrossed-lines.c",
+    "sha256": "e1a3eb8db3266246bf6ea3bda781a2743be568609b9e3403ef5d11885300773b"
+  },
+  "lc-1043": {
+    "output": "84\n",
+    "path": "leetcode-c-sol/1043_partition-array-for-maximum-sum/1043_partition-array-for-maximum-sum.c",
+    "sha256": "82b713a0b2d79f2ec4f572af5128c8e647155a38d67607def3f406c077354940"
+  },
+  "lc-1046": {
+    "output": "8 7 4 1 2 1 \n1\n",
+    "path": "leetcode-c-sol/1046_last-stone-weight/1046_last-stone-weight.c",
+    "sha256": "c28798f27baf4c07529ed01c53eb2395849e48b250dd62ab192bfb6ce6a6ad4b"
+  },
+  "lc-1051": {
+    "output": "3\n",
+    "path": "leetcode-c-sol/1051_height-checker/1051_height-checker.c",
+    "sha256": "96ed02a60f5d19047af72cd607f28f11fcb2b1fc4058b614e82892f882f2fe7a"
+  },
+  "lc-1055": {
+    "output": "3\n",
+    "path": "leetcode-c-sol/1055_shortest-way-to-form-string/1055_shortest-way-to-form-string.c",
+    "sha256": "bed7202c7bb4ef9af04ccd2844f6fd5603c13089a7d5383fb5825b40f54bc50d"
+  },
+  "lc-1060": {
+    "output": "8\n",
+    "path": "leetcode-c-sol/1060_missing-element-in-sorted-array/1060_missing-element-in-sorted-array.c",
+    "sha256": "75317feee1bc10cfc63612c11c3f5e1fe8921ab26e1ec86dc9607c6cc72f539e"
+  },
+  "lc-1064": {
+    "output": "3\n",
+    "path": "leetcode-c-sol/1064_fixed-point/1064_fixed-point.c",
+    "sha256": "ebb3a3e6b76679360aca2e5685dc6de2d1e6a49cdc941404dccc8e1cb792480a"
+  },
+  "lc-1085": {
+    "output": "0\n",
+    "path": "leetcode-c-sol/1085_sum-of-digits-in-the-minimum-number/1085_sum-of-digits-in-the-minimum-number.c",
+    "sha256": "d7d71f578b152b726f1e71b8940dc2477fa80411a64a9e61e58ad5bdea463ade"
+  },
+  "lc-1099": {
+    "output": "58\n",
+    "path": "leetcode-c-sol/1099_two-sum-less-than-k/1099_two-sum-less-than-k.c",
+    "sha256": "ddbb332b5b246af0c13223d912ecd6c411a1d2d23fa03d0f7d1169f768996222"
+  },
+  "lc-1130": {
+    "output": "74\n",
+    "path": "leetcode-c-sol/1130_minimum-cost-tree-from-leaf-values/1130_minimum-cost-tree-from-leaf-values.c",
+    "sha256": "5bf9badf55753e881805cb4741e2708c29ab5914ea5274b1c25acc2b678599d5"
+  },
+  "lc-1143": {
+    "output": "4\n",
+    "path": "leetcode-c-sol/1143_longest-common-subsequence/1143_longest-common-subsequence.c",
+    "sha256": "ae4d81ac16cfe43ee1534661039f1f233c99c47d9eb4af4e783b74ddcf2e6111"
+  },
+  "lc-1150": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/1150_check-if-a-number-is-majority-element-in-a-sorted-array/1150_check-if-a-number-is-majority-element-in-a-sorted-array.c",
+    "sha256": "419399ba87c4845952f7dee2bfd33f29b031e09e337cb9aeb6dc3ea9630256b8"
+  },
+  "lc-1197": {
+    "output": "4\n",
+    "path": "leetcode-c-sol/1197_minimum-knight-moves/1197_minimum-knight-moves.c",
+    "sha256": "2b4ebdb7ad214d19c8ea832d8fffba310c09b335c4bff3dd1185086b1af8b0bc"
+  },
+  "lc-1208": {
+    "output": "5\n",
+    "path": "leetcode-c-sol/1208_get-equal-substrings-within-budget/1208_get-equal-substrings-within-budget.c",
+    "sha256": "31f55a1ec5a231d4bfab3d81510f5e03d1c91857d6c30affe9807f40f776e0fc"
+  },
+  "lc-1221": {
+    "output": "4\n",
+    "path": "leetcode-c-sol/1221_split-a-string-in-balanced-strings/1221_split-a-string-in-balanced-strings.c",
+    "sha256": "c66576c5b629f0cc070b987c66fa1c093c643bd0f879c1c5d84a0252002a40b5"
+  },
+  "lc-1248": {
+    "output": "2\n",
+    "path": "leetcode-c-sol/1248_count-number-of-nice-subarrays/1248_count-number-of-nice-subarrays.c",
+    "sha256": "ed8e0ea5210dce00ad872972705bdc198ede1e4c86cbedebc735ea1c8bd011b6"
+  },
+  "lc-128": {
+    "output": "4\n",
+    "path": "leetcode-c-sol/0128_longest-consecutive-sequence/0128_longest-consecutive-sequence.c",
+    "sha256": "d4c710ba3b49c60e759f9912d7535f402ae20a5855ede821585f01748dbaa7c5"
+  },
+  "lc-134": {
+    "output": "3\n",
+    "path": "leetcode-c-sol/0134_gas-station/0134_gas-station.c",
+    "sha256": "1ca6b6f7d0eb5d1314df509074731430523df4c0908d3d4235a06a9d33920f26"
+  },
+  "lc-1346": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/1346_check-if-n-and-its-double-exist/1346_check-if-n-and-its-double-exist.c",
+    "sha256": "8ff5d7a3bc6a65d5b751ef8bdce55040bf1c514bb12471d1cc490c2a98c5da5b"
+  },
+  "lc-135": {
+    "output": "10\n",
+    "path": "leetcode-c-sol/0135_Candy/0135_Candy.c",
+    "sha256": "12ae91d7693b62f6458f7a4d75561a7da5abfbd7f622e162735362c6ca098f08"
+  },
+  "lc-137": {
+    "output": "3\n",
+    "path": "leetcode-c-sol/0137_single-number-ii/0137_single-number-ii.c",
+    "sha256": "ce81be135b7c9a4b52c6d344d2d1391782daa3777c70847e08146adb7b3a07eb"
+  },
+  "lc-1422": {
+    "output": "6\n",
+    "path": "leetcode-c-sol/1422_maximum-score-after-splitting-a-string/1422_maximum-score-after-splitting-a-string.c",
+    "sha256": "663342f2e9eea482f2c882ca687cd310d0aa259d902f1ab92ac9dfa5c649c3d0"
+  },
+  "lc-1426": {
+    "output": "3\n",
+    "path": "leetcode-c-sol/1426_counting_elements/1426_counting_elements.c",
+    "sha256": "4820fe3b3db7013e21ebdf365a772709eb40dfe9cd8f42f4d93f6083a24a4617"
+  },
+  "lc-1438": {
+    "output": "2\n",
+    "path": "leetcode-c-sol/1438_longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit/1438_longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit.c",
+    "sha256": "4429f93af0d31a0f397ff26314943761a006d25e8a653d250a522c49efad6f0c"
+  },
+  "lc-1442": {
+    "output": "4\n",
+    "path": "leetcode-c-sol/1442_count-triplets-that-can-form-two-arrays-of-equal-xor/1442_count-triplets-that-can-form-two-arrays-of-equal-xor.c",
+    "sha256": "1658087a16e96131baad54effaf262b9743793e4c682ad46e985648b04fa59bf"
+  },
+  "lc-1481": {
+    "output": "2\n",
+    "path": "leetcode-c-sol/1481_least-number-of-unique-integers-after-k-removals/1481_least-number-of-unique-integers-after-k-removals-sol2.c",
+    "sha256": "2adc4b7f0d182b9b94899e0d68ff7a01db329c78339fd2aeec49e8cf76776108"
+  },
+  "lc-152": {
+    "output": "48\n",
+    "path": "leetcode-c-sol/0152_maximum-product-subarray/0152_maximum-product-subarray.c",
+    "sha256": "711c0931d8c59f67975c4858ee003bd2f4ce99f1683b1765bbb01ab921fb9075"
+  },
+  "lc-1550": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/1550_three-consecutive-odds/1550_three-consecutive-odds.c",
+    "sha256": "1d17686b4c8b8315b6ed29d459e2e7dc6f3d166a656df2e3a5308ab4d5db6514"
+  },
+  "lc-159": {
+    "output": "5\n",
+    "path": "leetcode-c-sol/0159_longest-substring-with-at-most-two-distinct-characters/0159_longest-substring-with-at-most-two-distinct-characters.c",
+    "sha256": "5fc9ce08f146f4cfb1901a73a8d852e629c38b94b936948fc0ff9e885e13fb4c"
+  },
+  "lc-1608": {
+    "output": "3\n",
+    "path": "leetcode-c-sol/1608_special-array-with-x-elements-greater-than-or-equal-x/1608_special-array-with-x-elements-greater-than-or-equal-x.c",
+    "sha256": "aa24b0426d10e1a9fe5fad9b378e6a65e28c443413c7d0e7bd4bfc38c1d9df13"
+  },
+  "lc-1614": {
+    "output": "3\n",
+    "path": "leetcode-c-sol/1614_maximum-nesting-depth-of-the-parentheses/1614_maximum-nesting-depth-of-the-parentheses.c",
+    "sha256": "afdde2b2f3079133cf07a8ae4728bbca3fe65e2c6e72e11c427c69e96ebb37f3"
+  },
+  "lc-1642": {
+    "output": "4\n",
+    "path": "leetcode-c-sol/1642_furthest-building-you-can-reach/1642_furthest-building-you-can-reach.c",
+    "sha256": "9279ef3d6e0e3c3be2bcbbdb309dbaea41e452c0429780f0a921dc19e961c5c1"
+  },
+  "lc-1664": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/1664_ways-to-make-a-fair-array/1664_ways-to-make-a-fair-array.c",
+    "sha256": "9f1deb2cc9cfb295bcc99d603fb60c9033ce602ab031f1786d85d7fc45a4ffd6"
+  },
+  "lc-1700": {
+    "output": "0\n",
+    "path": "leetcode-c-sol/1700_number-of-students-unable-to-eat-lunch/1700_number-of-students-unable-to-eat-lunch.c",
+    "sha256": "c2b66f4f1c923ee619d6500905d258accc438905758c89960f476e31e410260d"
+  },
+  "lc-171": {
+    "output": "759\n",
+    "path": "leetcode-c-sol/0171_Excel-Sheet-Column-Number/0171_Excel-Sheet-Column-Number.c",
+    "sha256": "ab51425830889509d63af3a47306ec612de696fa45905717eb85a1020413a537"
+  },
+  "lc-172": {
+    "output": "51\n",
+    "path": "leetcode-c-sol/0172_Factorial-Trailing-Zeroes/0172_Factorial-Trailing-Zeroes.c",
+    "sha256": "3e6936d90d45dd345d37945d71cf3c636020fcae97d223d22a1aff60b9546793"
+  },
+  "lc-1750": {
+    "output": "0\n",
+    "path": "leetcode-c-sol/1750_minimum-length-of-string-after-deleting-similar-ends/1750_minimum-length-of-string-after-deleting-similar-ends.c",
+    "sha256": "cc5180ef58bac118c640577fbdaeef1f3559dfbb10faa4875ff99cc961646c08"
+  },
+  "lc-1863": {
+    "output": "28\n",
+    "path": "leetcode-c-sol/1863_sum-of-all-subset-xor-totals/1863_sum-of-all-subset-xor-totals.c",
+    "sha256": "0fec1757b9746e675b5dfceb13191fa0944a0ab325dd8c2b6fd9f543d0a96534"
+  },
+  "lc-198": {
+    "output": "12\n",
+    "path": "leetcode-c-sol/0198_house-robber/0198_house-robber.c",
+    "sha256": "5c7a1ee2160cd2ab8e01ab822728c8829cdf09672d52f7ff4b6e332d42d56dff"
+  },
+  "lc-2037": {
+    "output": "4\n",
+    "path": "leetcode-c-sol/2037_minimum-number-of-moves-to-seat-everyone/2037_minimum-number-of-moves-to-seat-everyone.c",
+    "sha256": "6ca8843afe1d6531925482fc70f5973df7a0e0c4c966576dae520bf06fe8f31f"
+  },
+  "lc-205": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/0205_isomorphic-strings/0205_isomorphic-strings.c",
+    "sha256": "0ec8ba8790c3b06f83d964f44b01cebdb8d0a7f810864ae84a461da8dd4735bc"
+  },
+  "lc-2062": {
+    "output": "7\n",
+    "path": "leetcode-c-sol/2062_count-vowel-substrings-of-a-string/2062_count-vowel-substrings-of-a-string.c",
+    "sha256": "f72ec24376867ec7f9dfd3ea7dfe16600130795c10fb3b8959b209b2c5d55a17"
+  },
+  "lc-2073": {
+    "output": "6\n",
+    "path": "leetcode-c-sol/2073_time-needed-to-buy-tickets/2073_time-needed-to-buy-tickets.c",
+    "sha256": "2656179b252824e8dc47c3949cba594ca035106e002d8e01cfba44544aa7ecb5"
+  },
+  "lc-209": {
+    "output": "2\n",
+    "path": "leetcode-c-sol/0209_Minimum-Size-Subarray-Sum/0209_Minimum-Size-Subarray-Sum.c",
+    "sha256": "ed78b3649619802afefac3652b9c37a29988787db474a063130df8d13a8d8053"
+  },
+  "lc-2370": {
+    "output": "4\n",
+    "path": "leetcode-c-sol/2370_longest-ideal-subsequence/2370_longest-ideal-subsequence.c",
+    "sha256": "ff33ab0e91d45284b39ddda5a47d6391807ef558d778ae511b9a7add009591b6"
+  },
+  "lc-2401": {
+    "output": "3\n",
+    "path": "leetcode-c-sol/2401_longest-nice-subarray/2401_longest-nice-subarray.c",
+    "sha256": "169420e0bcce38d95e759d92ef133f14f03af0e5dc772fcb02a9eeb7316ab4a9"
+  },
+  "lc-2441": {
+    "output": "3\n",
+    "path": "leetcode-c-sol/2441_largest-positive-integer-that-exists-with-its-negative/2441_largest-positive-integer-that-exists-with-its-negative.c",
+    "sha256": "befce9d6dfaa5fddfcc2d815180503d146e403d38c7e69ec447d9bdfd5760447"
+  },
+  "lc-246": {
+    "output": "0\n",
+    "path": "leetcode-c-sol/0246_strobogrammatic-number/0246_strobogrammatic-number.c",
+    "sha256": "329baf827297869f92c9562878a0eef43c0c3f8bb1ff1a61bce3977a4d8f3902"
+  },
+  "lc-2485": {
+    "output": "35\n",
+    "path": "leetcode-c-sol/2485_find-the-pivot-integer/2485_find-the-pivot-integer.c",
+    "sha256": "85b9431217311b643afe40a1d6b1c7916f4910560ee8abc44e5d90839bbc2a6c"
+  },
+  "lc-2486": {
+    "output": "4\n",
+    "path": "leetcode-c-sol/2486_append-characters-to-string-to-make-subsequence/2486_append-characters-to-string-to-make-subsequence.c",
+    "sha256": "e7d19fe5762843ac77a0a6ac3afdc6e61a06cb2ad276f9569c4c7fe36a21c07d"
+  },
+  "lc-2540": {
+    "output": "2\n",
+    "path": "leetcode-c-sol/2540_minimum-common-value/2540_minimum-common-value.c",
+    "sha256": "85fab6a2960c429f1fbe1e7c975bcff51a6b4a310543af2c3f851c53cc22c56c"
+  },
+  "lc-255": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/0255_verify-preorder-sequence-in-binary-search-tree/0255_verify-preorder-sequence-in-binary-search-tree.c",
+    "sha256": "7036b557735c621d8ef7ef8b2260ce244ecb49a1373fe93b6aff3d680edf3934"
+  },
+  "lc-259": {
+    "output": "5\n",
+    "path": "leetcode-c-sol/0259_3sum-smaller/0259_3sum-smaller.c",
+    "sha256": "8e44047607462cca98a9e18be9c74afaa11889af502f114be8b5c1b94e7f7c18"
+  },
+  "lc-2597": {
+    "output": "4\n",
+    "path": "leetcode-c-sol/2597_the-number-of-beautiful-subsets/2597_the-number-of-beautiful-subsets.c",
+    "sha256": "e9243314c1e3fbce5e8b7d7a92c9db8a3703b267ed6c912a030d6b16b146e13c"
+  },
+  "lc-264": {
+    "output": "50\n",
+    "path": "leetcode-c-sol/0264_ugly-number-ii/0264_ugly-number-ii.c",
+    "sha256": "9046993a4739abd9ca39c93f56e5649616342b3eda67978af9b35afa834d431e"
+  },
+  "lc-2716": {
+    "output": "3\n",
+    "path": "leetcode-c-sol/2716_minimize-string-length/2716_minimize-string-length.c",
+    "sha256": "41645d759a17a981a2e740992a74e0093504292fa704473fbc236acc69538929"
+  },
+  "lc-2729": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/2729_check-if-the-number-is-fascinating/2729_check-if-the-number-is-fascinating.c",
+    "sha256": "b77e65273ea0e0e1d6188916b75fd8eb7eb01ebaaabce8f6bf4a3ae80ad145bb"
+  },
+  "lc-279": {
+    "output": "4\n",
+    "path": "leetcode-c-sol/0279_Perfect-Squares/0279_Perfect-Squares.c",
+    "sha256": "2b9cfcfceba5ea966d873a84aa62acee48359cbc69ec5945ba1a7c391d34f976"
+  },
+  "lc-2870": {
+    "output": "4\n",
+    "path": "leetcode-c-sol/2870_minimum-number-of-operations-to-make-array-empty/2870_minimum-number-of-operations-to-make-array-empty.c",
+    "sha256": "a77c05e44f69bdbc9aa1425878ff1e1fed2fd76c0a9f6e0d15501bcb55fb699b"
+  },
+  "lc-2997": {
+    "output": "2\n",
+    "path": "leetcode-c-sol/2997_minimum-number-of-operations-to-make-array-xor-equal-to-k/2997_minimum-number-of-operations-to-make-array-xor-equal-to-k.c",
+    "sha256": "7b1ec81dc43dcaacaa081e587dd776b7c10dbd193e66040e10f7bc89800348ac"
+  },
+  "lc-300": {
+    "output": "4\n",
+    "path": "leetcode-c-sol/0300_longest-increasing-subsequence/0300_longest-increasing-subsequence.c",
+    "sha256": "3e2b384ccda1b6415ab4340b96df0d1eab79919a8fc41db7b07447e9385427b9"
+  },
+  "lc-3005": {
+    "output": "4\n",
+    "path": "leetcode-c-sol/3005_count-elements-with-maximum-frequency/3005_count-elements-with-maximum-frequency.c",
+    "sha256": "33f973bf0c15a3347c1b824368d23aed2f062c26c1e1a1bc71072d04fbceba45"
+  },
+  "lc-309": {
+    "output": "3\n",
+    "path": "leetcode-c-sol/0309_best-time-to-buy-and-sell-stock-with-cooldown/0309_best-time-to-buy-and-sell-stock-with-cooldown.c",
+    "sha256": "2078d2a68bad719f4f11e15d5ba38ab3e73f10e24460fc277f554714dcfae253"
+  },
+  "lc-322": {
+    "output": "5\n",
+    "path": "leetcode-c-sol/0322_coin-change/0322_coin-change.c",
+    "sha256": "b5cf9da0fdaa39aa29a74e45aba0ca2b76de43b2435e59e22bb2e842b91d85f4"
+  },
+  "lc-330": {
+    "output": "2\n",
+    "path": "leetcode-c-sol/0330_patching-array/0330_patching-array.c",
+    "sha256": "979811b6abde190a79e78384d94fc38b3aa2c83c9e966a44465b91b105ee73bf"
+  },
+  "lc-334": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/0334_Increasing-Triplet-Subsequence/0334_Increasing-Triplet-Subsequence.c",
+    "sha256": "f7ce2076fd1559582f9c1cee7f336e2219a970e2967b640bc038b96c448f3817"
+  },
+  "lc-340": {
+    "output": "9\n",
+    "path": "leetcode-c-sol/0340_longest-substring-with-at-most-k-distinct-characters/0340_longest-substring-with-at-most-k-distinct-characters.c",
+    "sha256": "bec6eeb49c8e3a5d829306eeef019408fca26c64c1962fb73ae410d2cf019626"
+  },
+  "lc-343": {
+    "output": "486\n",
+    "path": "leetcode-c-sol/0343_integer-break/0343_integer-break.c",
+    "sha256": "da416711c90306c3663656332a6902d019511f2e2dabbb207727cf266f53d469"
+  },
+  "lc-376": {
+    "output": "6\n",
+    "path": "leetcode-c-sol/0376_wiggle-subsequence/0376_wiggle-subsequence.c",
+    "sha256": "9a4d6fec531986c52f756d7267f1586b3c3b31b2034073cceedf67c9241217fe"
+  },
+  "lc-377": {
+    "output": "81\n",
+    "path": "leetcode-c-sol/0377_combination-sum-iv/0377_combination-sum-iv.c",
+    "sha256": "2347c1d025c12320aa303c93b195de0a149a6499ee7f04f35422a85ffd7b70aa"
+  },
+  "lc-383": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/0383_Ransom-Note/0383_Ransom-Note.c",
+    "sha256": "6528a496dc3c4cdc358b44ad859c7ad00bebdecddcd86bf5a86e6bb165c288c4"
+  },
+  "lc-388": {
+    "output": "20\n",
+    "path": "leetcode-c-sol/0388_longest-absolute-file-path/0388_longest-absolute-file-path.c",
+    "sha256": "d0509c5abb43a8f795500c3e6cc0704a5c1edd5a91dba36e81ef123b7cd3d6b1"
+  },
+  "lc-392": {
+    "output": "0\n",
+    "path": "leetcode-c-sol/0392_is-subsequence/0392_is-subsequence.c",
+    "sha256": "9fcf4df87b9e287f989869f5c1c094e66b2cd49697f330238f0a74f48a383a5b"
+  },
+  "lc-393": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/0393_UTF8-Validation/0393_UTF8-Validation.c",
+    "sha256": "c1cae6b2d033c63a4b9b92fb505e5c1f1527f27551a78715d6498cbce4dc0645"
+  },
+  "lc-397": {
+    "output": "8\n",
+    "path": "leetcode-c-sol/0397_integer-replacement/0397_integer-replacement.c",
+    "sha256": "970eb88b793a26821d9832ca306fe154c8db97723d0c5b7c2da4594b18a8bbae"
+  },
+  "lc-409": {
+    "output": "7\n",
+    "path": "leetcode-c-sol/0409_longest-palindrome/0409_longest-palindrome.c",
+    "sha256": "9ac1147be264633d01019c03eaf306f5cc09410e01a39d41f578bd01aab3c168"
+  },
+  "lc-41": {
+    "output": "2\n",
+    "path": "leetcode-c-sol/0041_first-missing-positive/0041_first-missing-positive.c",
+    "sha256": "4907f7384e666db0278b5a3be0f7688cc38322b4752c1c370835c1ea568acdca"
+  },
+  "lc-410": {
+    "output": "18\n",
+    "path": "leetcode-c-sol/0410_split-array-largest-sum/0410_split-array-largest-sum__DP.c",
+    "sha256": "6eba082efc4ca5c1269426bb9b6663c137afe38c45e71c0e876e57370051e800"
+  },
+  "lc-413": {
+    "output": "7\n",
+    "path": "leetcode-c-sol/0413_arithmetic-slices/0413_arithmetic-slices_dp_sol.c",
+    "sha256": "23aac031c26278e145d60e587369e30c04083b526bff250575d0030c4750a63c"
+  },
+  "lc-414": {
+    "output": "2\n",
+    "path": "leetcode-c-sol/0414_third-maximum-number/0414_third-maximum-number.c",
+    "sha256": "51ce0582e6720dcdd4aa85a5094eb37d360f784c2d18e6b6d626c96df43d25c2"
+  },
+  "lc-416": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/0416_partition-equal-subset-sum/0416_partition-equal-subset-sum.c",
+    "sha256": "155004f7c373012db95c6500f3da2058944ea52e41627ce42fa5df4f012c8687"
+  },
+  "lc-424": {
+    "output": "6\n",
+    "path": "leetcode-c-sol/0424_longest-repeating-character-replacement/0424_longest-repeating-character-replacement.c",
+    "sha256": "2b5524348b9fb04952ebb2f35334c813677d689024bfc86902ce47b74c068445"
+  },
+  "lc-441": {
+    "output": "37\n",
+    "path": "leetcode-c-sol/0441_arranging_coins/0441_arranging_coins.c",
+    "sha256": "e3487faa9cc52d33b6c6d0351118f6cb1c46d1634201d16826cba287d36a6d6c"
+  },
+  "lc-453": {
+    "output": "10\n",
+    "path": "leetcode-c-sol/0453_minimum-moves-to-equal-array-elements/0453_minimum-moves-to-equal-array-elements.c",
+    "sha256": "a78d5fc7cce2d1a485f40024dda9fe264c09f47673d1f88dbe8febe17749d091"
+  },
+  "lc-457": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/0457_circular-array-loop/0457_circular-array-loop.c",
+    "sha256": "f79da1f55fd0316b3f8cfa45e6964fb6d0e508928477a1afad1c7dfdcb198c0f"
+  },
+  "lc-459": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/0459_repeated-substring-pattern/0459_repeated-substring-pattern.c",
+    "sha256": "5c6a661dcac1ed3a28eb6bd18de4ea264a3645fb003f8129ee713e0b999ba880"
+  },
+  "lc-467": {
+    "output": "20\n",
+    "path": "leetcode-c-sol/0467_unique-substrings-in-wraparound-string/0467_unique-substrings-in-wraparound-string.c",
+    "sha256": "a6092149075ad2ac24c8e279e5cf60bcea82f8253b9708dd3d4a06c666859d72"
+  },
+  "lc-494": {
+    "output": "3\n",
+    "path": "leetcode-c-sol/0494_Target-Sum/0494_Target-Sum.c",
+    "sha256": "b1b28474b83587a586a498c8c276501dd382053024084b10a4adcfb8a33924ed"
+  },
+  "lc-507": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/0507_perfect-number/0507_perfect-number.c",
+    "sha256": "6bb15d7b9da734a364ea27084411c1816dd644d90f6de8e681f5ffe10907a255"
+  },
+  "lc-516": {
+    "output": "7\n",
+    "path": "leetcode-c-sol/0516_longest-palindromic-subsequence/0516_longest-palindromic-subsequence.c",
+    "sha256": "feb26373ae2073dff291cd4192a5637d6caee9ff0a164f79d414b64ecf2a6b92"
+  },
+  "lc-52": {
+    "output": "40\n",
+    "path": "leetcode-c-sol/0052_N-Queens-II/0052_N-Queens-II.c",
+    "sha256": "495de968256aa1c12679ab3a6deff1ef58d62d41f53f8787897aff6823575288"
+  },
+  "lc-523": {
+    "output": "0: Add rem 5 \n1: Add rem 1 \n1\n",
+    "path": "leetcode-c-sol/0523_continuous-subarray-sum/0523_continuous-subarray-sum.c",
+    "sha256": "e1a0ec58e687fdacf1c6c842cc2177fa69569a9d5e195f667259b0b4f0fcbe71"
+  },
+  "lc-525": {
+    "output": "4\n",
+    "path": "leetcode-c-sol/0525_contiguous-array/0525_contiguous-array.c",
+    "sha256": "237e5f315e23c5fd2ebf02f8c1c9cdaf5bfcdf97de137532dedb87d3ab89f359"
+  },
+  "lc-55": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/0055_Jump-Game/0055_Jump-Game.c",
+    "sha256": "26c74d5b3151a3d07ebcf64ddb509ac179db1def1b4bc45a5f37702d30e664c1"
+  },
+  "lc-560": {
+    "output": "3\n",
+    "path": "leetcode-c-sol/0560_subarray-sum-equals-k/0560_subarray-sum-equals-k.c",
+    "sha256": "8523ce66ae42954f994885bd8be33d0dc5ef00c43c99cae9c88002fb0b128ad3"
+  },
+  "lc-565": {
+    "output": "4\n",
+    "path": "leetcode-c-sol/0565_array-nesting/0565_array-nesting.c",
+    "sha256": "d5181b7fa596a501bcb1bad561575b2146b9b43ecdc335ff04668debc2cd0379"
+  },
+  "lc-58": {
+    "output": "6\n",
+    "path": "leetcode-c-sol/0058_length-of-last-word/0058_length-of-last-word.c",
+    "sha256": "a68ef3d4ec36f64aad0ffb0dd5a944acbbdaa5325f4247d3305344aab77b8ce3"
+  },
+  "lc-581": {
+    "output": "5\n",
+    "path": "leetcode-c-sol/0581_shortest-unsorted-continuous-subarray/0581_shortest-unsorted-continuous-subarray.c",
+    "sha256": "02dd2a54c4c36a96c2dd825e84a77726a73fa6f983baa57850bd0f8d1b6e6a83"
+  },
+  "lc-583": {
+    "output": "2\n",
+    "path": "leetcode-c-sol/0583_delete-operation-for-two-strings/0583_delete-operation-for-two-strings.c",
+    "sha256": "ee19d048c927aecaa4af5c8f9b138384843dc4e17ce5700a1b9a99858f8025e0"
+  },
+  "lc-605": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/0605_can-place-flowers/0605_can-place-flowers.c",
+    "sha256": "e0f076fd6b44225ce8d9433468c24bb2eebd11099093b23fc5615d22a81ad0b9"
+  },
+  "lc-611": {
+    "output": "6\n",
+    "path": "leetcode-c-sol/0611_valid-triangle-number/0611_valid-triangle-number.c",
+    "sha256": "685405f9e96e2d71ae649d3ff3ebd3c96419cd2e1bfc2cd48b616a92d86efdec"
+  },
+  "lc-625": {
+    "output": "289\n",
+    "path": "leetcode-c-sol/0625_minimum-factorization/0625_minimum-factorization.c",
+    "sha256": "4428d7447e0123bf34b31685d79ff077e944799d4852be7e04f29eb9338cc4d6"
+  },
+  "lc-628": {
+    "output": "560\n",
+    "path": "leetcode-c-sol/0628_maximum-product-of-three-numbers/0628_maximum-product-of-three-numbers.c",
+    "sha256": "59fb2d658946f1f86dc273769a4157ff50f2daad73fe9dd2f694ce2b522def57"
+  },
+  "lc-633": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/0633_sum-of-square-numbers/0633_sum-of-square-numbers.c",
+    "sha256": "e4197dd12a15ff98cf06156aef035f911bbdea16c14b544657cd0cfc4ab81c6f"
+  },
+  "lc-657": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/0657_Robot-Return-to-Origin/0657_Robot-Return-to-Origin.c",
+    "sha256": "27b97a7e853bfb946586a8dd4c0b1ee812ab471c82511e9be1b3e93c34ceb6c6"
+  },
+  "lc-678": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/0678_valid-parenthesis-string/0678_valid-parenthesis-string.c",
+    "sha256": "0f88e040e731d99ba1753859cf60d284ffdc4d96c9a7eebdc9d9e973fb3c9d26"
+  },
+  "lc-680": {
+    "output": "0\n",
+    "path": "leetcode-c-sol/0680_valid-palindrome-ii/0680_valid-palindrome-ii.c",
+    "sha256": "a7d259a8e61fa5442c4a04a345e24fb2c0a01a899acf93fe747c212d2e155460"
+  },
+  "lc-70": {
+    "output": "2584\n",
+    "path": "leetcode-c-sol/0070_climbing-stairs/0070_climbing-stairs.c",
+    "sha256": "bcef599588c6f73203df5b81a6cfbd6e4ef1cc366a8bbfadb9e9e59d91a23f47"
+  },
+  "lc-713": {
+    "output": "8\n",
+    "path": "leetcode-c-sol/0713_subarray-product-less-than-k/0713_subarray-product-less-than-k.c",
+    "sha256": "2edb62cc62ea8cda9308b554f24319832c39a586cb97854c096fb58d7ea498ae"
+  },
+  "lc-718": {
+    "output": "3\n",
+    "path": "leetcode-c-sol/0718_maximum-length-of-repeated-subarray/0718_maximum-length-of-repeated-subarray.c",
+    "sha256": "42b7727f4a382985bbf35cb1fbe2a403d43f9b3168f68ba660cee4ee8b91f3f0"
+  },
+  "lc-719": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/0719_find-k-th-smallest-pair-distance/0719_find-k-th-smallest-pair-distance.c",
+    "sha256": "ab57b3f561a0af5e6ee75b7cc0842a6495fe40bc832d57dc2467f19feda6d0e0"
+  },
+  "lc-724": {
+    "output": "3\n",
+    "path": "leetcode-c-sol/0724_Find-Pivot-Index/0724_Find-Pivot-Index.c",
+    "sha256": "32f373f6e9e601aeeb492970e3c493268378590cfa005a5714d3a1b56153dbab"
+  },
+  "lc-738": {
+    "output": "2999\n",
+    "path": "leetcode-c-sol/0738_monotone-increasing-digits/0738_monotone-increasing-digits.c",
+    "sha256": "a3228b3ecb29e069fd46c0c8a75db982b5e5b4aaa7bc46c6bfdefeb39ae5a567"
+  },
+  "lc-746": {
+    "output": "6\n",
+    "path": "leetcode-c-sol/0746_min-cost-climbing-stairs/0746_min-cost-climbing-stairs.c",
+    "sha256": "2e851b1936e28403d74fc58dcc4a116b8ea15238dfae153fba1996b1e8323d90"
+  },
+  "lc-747": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/0747_Largest-Number-At-Least-Twice-of-Others/0747_Largest-Number-At-Least-Twice-of-Others.c",
+    "sha256": "e83c1b6fd7905a0737747f20b2526dbbefea172330e70fa1918a094065ebe110"
+  },
+  "lc-779": {
+    "output": "0\n",
+    "path": "leetcode-c-sol/0779_Kth-Symbol-in-Grammar/0779_Kth-Symbol-in-Grammar.c",
+    "sha256": "fe2f907e1ab907f1fa0b72aa3c6eab52ee40502cd095621c224a4c96351586dd"
+  },
+  "lc-788": {
+    "output": "51\n",
+    "path": "leetcode-c-sol/0788_rotated-digits/0788_rotated-digits.c",
+    "sha256": "66eae08a4576cc171b25452c8f792dd434e49b1ee38c90fd1a1e853433475c5e"
+  },
+  "lc-836": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/0836_Rectangle-Overlap/0836_Rectangle-Overlap.c",
+    "sha256": "dd0dc361928ca6da0b9b3e8bbf326980217b14b33c0606370152970ec66127bd"
+  },
+  "lc-84": {
+    "output": "10\n",
+    "path": "leetcode-c-sol/0084_Largest-Rectangle-in-Histogram/0084_Largest-Rectangle-in-Histogram.c",
+    "sha256": "220af173b6f969c78088dee3864222b9ab87b91ce6b4aa75435b8557e4cbbcd7"
+  },
+  "lc-846": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/0846_hand-of-straights/0846_hand-of-straights.c",
+    "sha256": "98cc7ef126b2f669e3cb60fd14b25cc682e708dae160aef38b4221530ed58bbc"
+  },
+  "lc-849": {
+    "output": "2\n",
+    "path": "leetcode-c-sol/0849_maximize-distance-to-closest-person/0849_maximize-distance-to-closest-person.c",
+    "sha256": "69c68d701237b235583690ef182a84168fe54aa8e57b709c4e5812c7aa1f27b7"
+  },
+  "lc-860": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/0860_lemonade-change/0860_lemonade-change.c",
+    "sha256": "91b68852255269a743203e96357afd812e7d7de94994c4d6edda4818a2926f62"
+  },
+  "lc-881": {
+    "output": "3\n",
+    "path": "leetcode-c-sol/0881_boats-to-save-people/0881_boats-to-save-people.c",
+    "sha256": "1107364a2bcd2c224c3b7ea8666a18ffe09f663012ce41478eedbb1034d342f1"
+  },
+  "lc-904": {
+    "output": "4\n",
+    "path": "leetcode-c-sol/0904_Fruit-Into-Baskets/0904_Fruit-Into-Baskets.c",
+    "sha256": "c5bbd81f484a619807d6ce8296f2d9cbf73d4fa559f0d619b0725c5638256422"
+  },
+  "lc-91": {
+    "output": "0\n",
+    "path": "leetcode-c-sol/0091_Decode-Ways/0091_Decode-Ways.c",
+    "sha256": "64d537dc4af0ef28680733510b6448374662f4290441bbcbe83f76ac37f2779c"
+  },
+  "lc-925": {
+    "output": "1\n",
+    "path": "leetcode-c-sol/0925_long-pressed-name/0925_long-pressed-name.c",
+    "sha256": "15be7b83d78cc4f06651dc50a30084294dd4f9b1766daaf82436a858ea00a3f2"
+  },
+  "lc-926": {
+    "output": "2\n",
+    "path": "leetcode-c-sol/0926_flip-string-to-monotone-increasing/0926_flip-string-to-monotone-increasing.c",
+    "sha256": "1da50fca203137d76152ee7eb912c453e82f8f8a2439cdb6b777a8a55f4331df"
+  },
+  "lc-948": {
+    "output": "2\n",
+    "path": "leetcode-c-sol/0948_bag-of-tokens/0948_bag-of-tokens.c",
+    "sha256": "6f2b9726397075cd5155965c0cee971b632f92daceeb7835af814447b5b3c9e0"
+  },
+  "lc-952": {
+    "output": "4\n",
+    "path": "leetcode-c-sol/0952_largest-component-size-by-common-factor/0952_largest-component-size-by-common-factor.c",
+    "sha256": "8a00607a4f8a974ffe1ffcc28ac5504e5f615b9b18f245ef46c42f073406236f"
+  },
+  "lc-96": {
+    "output": "1430\n",
+    "path": "leetcode-c-sol/0096_Unique-Binary-Search-Trees/0096_Unique-Binary-Search-Trees.c",
+    "sha256": "72c285da6aaeb86824de3b17322c7f2ca5a577221b9ec87e2afdcf7a9f9c569b"
+  },
+  "lc-974": {
+    "output": "7\n",
+    "path": "leetcode-c-sol/0974_subarray-sums-divisible-by-k/0974_subarray-sums-divisible-by-k.c",
+    "sha256": "8cc301b3c037404736b9b6af33b32997c32df59457c191bbdad68db447251881"
+  },
+  "lc-983": {
+    "output": "11\n",
+    "path": "leetcode-c-sol/0983_minimum-cost-for-tickets/0983_minimum-cost-for-tickets.c",
+    "sha256": "d0dd78e6a75620032591353f6896b84e6e2f01ed165d74744b81c3c3df2cebe8"
+  },
+  "lc-991": {
+    "output": "12\n",
+    "path": "leetcode-c-sol/0991_broken-calculator/0991_broken-calculator.c",
+    "sha256": "a15e2247855426eaba82cb92b6f756d4275e79384b4c085f9cc13fdf669377e2"
+  },
+  "lc-995": {
+    "output": "3\n",
+    "path": "leetcode-c-sol/0995_minimum-number-of-k-consecutive-bit-flips/0995_minimum-number-of-k-consecutive-bit-flips.c",
+    "sha256": "af0bdfc18e98621f01bf722e8955d84b667724d61ce843d25fa9f2cd65435b94"
+  },
+  "npf-demo": {
+    "output": "-00080 6400   0000 240\n-00072 5184   0008 230\n-00064 4096   0010 220\n-00056 3136   0018 210\n-00048 2304   0020 200\n-00040 1600   0028 170\n-00032 1024   0030 160\n-00024 576    0038 150\n-00016 256    0040 140\n-00008 64     0048 130\n+00000 0      0050 120\n+00008 64     0058 110\n+00016 256    0060 100\n+00024 576    0068 70\n+00032 1024   0070 60\n+00040 1600   0078 50\n+00048 2304   0080 40\n+00056 3136   0088 30\n+00064 4096   0090 20\n+00072 5184   0098 10\n+00080 6400   00a0 0\n",
+    "path": "nanoprintf.h",
+    "sha256": "0d64b73e2341b7265557711e1a0ec6b5a66e9ab361732f4d7021fd16be1925bf"
+  },
+  "rc-100-doors": {
+    "output": "door 1 is open\ndoor 4 is open\ndoor 9 is open\ndoor 16 is open\ndoor 25 is open\ndoor 36 is open\ndoor 49 is open\ndoor 64 is open\ndoor 81 is open\ndoor 100 is open\n",
+    "path": "Task/100-doors/C/100-doors-3.c",
+    "sha256": "9e4bc87b667f35efa4e0cebbdcc2a415e8001b46379461ac173ef82b2ff52de6"
+  },
+  "rc-abc-correlation": {
+    "output": "'abc' is an ABC string.\n'aabbcc' is an ABC string.\n'abbc' is NOT an ABC string.\n'a' is NOT an ABC string.\n'' is an ABC string.\n'the quick brown fox jumps over the lazy dog' is an ABC string.\n'rosetta code' is NOT an ABC string.\n'hello, world!' is an ABC string.\n",
+    "path": "Task/ABC-correlation/C/abc-correlation.c",
+    "sha256": "4e12fd0f71b5effece183d0651989c385953cd3c33140e23d39f69506064a3bc"
+  },
+  "rc-abc-problem": {
+    "output": "\t1\nA\t1\nBARK\t1\nBOOK\t0\nTREAT\t1\nCOMMON\t0\nSQUAD\t1\nConfuse\t1\n",
+    "path": "Task/ABC-problem/C/abc-problem.c",
+    "sha256": "7a5eb47f0445e089b61d4185d6a32d9e252339d52e3a7fe498c6f2b8d9a2de68"
+  },
+  "rc-append-numbers-at-same-position-in-strings": {
+    "output": "11019  21120  31221  41322  51423  61524  71625  81726  91827  \n",
+    "path": "Task/Append-numbers-at-same-position-in-strings/C/append-numbers-at-same-position-in-strings.c",
+    "sha256": "56bfc81049527a5f99f7e52e43e60c78443e3a939a4ea9278a57ef7bb9c50b5e"
+  },
+  "rc-attractive-numbers": {
+    "output": "The attractive numbers up to and including 120 are:\n   4   6   8   9  10  12  14  15  18  20  21  22  25  26  27  28  30  32  33  34\n  35  38  39  42  44  45  46  48  49  50  51  52  55  57  58  62  63  65  66  68\n  69  70  72  74  75  76  77  78  80  82  85  86  87  91  92  93  94  95  98  99\n 102 105 106 108 110 111 112 114 115 116 117 118 119 120\n",
+    "path": "Task/Attractive-numbers/C/attractive-numbers.c",
+    "sha256": "70a56bf45667f176d4ba8b9731c993f06bd56bdeceb71b518b48750bc118e479"
+  },
+  "rc-averages-median": {
+    "output": "flist1 median is    4.85\nflist2 median is    4.60\n",
+    "path": "Task/Averages-Median/C/averages-median-1.c",
+    "sha256": "8303013fc14f14e766d89341d883cb22319ce21253fa46a7798621db513fd98c"
+  },
+  "rc-bernoullis-triangle": {
+    "output": "1\n1 2\n1 3 4\n1 4 7 8\n1 5 11 15 16\n1 6 16 26 31 32\n1 7 22 42 57 63 64\n1 8 29 64 99 120 127 128\n1 9 37 93 163 219 247 255 256\n1 10 46 130 256 382 466 502 511 512\n1 11 56 176 386 638 848 968 1013 1023 1024\n1 12 67 232 562 1024 1486 1816 1981 2036 2047 2048\n1 13 79 299 794 1586 2510 3302 3797 4017 4083 4095 4096\n1 14 92 378 1093 2380 4096 5812 7099 7814 8100 8178 8191 8192\n1 15 106 470 1471 3473 6476 9908 12911 14913 15914 16278 16369 16383 16384\n",
+    "path": "Task/Bernoullis-triangle/C/bernoullis-triangle.c",
+    "sha256": "64324a47809cc27f7fcb7cdf43c36f8e7c59697a7c4ee847be0d9ee38510e23a"
+  },
+  "rc-best-shuffle": {
+    "output": "abracadabra, brabacadaar, (0)\nseesaw, wssaee, (0)\nelk, kel, (0)\ngrrrrrr, rrrrrrg, (5)\nup, pu, (0)\na, a, (1)\naabbbbaa, bbaaaabb, (0)\n, , (0)\nxxxxx, xxxxx, (5)\n",
+    "path": "Task/Best-shuffle/C/best-shuffle-1.c",
+    "sha256": "372743b63f5e233d829b162802c6bdf32f5846879422ac41ec82a24a1f43c093"
+  },
+  "rc-box-the-compass": {
+    "output": " 1  North                     0.00\n 2  North by east            16.87\n 3  North-northeast          16.88\n 4  Northeast by north       33.75\n 5  Northeast                50.62\n 6  Northeast by east        50.63\n 7  East-northeast           67.50\n 8  East by north            84.37\n 9  East                     84.38\n10  East by south           101.25\n11  East-southeast          118.12\n12  Southeast by east       118.13\n13  Southeast               135.00\n14  Southeast by south      151.87\n15  South-southeast         151.88\n16  South by east           168.75\n17  South                   185.62\n18  South by west           185.63\n19  South-southwest         202.50\n20  Southwest by south      219.37\n21  Southwest               219.38\n22  Southwest by west       236.25\n23  West-southwest          253.12\n24  West by south           253.13\n25  West                    270.00\n26  West by north           286.87\n27  West-northwest          286.88\n28  Northwest by west       303.75\n29  Northwest               320.62\n30  Northwest by north      320.63\n31  North-northwest         337.50\n32  North by west           354.37\n 1  North                   354.38\n",
+    "path": "Task/Box-the-compass/C/box-the-compass.c",
+    "sha256": "9cb18c64bff534add241ec2593775eea8bfaeac7a94c1a24bc1f35c38a7d5522"
+  },
+  "rc-cantor-set": {
+    "output": "*********************************************************************************\n***************************                           ***************************\n*********         *********                           *********         *********\n***   ***         ***   ***                           ***   ***         ***   ***\n* *   * *         * *   * *                           * *   * *         * *   * *\n",
+    "path": "Task/Cantor-set/C/cantor-set-1.c",
+    "sha256": "40400655c4a54a41a18a0c10fc5d8c167c64c9a4eb9642e458a2fd9582df3445"
+  },
+  "rc-catamorphism": {
+    "output": "15\n-13\n120\n",
+    "path": "Task/Catamorphism/C/catamorphism.c",
+    "sha256": "fb0893a70301e9b7d3883049cfb4414e2a0d730cb1ff40bab90b2fcda9f2fdd3"
+  },
+  "rc-centroid-of-a-set-of-n-dimensional-points": {
+    "output": "{{1}, {2}, {3}} => Centroid: {2}\n{{8, 2}, {0, 0}} => Centroid: {4, 1}\n{{5, 5, 0}, {10, 10, 0}} => Centroid: {7.5, 7.5, 0}\n{{1, 3.1, 6.5}, {-2, -5, 3.4}, {-7, -4, 9}, {2, 0, 3}} => Centroid: {-1.5, -1.475, 5.475}\n{{0, 0, 0, 0, 1}, {0, 0, 0, 1, 0}, {0, 0, 1, 0, 0}, {0, 1, 0, 0, 0}} => Centroid: {0, 0.25, 0.25, 0.25, 0.25}\n",
+    "path": "Task/Centroid-of-a-set-of-N-dimensional-points/C/centroid-of-a-set-of-n-dimensional-points.c",
+    "sha256": "3b1cf6bf33c7685b5c1dbd72ae23c4c9428caf299ce090102563b16231adefe3"
+  },
+  "rc-cheryls-birthday": {
+    "output": "10 remaining.\n5 remaining.\n3 remaining.\nJul, 16\n",
+    "path": "Task/Cheryls-birthday/C/cheryls-birthday.c",
+    "sha256": "e7e811e36b93a5ef8cd31a05904cf28d5e6af084fd4774d2640e8742d6ab8ddb"
+  },
+  "rc-chinese-remainder-theorem": {
+    "output": "23\n",
+    "path": "Task/Chinese-remainder-theorem/C/chinese-remainder-theorem.c",
+    "sha256": "d7b6c66d4226972b090768aa4a8b00de967a0b0934630e51e599ac478448c40e"
+  },
+  "rc-circles-of-given-radius-through-two-points": {
+    "output": "\nCase 1)\nTwo circles are possible.\nCircle C1 with center (1.8631,1.9742), radius 2.0000 and Circle C2 with center (-0.8632,-0.7521), radius 2.0000\nCase 2)\nGiven points are opposite ends of a diameter of the circle with center (0.0000,1.0000) and radius 1.0000\nCase 3)\nInfinitely many circles can be drawn through (0.1234,0.9876)\nCase 4)\nGiven points are farther away from each other than a diameter of a circle with radius 0.5000\nCase 5)\nNo circles can be drawn through (0.1234,0.9876)\n",
+    "path": "Task/Circles-of-given-radius-through-two-points/C/circles-of-given-radius-through-two-points.c",
+    "sha256": "0e58d9395c9bafd6dd2e05e6082a1440867048e88d9447096d69069a10219d8b"
+  },
+  "rc-combinations": {
+    "output": "0 1 2 \n0 1 3 \n0 1 4 \n0 2 3 \n0 2 4 \n0 3 4 \n1 2 3 \n1 2 4 \n1 3 4 \n2 3 4 \n",
+    "path": "Task/Combinations/C/combinations-1.c",
+    "sha256": "1d165b596a04150f89ff7abe18449015a2d2e0b4d683174702d00f38acb9c227"
+  },
+  "rc-combinations-with-repetitions": {
+    "output": "iced\ticed\t\niced\tjam\t\niced\tplain\t\njam\tjam\t\njam\tplain\t\nplain\tplain\t\n\nWere there ten donuts, we'd have had 220 choices of three\n",
+    "path": "Task/Combinations-with-repetitions/C/combinations-with-repetitions-2.c",
+    "sha256": "87d5fd258608255e1b221dd519ba788411e0e8e3d81c82200e65debb1b6d15d8"
+  },
+  "rc-comma-quibbling": {
+    "output": "{}\n{ABC}\n{ABC and DEF}\n{ABC, DEF and G}\n{ABC, DEF, G and H}\n",
+    "path": "Task/Comma-quibbling/C/comma-quibbling.c",
+    "sha256": "014890e20b8ee091a8e54ab6f7a8e745369256caca36939bc4303f5d1295c058"
+  },
+  "rc-coprime-triplets": {
+    "output": "\n 1  2  3  5  4  7  9  8 11 13 \n 6 17 19 10 21 23 16 15 29 14 \n25 27 22 31 35 12 37 41 18 43 \n47 20 33 49 26 45 \n\nNumber of elements in coprime triplets: 36\n\n",
+    "path": "Task/Coprime-triplets/C/coprime-triplets.c",
+    "sha256": "50bb01f2894592140a1e5b7e9cc4961b9a0303d9a79a1d58806308d72d3f6109"
+  },
+  "rc-coprimes": {
+    "output": "{17, 23}\n{18, 29}\n",
+    "path": "Task/Coprimes/C/coprimes.c",
+    "sha256": "2b4712e7615dc7d0f70a537a56893d96219e8d4a1cacaa126222d3cabc501eb8"
+  },
+  "rc-count-how-many-vowels-and-consonants-occur-in-a-string": {
+    "output": "   3,    9,   16, This is 1 string\n\n   6,   13,   23, This is a second string\n\na: 1\nb: 0\nZ: 1\n1: 0\n",
+    "path": "Task/Count-how-many-vowels-and-consonants-occur-in-a-string/C/count-how-many-vowels-and-consonants-occur-in-a-string.c",
+    "sha256": "7dd4840330a47b29eafe737b95a06a0d1b7e1e71497186f62495d6b4b7ec9c84"
+  },
+  "rc-count-occurrences-of-a-substring": {
+    "output": "3\noverlap:5\nnot:    3\n",
+    "path": "Task/Count-occurrences-of-a-substring/C/count-occurrences-of-a-substring-1.c",
+    "sha256": "fba6c36b82e55a25b37fcee7a662bc742a215c75b0d1bd5a282599c9f854f482"
+  },
+  "rc-csv-to-html-translation": {
+    "output": "<table>\n<tr><td>Character</td><td>Speech</td></tr>\n<tr><td>The multitude</td><td>The messiah! Show us the messiah!</td></tr>\n<tr><td>Brians mother</td><td>&lt;angry&gt;Now you listen here! He's not the messiah; he's a very naughty boy! Now go away!&lt;/angry&gt;</td></tr>\n<tr><td>The multitude</td><td>Who are you?</td></tr>\n<tr><td>Brians mother</td><td>I'm his mother; that's who!</td></tr>\n<tr><td>The multitude</td><td>Behold his mother! Behold his mother!</td></tr>\n</table>\n",
+    "path": "Task/CSV-to-HTML-translation/C/csv-to-html-translation-1.c",
+    "sha256": "7ae4299d731061d1f3cb682ad60125095f4d194e62e7bd96ac1609ac42f045d8"
+  },
+  "rc-cycle-detection": {
+    "output": "[3, 10, 101, 2, 5, 26, 167, 95, 101, 2, 5, 26, 167, 95, 101, 2, 5, 26, 167, 95, 101, 2, 5, 26, 167, 95, 101, 2, 5, 26, 167, 95, 101, 2, 5, 26, 167, 95, 101, 2, 5]\nCycle length = 6\nStart index = 2\nCycle = [101, 2, 5, 26, 167, 95]\n",
+    "path": "Task/Cycle-detection/C/cycle-detection.c",
+    "sha256": "e5e7efb55ec41dc3efa0daac5f96e54b0708466797b455b945e7f5eb7f8b1335"
+  },
+  "rc-damm-algorithm": {
+    "output": "Checksum correct\n",
+    "path": "Task/Damm-algorithm/C/damm-algorithm.c",
+    "sha256": "18f1b2090eda45f5e31c5b51c6a3cbfadbbfaafad8a4b28fc2659217e30eeb16"
+  },
+  "rc-day-of-the-week": {
+    "output": "2011-12-25\n2016-12-25\n2022-12-25\n2033-12-25\n2039-12-25\n2044-12-25\n2050-12-25\n2061-12-25\n2067-12-25\n2072-12-25\n2078-12-25\n2089-12-25\n2095-12-25\n2101-12-25\n2107-12-25\n2112-12-25\n2118-12-25\n",
+    "path": "Task/Day-of-the-week/C/day-of-the-week.c",
+    "sha256": "bb04808436af2d5c167775b841f9e4fde188ff8efd9b50073d93f8ee0fa0f746"
+  },
+  "rc-deepcopy": {
+    "output": "Cake 1 is : \ncake.d = 1\ncake.e = 2\ncake.l1.a = 3\ncake.l2.b = 4.000000\ncake.l2.l1.a = 5\nCake 2 is : \ncake.d = 1\ncake.e = 2\ncake.l1.a = 3\ncake.l2.b = 9.000000\ncake.l2.l1.a = 5\n",
+    "path": "Task/Deepcopy/C/deepcopy-1.c",
+    "sha256": "110e87ae5485d712c27f64315d0123251a1f013309c833f83b24daf89604fc17"
+  },
+  "rc-delegates": {
+    "output": "A stellar vista, Baby.\nDelegator returns default implementation\n\nWe're in thing1 with value 3\nA stellar vista, Baby.\nDelegator returns delegate implementation\n\nA stellar vista, Baby.\nDelegator returns default implementation\n\n",
+    "path": "Task/Delegates/C/delegates.c",
+    "sha256": "b8846b62cb3552ab824650de429356f18d6ce93c42ba40161e1bc9d9aef27418"
+  },
+  "rc-department-numbers": {
+    "output": "Police     Sanitation         Fire\n----------------------------------\n2\t\t3\t\t7\n2\t\t4\t\t6\n2\t\t6\t\t4\n2\t\t7\t\t3\n4\t\t1\t\t7\n4\t\t2\t\t6\n4\t\t3\t\t5\n4\t\t5\t\t3\n4\t\t6\t\t2\n4\t\t7\t\t1\n6\t\t1\t\t5\n6\t\t2\t\t4\n6\t\t4\t\t2\n6\t\t5\t\t1\n",
+    "path": "Task/Department-numbers/C/department-numbers.c",
+    "sha256": "e0636d5bc01c32f5cd17d51ec87b58a2501b0f9e9712a99218f6c85e73b1600f"
+  },
+  "rc-determinant-and-permanent": {
+    "output": "det:               0\nperm:        6778800\n",
+    "path": "Task/Determinant-and-permanent/C/determinant-and-permanent-1.c",
+    "sha256": "4ba69ffe2b1a83876e2cdb1f904ea98a241ead1bc239975140040f0aec0d5329"
+  },
+  "rc-digital-root": {
+    "output": "627615: pers 2, root 9\n39390: pers 2, root 6\n588225: pers 2, root 3\n393900588225: pers 2, root 9\n",
+    "path": "Task/Digital-root/C/digital-root.c",
+    "sha256": "79d91ce173ad6d2c98dffcd9ad3e2731d305dd524c4a7cdd23e71cefe801db21"
+  },
+  "rc-dijkstras-algorithm": {
+    "output": "26 acde\n",
+    "path": "Task/Dijkstras-algorithm/C/dijkstras-algorithm.c",
+    "sha256": "d9c69934c95160587e8410cac6a03b2e6a76c77a015a38c978b523c615c131ba"
+  },
+  "rc-dinesmans-multiple-dwelling-problem": {
+    "output": "Found arrangement:\n2 baker\n1 cooper\n3 fletcher\n4 miller\n0 smith\n",
+    "path": "Task/Dinesmans-multiple-dwelling-problem/C/dinesmans-multiple-dwelling-problem.c",
+    "sha256": "302a84a46f45fa870f5abf645ffa91b620c2ce3d6599ec1c7d789f4a028d4549"
+  },
+  "rc-doomsday-rule": {
+    "output": "January 6, 1800 was on a Monday.\nMarch 29, 1875 was on a Monday.\nDecember 7, 1915 was on a Tuesday.\nDecember 23, 1970 was on a Wednesday.\nMay 14, 2043 will be on a Thursday.\nFebruary 12, 2077 will be on a Friday.\nApril 2, 2101 will be on a Saturday.\n",
+    "path": "Task/Doomsday-rule/C/doomsday-rule.c",
+    "sha256": "c4d563bd18fa27203e4b7353bfcf943f9b568a1e5f45d28e5f181a65d38de821"
+  },
+  "rc-egyptian-division": {
+    "output": "580 / 32 = 18 remainder 4\n",
+    "path": "Task/Egyptian-division/C/egyptian-division.c",
+    "sha256": "21aaa4d40c175c701efd78b30704137a0dc5aa04eba16f321a5ca86c223e0668"
+  },
+  "rc-equilibrium-index": {
+    "output": "Found: 3 6\n",
+    "path": "Task/Equilibrium-index/C/equilibrium-index.c",
+    "sha256": "a89b57310ceb290970738cfbb73ac7e4da8dc2f20adfcef83ff65dccbf56bc6a"
+  },
+  "rc-ethiopian-multiplication": {
+    "output": "ethiopian multiplication of 17 by 34\n  17     34 kept\n   8     68 struck\n   4    136 struck\n   2    272 struck\n   1    544 kept\n578\n",
+    "path": "Task/Ethiopian-multiplication/C/ethiopian-multiplication.c",
+    "sha256": "b3b0b8052a3e53c7d1301ce606e03197cb14adf6b92f09a20b08a1f1b8c79ad4"
+  },
+  "rc-exactly-three-adjacent-3-in-lists": {
+    "output": "9 3 3 3 2 1 7 8 5 -> true\n5 2 9 3 3 6 8 4 1 -> false\n1 4 3 6 7 3 8 3 2 -> false\n1 2 3 4 5 6 7 8 9 -> false\n4 6 8 7 2 3 3 3 1 -> true\n",
+    "path": "Task/Exactly-three-adjacent-3-in-lists/C/exactly-three-adjacent-3-in-lists.c",
+    "sha256": "abebf1b83684a2baf5c82322c91c18696fa6b7ca82d505f320c0e97805c8a42d"
+  },
+  "rc-filter": {
+    "output": "Filtered even: 2 4 6 8 10\nIn-place filtered not multiple of 3: 1 2 4 5 7 8\n",
+    "path": "Task/Filter/C/filter.c",
+    "sha256": "a18717659f24077bc87e43bbb8f1467e0797663aa426cd94216783b0a550f822"
+  },
+  "rc-find-common-directory-path": {
+    "output": "Common path: /home/user1/tmp\n",
+    "path": "Task/Find-common-directory-path/C/find-common-directory-path-1.c",
+    "sha256": "3dbf9d7450fbd04ac0d9f0f05892aeb2a7ad25896683674085c312d34dd27505"
+  },
+  "rc-find-minimum-number-of-coins-that-make-a-given-value": {
+    "output": "   4 coins of  200\n   1 coin  of  100\n   1 coin  of   50\n   1 coin  of   20\n   1 coin  of   10\n   1 coin  of    5\n   1 coin  of    2\n   1 coin  of    1\n",
+    "path": "Task/Find-minimum-number-of-coins-that-make-a-given-value/C/find-minimum-number-of-coins-that-make-a-given-value.c",
+    "sha256": "7f770325ced2e85e22cd932479e084611bfe7b3617051fa21dbbf5fcb1ed41f4"
+  },
+  "rc-find-the-missing-permutation": {
+    "output": "Missing: DBAC\n",
+    "path": "Task/Find-the-missing-permutation/C/find-the-missing-permutation.c",
+    "sha256": "7f3b73e80ee352318c0e4c0d73af9977b92eecd90ea94581c6b745975564d854"
+  },
+  "rc-forward-difference": {
+    "output": "-43 11 -29 -7 10 23 -50 50 18 \n",
+    "path": "Task/Forward-difference/C/forward-difference-1.c",
+    "sha256": "cc31a9d9a944ae561b4b5d95ba723b7b684027ac2e574395dc9e02009307ec69"
+  },
+  "rc-four-sides-of-square": {
+    "output": "1 1 1 1 1 1 1 1 1 1 \n1 0 0 0 0 0 0 0 0 1 \n1 0 0 0 0 0 0 0 0 1 \n1 0 0 0 0 0 0 0 0 1 \n1 0 0 0 0 0 0 0 0 1 \n1 0 0 0 0 0 0 0 0 1 \n1 0 0 0 0 0 0 0 0 1 \n1 0 0 0 0 0 0 0 0 1 \n1 0 0 0 0 0 0 0 0 1 \n1 1 1 1 1 1 1 1 1 1 \n\n1 1 1 1 1 1 1 1 1 1 1 \n1 0 0 0 0 0 0 0 0 0 1 \n1 0 0 0 0 0 0 0 0 0 1 \n1 0 0 0 0 0 0 0 0 0 1 \n1 0 0 0 0 0 0 0 0 0 1 \n1 0 0 0 0 0 0 0 0 0 1 \n1 0 0 0 0 0 0 0 0 0 1 \n1 0 0 0 0 0 0 0 0 0 1 \n1 0 0 0 0 0 0 0 0 0 1 \n1 0 0 0 0 0 0 0 0 0 1 \n1 1 1 1 1 1 1 1 1 1 1 \n",
+    "path": "Task/Four-sides-of-square/C/four-sides-of-square.c",
+    "sha256": "0c45dee11ba1d90f8d628c229d325ff164dd70d8cf71c87d4bb539178305bc03"
+  },
+  "rc-function-composition": {
+    "output": "0.500000\n",
+    "path": "Task/Function-composition/C/function-composition.c",
+    "sha256": "2219b13916bda3abf158a08a67d3730b8e96b82a24549ee69f2663e5eb411e4b"
+  },
+  "rc-harshad-or-niven-series": {
+    "output": "1 2 3 4 5 6 7 8 9 10 12 18 20 21 24 27 30 36 40 42 \n1002\n",
+    "path": "Task/Harshad-or-Niven-series/C/harshad-or-niven-series.c",
+    "sha256": "24c1f6b442e1044f4c9472665da55ef16365968c54c37113b2da7cfc1d0ed611"
+  },
+  "rc-haversine-formula": {
+    "output": "dist: 2886.4 km (1793.6 mi.)\n",
+    "path": "Task/Haversine-formula/C/haversine-formula.c",
+    "sha256": "42eb30af651c45f2f271ff7a66a9f93d880a44a18aefe3802a65ea4d4c2cc368"
+  },
+  "rc-horners-rule-for-polynomial-evaluation": {
+    "output": "128.0\n",
+    "path": "Task/Horners-rule-for-polynomial-evaluation/C/horners-rule-for-polynomial-evaluation.c",
+    "sha256": "6d8b385aadce82338e9228e2e4322339af7cab865fd7a8555eee0cd6d108d938"
+  },
+  "rc-huffman-coding": {
+    "output": "  (0) 000\na (4) 0100\nc (13) 01101\nd (24) 011000\ne (5) 0101\nf (2) 0010\ng (25) 011001\nh (7) 0111\ni (3) 0011\nl (30) 11110\nm (10) 1010\nn (6) 110\no (11) 1011\np (31) 11111\nr (28) 11100\ns (8) 1000\nt (29) 11101\nu (18) 10010\nx (19) 10011\n",
+    "path": "Task/Huffman-coding/C/huffman-coding-1.c",
+    "sha256": "7efd30b3147304dd817fdfc42d422e71a4702e8033c46a33b6a5bbb972a56cf9"
+  },
+  "rc-isbn13-check-digit": {
+    "output": "978-0596528126: good\n978-0596528120: bad\n978-1788399081: good\n978-1788399083: bad\n",
+    "path": "Task/ISBN13-check-digit/C/isbn13-check-digit.c",
+    "sha256": "8cb811a86ea95b6a3fe5c056d2dc603fdfc663beba6b42dc9e70c924ea1c1763"
+  },
+  "rc-iterators": {
+    "output": "All elements:\nMonday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday, \nPink, Red, Orange, Yellow, Green, Blue, Purple, \n\nFirst, fourth, and fifth elements:\nMonday, Thursday, Friday, \nPink, Yellow, Green, \n\nReverse first, fourth, and fifth elements:\nSunday, Thursday, Wednesday, \nPurple, Yellow, Orange, \n",
+    "path": "Task/Iterators/C/iterators.c",
+    "sha256": "7785913b3d18100e1e07bb4977c31f5fce15ee7fc7c546294113916d1e154fbf"
+  },
+  "rc-jensens-device": {
+    "output": "5.187378\n",
+    "path": "Task/Jensens-Device/C/jensens-device-1.c",
+    "sha256": "48301285fdc102acc06b8ff206f411c7e077e90c7c7343f9990c114b868accfd"
+  },
+  "rc-kahan-summation": {
+    "output": "Epsilon     = 0.000000059605\n(a + b) + c = 0.999999940395\nKahan sum   = 1.000000000000\n",
+    "path": "Task/Kahan-summation/C/kahan-summation.c",
+    "sha256": "6073236627519fd9ccccc78550536b82349b618ebc3ce084e5e551005c2efaf3"
+  },
+  "rc-knapsack-problem-bounded": {
+    "output": "map                        1     9   150\ncompass                    1    13    35\nwater                      1   153   200\nglucose                    2    30   120\nbanana                     3    81   180\ncheese                     1    23    30\nsuntan cream               1    11    70\nwaterproof overclothes     1    43    75\nnote-case                  1    22    80\nsunglasses                 1     7    20\nsocks                      1     4    50\ncount, weight, value:     14   396  1010\n",
+    "path": "Task/Knapsack-problem-Bounded/C/knapsack-problem-bounded.c",
+    "sha256": "7a9a567b5a80193e8901deba099e157dd77886d2cfd0de7d3d74406b63ddafeb"
+  },
+  "rc-knapsack-problem-continuous": {
+    "output": "take all salami\ntake all ham\ntake all brawn\ntake all greaves\ntake 3.5kg of 3.7 kg of welt\n",
+    "path": "Task/Knapsack-problem-Continuous/C/knapsack-problem-continuous.c",
+    "sha256": "a933375a038a8d7e706d758d5febacae5b5dc67b99accc86c6a1127b44088feb"
+  },
+  "rc-knapsack-problem-unbounded": {
+    "output": "9 panacea\n0 ichor\n11 gold\nbest value: 54500\n",
+    "path": "Task/Knapsack-problem-Unbounded/C/knapsack-problem-unbounded.c",
+    "sha256": "b26b41a52dbef8800f76d85de50fe83931bad68aeaf2a0e79caffb6d07a7baf6"
+  },
+  "rc-kolakoski-sequence": {
+    "output": "First 20 members of the sequence generated by [1, 2]:\n[1, 2, 2, 1, 1, 2, 1, 2, 2, 1, 2, 2, 1, 1, 2, 1, 1, 2, 2, 1]\nPossible Kolakoski sequence? True\n\nFirst 20 members of the sequence generated by [2, 1]:\n[2, 2, 1, 1, 2, 1, 2, 2, 1, 2, 2, 1, 1, 2, 1, 1, 2, 2, 1, 2]\nPossible Kolakoski sequence? True\n\nFirst 30 members of the sequence generated by [1, 3, 1, 2]:\n[1, 3, 3, 3, 1, 1, 1, 2, 2, 2, 1, 3, 1, 2, 2, 1, 1, 3, 3, 1, 2, 2, 2, 1, 3, 3, 1, 1, 2, 1]\nPossible Kolakoski sequence? True\n\nFirst 30 members of the sequence generated by [1, 3, 2, 1]:\n[1, 3, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 3, 3, 2, 2, 1, 1, 3, 2, 1, 1, 1, 1, 3, 3, 3, 2, 2, 1]\nPossible Kolakoski sequence? False\n\n",
+    "path": "Task/Kolakoski-sequence/C/kolakoski-sequence.c",
+    "sha256": "13610df58c8f78c621654e2e380a9196d3ccfa5fa43f469d706db0d52244fd3e"
+  },
+  "rc-largest-int-from-concatenated-ints": {
+    "output": "998764543431\n6054854654\n",
+    "path": "Task/Largest-int-from-concatenated-ints/C/largest-int-from-concatenated-ints.c",
+    "sha256": "ff5837d230b2c677adff9349d7a8c00137bec1b6bffc7afe272976019b2a61c0"
+  },
+  "rc-law-of-cosines-triples": {
+    "output": "gamma =  90 degrees,  a*a + b*b       == c*c,  number of triangles = 3\ngamma =  60 degrees,  a*a + b*b - a*b == c*c,  number of triangles = 15\ngamma = 120 degrees,  a*a + b*b + a*b == c*c,  number of triangles = 2\n",
+    "path": "Task/Law-of-cosines---triples/C/law-of-cosines---triples-1.c",
+    "sha256": "0f5e0ed4ea901b540793dc7dbb52f4073e155e71583bffe9fa9760aa1b5067c9"
+  },
+  "rc-line-circle-intersection": {
+    "output": "The intersection points (if any) between:\n  A circle, center (3, -5) with radius 3, and:\n    a line containing the points (-10, 11) and (10, -9) is/are:\n      (6, -5)(3, -2)\n    a segment starting at (-10, 11) and ending at (-11, 12) is/are\n      []\n    a horizontal line containing the points (3, -2) and (7, -2) is/are:\n      (3, -2)\n  A circle, center (0, 0) with radius 4, and:\n    a vertical line containing the points (0, -3) and (0, 6) is/are:\n      (0, 4)(0, -4)\n    a vertical segment starting at (0, -3) and ending at (0, 6) is/are:\n      (0, 4)\n  A circle, center (4, 2) with radius 5, and:\n    a line containing the points (6, 3) and (10, 7) is/are:\n      (8, 5)(1, -2)\n    a segment starting at (7, 4) and ending at (11, 8) is/are:\n      (8, 5)\n",
+    "path": "Task/Line-circle-intersection/C/line-circle-intersection.c",
+    "sha256": "bc8029d565def6c49edec7d7cb746f331c9b0d8ddc2354c32ad211a6bb93628f"
+  },
+  "rc-long-multiplication": {
+    "output": "340282366920938463463374607431768211456\n",
+    "path": "Task/Long-multiplication/C/long-multiplication-1.c",
+    "sha256": "bb478ed5ec0450cdc5b6a73c3b9cc3ea5a15acc23b5b79807505f7f7d11d4280"
+  },
+  "rc-long-year": {
+    "output": "Long (53 week) years between 1800 and 2100\n\n1801 1807 1812 1818 1824 1829 1835 1840 1846 1852 1857 1863 1868 1874 1880 1885 1891 1896 1903 1908 1914 1920 1925 1931 1936 1942 1948 1953 1959 1964 1970 1976 1981 1987 1992 1998 2004 2009 2015 2020 2026 2032 2037 2043 2048 2054 2060 2065 2071 2076 2082 2088 2093 2099 \n",
+    "path": "Task/Long-year/C/long-year.c",
+    "sha256": "f0ce298fd832f5ef029f2d88bf13df4963f8afc72f5eb2e85bd8643184701a3b"
+  },
+  "rc-matrix-transposition": {
+    "output": "0 5 1\n1 6 0\n2 7 0\n3 8 0\n4 9 42\n",
+    "path": "Task/Matrix-transposition/C/matrix-transposition-1.c",
+    "sha256": "1e3dbcc4a8ced0d45369ba36dc52ad62b55f7b2980dcdbd53413d7e252cc6113"
+  },
+  "rc-matrix-with-two-diagonals": {
+    "output": "1 0 0 0 0 0 0 0 0 1 \n0 1 0 0 0 0 0 0 1 0 \n0 0 1 0 0 0 0 1 0 0 \n0 0 0 1 0 0 1 0 0 0 \n0 0 0 0 1 1 0 0 0 0 \n0 0 0 0 1 1 0 0 0 0 \n0 0 0 1 0 0 1 0 0 0 \n0 0 1 0 0 0 0 1 0 0 \n0 1 0 0 0 0 0 0 1 0 \n1 0 0 0 0 0 0 0 0 1 \n\n1 0 0 0 0 0 0 0 0 0 1 \n0 1 0 0 0 0 0 0 0 1 0 \n0 0 1 0 0 0 0 0 1 0 0 \n0 0 0 1 0 0 0 1 0 0 0 \n0 0 0 0 1 0 1 0 0 0 0 \n0 0 0 0 0 1 0 0 0 0 0 \n0 0 0 0 1 0 1 0 0 0 0 \n0 0 0 1 0 0 0 1 0 0 0 \n0 0 1 0 0 0 0 0 1 0 0 \n0 1 0 0 0 0 0 0 0 1 0 \n1 0 0 0 0 0 0 0 0 0 1 \n",
+    "path": "Task/Matrix-with-two-diagonals/C/matrix-with-two-diagonals.c",
+    "sha256": "218616527617c6dbb8a52bce14ca246b65cc057ff70a1566c559efd8a49f038e"
+  },
+  "rc-maximum-difference-between-adjacent-elements-of-list": {
+    "output": "The maximum difference between adjacent pairs of the list is: 7\nThe pairs with this difference are: [1, 8] [2, 9] [10, 3] \n",
+    "path": "Task/Maximum-difference-between-adjacent-elements-of-list/C/maximum-difference-between-adjacent-elements-of-list.c",
+    "sha256": "d50e8de7a116b9496a41bed0a078f6f1d430356b5ec1bea803eb3b24f6d0cdf9"
+  },
+  "rc-maximum-triangle-path-sum": {
+    "output": "1320\n",
+    "path": "Task/Maximum-triangle-path-sum/C/maximum-triangle-path-sum.c",
+    "sha256": "00a1cf50fdf12a8e1f7d4aa2f189e3cb3a3d1947e2b4d45be9260d10bbe8b45f"
+  },
+  "rc-mcnuggets-problem": {
+    "output": "Maximum non-McNuggets number is 43\n",
+    "path": "Task/McNuggets-problem/C/mcnuggets-problem.c",
+    "sha256": "8d62570a92ff2ddfc3f6906724898cc4fee787b2e27d04aa5beb1f53ace59226"
+  },
+  "rc-minimum-numbers-of-three-lists": {
+    "output": "5 22 12 21 38 \n",
+    "path": "Task/Minimum-numbers-of-three-lists/C/minimum-numbers-of-three-lists.c",
+    "sha256": "d13eab40fc9974aa189275f5fc565452183065bbea5f870d4094c5ba2f75e9b6"
+  },
+  "rc-modular-inverse": {
+    "output": "1969\n",
+    "path": "Task/Modular-inverse/C/modular-inverse-1.c",
+    "sha256": "08c4b16e2402342dd66ce1b51d575625d10e41388b1e5ab41e8a647ed09ab536"
+  },
+  "rc-mosaic-matrix": {
+    "output": "1 0 1 0 1 0 1 0 1 0 \n0 1 0 1 0 1 0 1 0 1 \n1 0 1 0 1 0 1 0 1 0 \n0 1 0 1 0 1 0 1 0 1 \n1 0 1 0 1 0 1 0 1 0 \n0 1 0 1 0 1 0 1 0 1 \n1 0 1 0 1 0 1 0 1 0 \n0 1 0 1 0 1 0 1 0 1 \n1 0 1 0 1 0 1 0 1 0 \n0 1 0 1 0 1 0 1 0 1 \n\n1 0 1 0 1 0 1 0 1 0 1 \n0 1 0 1 0 1 0 1 0 1 0 \n1 0 1 0 1 0 1 0 1 0 1 \n0 1 0 1 0 1 0 1 0 1 0 \n1 0 1 0 1 0 1 0 1 0 1 \n0 1 0 1 0 1 0 1 0 1 0 \n1 0 1 0 1 0 1 0 1 0 1 \n0 1 0 1 0 1 0 1 0 1 0 \n1 0 1 0 1 0 1 0 1 0 1 \n0 1 0 1 0 1 0 1 0 1 0 \n1 0 1 0 1 0 1 0 1 0 1 \n",
+    "path": "Task/Mosaic-matrix/C/mosaic-matrix.c",
+    "sha256": "430a23d6af6c730e3608e99066449c2089aef9809652a51b1e8147adee4773cf"
+  },
+  "rc-multiplication-tables": {
+    "output": "  1   2   3   4   5   6   7   8   9  10  11  12\n------------------------------------------------+\n  1   2   3   4   5   6   7   8   9  10  11  12 | 1\n      4   6   8  10  12  14  16  18  20  22  24 | 2\n          9  12  15  18  21  24  27  30  33  36 | 3\n             16  20  24  28  32  36  40  44  48 | 4\n                 25  30  35  40  45  50  55  60 | 5\n                     36  42  48  54  60  66  72 | 6\n                         49  56  63  70  77  84 | 7\n                             64  72  80  88  96 | 8\n                                 81  90  99 108 | 9\n                                    100 110 120 | 10\n                                        121 132 | 11\n                                            144 | 12\n",
+    "path": "Task/Multiplication-tables/C/multiplication-tables.c",
+    "sha256": "0cc7a6e1922bc6ba4102351de743b8f6d56f90203fac1eed936951d8ee2021e5"
+  },
+  "rc-multisplit": {
+    "output": "a{!=}{==}b{=}{!=}c\n",
+    "path": "Task/Multisplit/C/multisplit-1.c",
+    "sha256": "6bd78449391d0a81209a197e1185583156ba1e16ae8f0508cb7fd32821b25d1c"
+  },
+  "rc-mutual-recursion": {
+    "output": " 1  1  2  2  3  3  4  5  5  6  6  7  8  8  9  9 10 11 11 12 \n 0  0  1  2  2  3  4  4  5  6  6  7  7  8  9  9 10 11 11 12 \n",
+    "path": "Task/Mutual-recursion/C/mutual-recursion.c",
+    "sha256": "3e8671320512d98095604f62eb97f955ce5a5f91248d5e5fca5466523b1ddf4b"
+  },
+  "rc-nth": {
+    "output": "Set [0,25]:\n0th 1st 2nd 3rd 4th 5th 6th 7th 8th 9th 10th 11th 12th 13th 14th 15th 16th 17th 18th 19th 20th 21st 22nd 23rd 24th 25th \nSet [250,265]:\n250th 251st 252nd 253rd 254th 255th 256th 257th 258th 259th 260th 261st 262nd 263rd 264th 265th \nSet [1000,1025]:\n1000th 1001st 1002nd 1003rd 1004th 1005th 1006th 1007th 1008th 1009th 1010th 1011th 1012th 1013th 1014th 1015th 1016th 1017th 1018th 1019th 1020th 1021st 1022nd 1023rd 1024th 1025th \n",
+    "path": "Task/Nth/C/nth-1.c",
+    "sha256": "49a883a06519a4df6d0ef9935b68827b847188472bba7a9e8a4c12ac6fdda7b7"
+  },
+  "rc-nth-root": {
+    "output": "root(15, -2.86578e+07) = -3.14159\n",
+    "path": "Task/Nth-root/C/nth-root.c",
+    "sha256": "5cf205f0f56f535eeabfd965c54c79486db86e8801a5c2bba9171f380d3242f4"
+  },
+  "rc-number-names": {
+    "output": "minus forty-two\none thousand, nine hundred eighty-four\nten thousand, \none thousand, and twenty-four\none trillion, one billion, one million, one thousand, and one\none hundred twenty-three million four hundred fifty-six thousand seven hundred eighty-nine trillion trillion trillion trillion, twelve billion three hundred forty-five million six hundred seventy-eight thousand nine hundredand one trillion trillion trillion, two hundred thirty-four billion five hundred sixty-seven million eight hundred ninety thousand one hundred twenty-three trillion trillion, four hundred fifty-six billion seven hundred eighty-nine million twelve thousand three hundred forty-five trillion, six hundred seventy-eight billion, nine hundred million, and one\n",
+    "path": "Task/Number-names/C/number-names.c",
+    "sha256": "d302106f151f4a64e5923774610693c6aa9071d8d247a30cc4405563e19581b6"
+  },
+  "rc-numerical-integration-adaptive-simpsons-method": {
+    "output": "Simpson's integration of sine from 0 to 1 = 0.459698\n",
+    "path": "Task/Numerical-integration-Adaptive-Simpsons-method/C/numerical-integration-adaptive-simpsons-method.c",
+    "sha256": "95136c8200ea4a8a42f0d230680bac165b12d15cb4bbfd8b56a8ca340168c432"
+  },
+  "rc-pascals-triangle-puzzle": {
+    "output": "x: 5, y: 13, z: 8\n",
+    "path": "Task/Pascals-triangle-Puzzle/C/pascals-triangle-puzzle-1.c",
+    "sha256": "262ebede0291e06d44f61d8dc76a82e2434930054515a7f488b990ee11f6a6c1"
+  },
+  "rc-peaceful-chess-queen-armies": {
+    "output": "1 black and 1 white queens on a 2 x 2 board:\nNo solution exists.\n\n1 black and 1 white queens on a 3 x 3 board:\nB #   \n#   W \n  #   \n\n2 black and 2 white queens on a 3 x 3 board:\nNo solution exists.\n\n1 black and 1 white queens on a 4 x 4 board:\nB #   # \n#   W   \n  #   # \n#   #   \n\n2 black and 2 white queens on a 4 x 4 board:\nB #   # \n#   W   \nB #   # \n#   W   \n\n3 black and 3 white queens on a 4 x 4 board:\nNo solution exists.\n\n1 black and 1 white queens on a 5 x 5 board:\nB #   #   \n#   W   # \n  #   #   \n#   #   # \n  #   #   \n\n2 black and 2 white queens on a 5 x 5 board:\nB #   # B \n#   W   # \n  W   #   \n#   #   # \n  #   #   \n\n3 black and 3 white queens on a 5 x 5 board:\nB #   # B \n#   W   # \n  W   #   \n#   # B # \n  W   #   \n\n4 black and 4 white queens on a 5 x 5 board:\n  B   B   \n#   #   B \nW # W #   \n#   #   B \nW # W #   \n\n5 black and 5 white queens on a 5 x 5 board:\nNo solution exists.\n\n1 black and 1 white queens on a 6 x 6 board:\nB #   #   # \n#   W   #   \n  #   #   # \n#   #   #   \n  #   #   # \n#   #   #   \n\n2 black and 2 white queens on a 6 x 6 board:\nB #   # B # \n#   W   #   \n  W   #   # \n#   #   #   \n  #   #   # \n#   #   #   \n\n3 black and 3 white queens on a 6 x 6 board:\nB #   # B B \n#   W   #   \n  W   #   # \n#   #   #   \n  # W #   # \n#   #   #   \n\n4 black and 4 white queens on a 6 x 6 board:\nB #   # B B \n#   W   #   \n  W   #   # \n#   #   # B \n  # W W   # \n#   #   #   \n\n5 black and 5 white queens on a 6 x 6 board:\n  B   # B # \n#   # B # B \nW #   #   # \nW   W   #   \n  #   #   B \nW   W   #   \n\n6 black and 6 white queens on a 6 x 6 board:\nNo solution exists.\n\n1 black and 1 white queens on a 7 x 7 board:\nB #   #   #   \n#   W   #   # \n  #   #   #   \n#   #   #   # \n  #   #   #   \n#   #   #   # \n  #   #   #   \n\n2 black and 2 white queens on a 7 x 7 board:\nB #   # B #   \n#   W   #   W \n  #   #   #   \n#   #   #   # \n  #   #   #   \n#   #   #   # \n  #   #   #   \n\n3 black and 3 white queens on a 7 x 7 board:\nB #   # B #   \n#   W   #   W \nB #   #   #   \n#   W   #   # \n  #   #   #   \n#   #   #   # \n  #   #   #   \n\n4 black and 4 white queens on a 7 x 7 board:\nB #   # B #   \n#   W   #   W \nB #   # B #   \n#   W   #   W \n  #   #   #   \n#   #   #   # \n  #   #   #   \n\n5 black and 5 white queens on a 7 x 7 board:\nB #   # B #   \n#   W   #   W \nB #   # B #   \n#   W   #   W \nB #   #   #   \n#   W   #   # \n  #   #   #   \n\n6 black and 6 white queens on a 7 x 7 board:\nB #   # B #   \n#   W   #   W \nB #   # B #   \n#   W   #   W \nB #   # B #   \n#   W   #   W \n  #   #   #   \n\n7 black and 7 white queens on a 7 x 7 board:\n  B   #   B   \n# B #   B   # \n  B   #   B   \n#   #   B   # \nW # W #   # W \n#   # W #   # \nW # W W   #   \n\n",
+    "path": "Task/Peaceful-chess-queen-armies/C/peaceful-chess-queen-armies.c",
+    "sha256": "4094edfa812d839b80c5b1f6013aa3fcae97ad66b96d4eb773adb6409bdf4022"
+  },
+  "rc-permutations-derangements": {
+    "output": "Deranged Four:\ndabc\ndcab\ndcba\ncdba\ncdab\ncadb\nbdac\nbcda\nbadc\n\nCompare list vs calc:\n0:\t1\t1\n1:\t0\t0\n2:\t1\t1\n3:\t2\t2\n4:\t9\t9\n5:\t44\t44\n6:\t265\t265\n7:\t1854\t1854\n8:\t14833\t14833\n9:\t133496\t133496\n\nfurther calc:\n10: 1334961\n11: 14684570\n12: 176214841\n13: 2290792932\n14: 32071101049\n15: 481066515734\n16: 7697064251745\n17: 130850092279664\n18: 2355301661033953\n19: 44750731559645106\n20: 895014631192902121\n",
+    "path": "Task/Permutations-Derangements/C/permutations-derangements.c",
+    "sha256": "0bf90d02b60f54331dc87b957750a42e66e7b6237e929d6f41b752f6eccc97a9"
+  },
+  "rc-phrase-reversals": {
+    "output": "Original:       \"rosetta code phrase reversal\"\nReversed:       \"lasrever esarhp edoc attesor\"\nReversed words: \"attesor edoc esarhp lasrever\"\nReversed order: \"reversal phrase code rosetta\"\n",
+    "path": "Task/Phrase-reversals/C/phrase-reversals.c",
+    "sha256": "8beb3ce5cc2f115a717a26b25ddd354ef7c52dce65ccd206db56c8491e0579b8"
+  },
+  "rc-poker-hand-analyser": {
+    "output": "2h 2d 2c kc qd: three-of-a-kind\n2h 5h 7d 8c 9s: high-card\nah 2d 3c 4c 5d: straight\n2h 3h 2d 3c 3d: full-house\n2h 7h 2d 3c 3d: two-pairs\n2h 7h 7d 7c 7s: four-of-a-kind\nth jh qh kh ah: straight-flush\n4h 4s ks 5d ts: one-pair\nqc tc 7c 6c 4c: flush\nah ah 7c 6c 4c: invalid\n",
+    "path": "Task/Poker-hand-analyser/C/poker-hand-analyser.c",
+    "sha256": "ca1977a50dd73eea666e5e82de93447f960a1029343f4c9babdd1188620b0e0c"
+  },
+  "rc-polymorphic-copy": {
+    "output": "Ok created things\nKarol says My name is Kara. I'm a 15 mo. old grey wiley Ferret\nKara says My name is Kara. I'm a 15 mo. old grey wiley Ferret\nDon says woof! woof! My name is Donald. I'm a yellow Dog\nBruce says woof! woof! My name is Bruce. I'm a yellow Dog\n",
+    "path": "Task/Polymorphic-copy/C/polymorphic-copy.c",
+    "sha256": "cfd89e5523f3197c0a30a36eb2e6d4d7dcf75e3e2442ea2189eb0c1d4fa77537"
+  },
+  "rc-priority-queue": {
+    "output": "Solve RC tasks\nTax return\nClear drains\nFeed cat\nMake tea\n",
+    "path": "Task/Priority-queue/C/priority-queue-1.c",
+    "sha256": "d29ede4d9fce301798a35f6a1c3a1d2fef585536d15e2d9df0eeedc86b320745"
+  },
+  "rc-reduced-row-echelon-form": {
+    "output": "Initial\n       1,   2,  -1,  -4\n       2,   3,  -1, -11\n      -2,   0,  -3,  22\n\nReduced R-E form\n       1,   0,   0,  -8\n       0,   1,   0,   1\n       0,   0,   1,  -2\n\n",
+    "path": "Task/Reduced-row-echelon-form/C/reduced-row-echelon-form.c",
+    "sha256": "3aec07579f4114831d843af191c6692fab3247e303a75683d29132470a1fbe87"
+  },
+  "rc-remove-vowels-from-a-string": {
+    "output": "Input  : C Programming Language\nOutput : C Prgrmmng Lngg\n",
+    "path": "Task/Remove-vowels-from-a-string/C/remove-vowels-from-a-string.c",
+    "sha256": "bdf8bc5dbe07f04a6588c2cbe489c5316affd6323253104e0d131581c8a987d7"
+  },
+  "rc-rep-string": {
+    "output": "\"1001110011\" = rep-string \"10011\"\n\"1110111011\" = rep-string \"1110\"\n\"0010010010\" = rep-string \"001\"\n\"1111111111\" = rep-string \"11111\"\n\"0100101101\" = not a rep-string\n\"0100100\" = rep-string \"010\"\n\"101\" = not a rep-string\n\"11\" = rep-string \"1\"\n\"00\" = rep-string \"0\"\n\"1\" = not a rep-string\n",
+    "path": "Task/Rep-string/C/rep-string-1.c",
+    "sha256": "66e0c31c9a0e167f97a561eed0a33deb082ecf12198c224846d87a3246dbe28b"
+  },
+  "rc-reverse-words-in-a-string": {
+    "output": "------------ Fire and Ice ----------\n\nSome say the world will end in fire,\nSome say in ice.\nFrom what I've tasted of desire\nI hold with those who favor fire.\n\n... last paragraph elided ...\n\n----------------------- Robert Frost\n",
+    "path": "Task/Reverse-words-in-a-string/C/reverse-words-in-a-string.c",
+    "sha256": "a900d62852c8ecf10436253cbc4caa55c29b7c80daae5c499433b8fbfe52f64e"
+  },
+  "rc-search-a-list": {
+    "output": "Bush is at 4\nWashington is not in the haystack\nFirst index for Zag: 1\nLast index for Zag: 9\n",
+    "path": "Task/Search-a-list/C/search-a-list.c",
+    "sha256": "0d5836ece878e395f061176c403a8a2220f2e5d2b7f4c911f16348ce3d9af7e9"
+  },
+  "rc-selectively-replace-multiple-instances-of-a-character-within-a-string": {
+    "output": "AErBcadCbFD\n",
+    "path": "Task/Selectively-replace-multiple-instances-of-a-character-within-a-string/C/selectively-replace-multiple-instances-of-a-character-within-a-string.c",
+    "sha256": "9d6ae897ab85c37497f959018e467d274154065e4e7c7c9eb071844adc4492b5"
+  },
+  "rc-semiprime": {
+    "output": " 4 6 9 10 14 15 21 22 25 26 33 34 35 38 39 46 49 51 55 57 58 62 65 69 74 77 82 85 86 87 91 93 94 95\n",
+    "path": "Task/Semiprime/C/semiprime.c",
+    "sha256": "ddaf4da7da6f5a162ed5135c7dc9103c6e47f80aa931d6ae2573ceba71d0ef3e"
+  },
+  "rc-set": {
+    "output": "a is: 0 3 6 9\n\t0 in set a\n\t1 not in set a\n\t2 not in set a\n\t3 in set a\n\t4 not in set a\nb is: 3 5 6 9 10\nunion(a, b) is: 0 3 5 6 9 10\nc = common(a, b) is: 3 6 9\na - b is: 0\nb - a is: 5 10\nb is not a subset of a\nc is a subset of a\nunion(a, b) - common(a, b) equals union(a - b, b - a)\n",
+    "path": "Task/Set/C/set.c",
+    "sha256": "80daaa73c3d0b08faa12ac680983d30f8dff17595ed83592e86e8588b2963dbf"
+  },
+  "rc-set-consolidation": {
+    "output": "Before:\nH I K \nF G H \nB D \nC D \nA B \n\nAfter:\nF G H I K \nA B C D \n",
+    "path": "Task/Set-consolidation/C/set-consolidation-1.c",
+    "sha256": "aeb1cd00500f5209ed405f007ea4a4ee49c178fd7e63dcd5529bca1811fe01b0"
+  },
+  "rc-set-of-real-numbers": {
+    "output": "(0, 1]   union   [0, 2) contains 0 is 1\n[0, 2) intersect (1, 2] contains 0 is 0\n[0, 3)     -     (0, 1) contains 0 is 1\n[0, 3)     -     [0, 1] contains 0 is 0\n\n(0, 1]   union   [0, 2) contains 1 is 1\n[0, 2) intersect (1, 2] contains 1 is 0\n[0, 3)     -     (0, 1) contains 1 is 1\n[0, 3)     -     [0, 1] contains 1 is 0\n\n(0, 1]   union   [0, 2) contains 2 is 0\n[0, 2) intersect (1, 2] contains 2 is 0\n[0, 3)     -     (0, 1) contains 2 is 1\n[0, 3)     -     [0, 1] contains 2 is 1\n\n[0, 0] is empty 0\n",
+    "path": "Task/Set-of-real-numbers/C/set-of-real-numbers.c",
+    "sha256": "7ecc33b295dd8b2b2d6ebbefb9e85478caa1ee6fc270937edb133abab3cc289c"
+  },
+  "rc-shift-list-elements-to-left-by-3": {
+    "output": "Original list     : 1 2 3 4 5 6 7 8 9 \nShifted left by 3 : 4 5 6 7 8 9 1 2 3 \n",
+    "path": "Task/Shift-list-elements-to-left-by-3/C/shift-list-elements-to-left-by-3.c",
+    "sha256": "3a4bbbda1ec40ec9c4d50058ece2b3a2db0e363fb3af6a80bc5350167bc6aa14"
+  },
+  "rc-shortest-common-supersequence": {
+    "output": "SCS(abcbdab, bdcaba) -> abdcabdab\n",
+    "path": "Task/Shortest-common-supersequence/C/shortest-common-supersequence.c",
+    "sha256": "a64adeee490bdcf80eb91773055166c9abc3abc0f11ac2f6cc953a8e3e238d8f"
+  },
+  "rc-sierpinski-triangle": {
+    "output": "               * \n              * * \n             *   * \n            * * * * \n           *       * \n          * *     * * \n         *   *   *   * \n        * * * * * * * * \n       *               * \n      * *             * * \n     *   *           *   * \n    * * * *         * * * * \n   *       *       *       * \n  * *     * *     * *     * * \n *   *   *   *   *   *   *   * \n* * * * * * * * * * * * * * * * \n",
+    "path": "Task/Sierpinski-triangle/C/sierpinski-triangle-1.c",
+    "sha256": "2676ee9deceea73080c8e2806e5a895125199f7955c466a3ded3f5f1f4e324dc"
+  },
+  "rc-solve-the-no-connection-puzzle": {
+    "output": "----- 0 -----\n  3 4\n7 1 8 2\n  5 6\n\n----- 1 -----\n  3 5\n7 1 8 2\n  4 6\n\n----- 2 -----\n  3 6\n7 1 8 2\n  4 5\n\n----- 3 -----\n  3 6\n7 1 8 2\n  5 4\n\n----- 4 -----\n  4 3\n2 8 1 7\n  6 5\n\n----- 5 -----\n  4 5\n2 8 1 7\n  6 3\n\n----- 6 -----\n  4 5\n7 1 8 2\n  3 6\n\n----- 7 -----\n  4 6\n7 1 8 2\n  3 5\n\n----- 8 -----\n  5 3\n2 8 1 7\n  6 4\n\n----- 9 -----\n  5 4\n2 8 1 7\n  6 3\n\n----- 10 -----\n  5 4\n7 1 8 2\n  3 6\n\n----- 11 -----\n  5 6\n7 1 8 2\n  3 4\n\n----- 12 -----\n  6 3\n2 8 1 7\n  5 4\n\n----- 13 -----\n  6 3\n2 8 1 7\n  4 5\n\n----- 14 -----\n  6 4\n2 8 1 7\n  5 3\n\n----- 15 -----\n  6 5\n2 8 1 7\n  4 3\n\n",
+    "path": "Task/Solve-the-no-connection-puzzle/C/solve-the-no-connection-puzzle.c",
+    "sha256": "c11186b01110d423a20c60ef7af74e81adb001a73431f8626cc5e27946766ca7"
+  },
+  "rc-sort-disjoint-sublist": {
+    "output": "before sort:\n7 6 5 4 3 2 1 0 \n\nafter sort:\n7 0 5 4 3 2 1 6 \n",
+    "path": "Task/Sort-disjoint-sublist/C/sort-disjoint-sublist.c",
+    "sha256": "7328ce106003a5e9bdb2612169f69b4bc0e6bc4a8d9c57cb313a2c072cb6aa24"
+  },
+  "rc-sort-numbers-lexicographically": {
+    "output": "In lexicographical order:\n\n  0: [0 1 \b]\n  5: [1 2 3 4 5 \b]\n 13: [1 10 11 12 13 2 3 4 5 6 7 8 9 \b]\n 21: [1 10 11 12 13 14 15 16 17 18 19 2 20 21 3 4 5 6 7 8 9 \b]\n-22: [-1 -10 -11 -12 -13 -14 -15 -16 -17 -18 -19 -2 -20 -21 -22 -3 -4 -5 -6 -7 -8 -9 0 1 \b]\n",
+    "path": "Task/Sort-numbers-lexicographically/C/sort-numbers-lexicographically.c",
+    "sha256": "2aa82914bcde746df8ef121165847cdea1cc416c2ae48476e420fb5f9bb9feda"
+  },
+  "rc-sorting-algorithms-bead-sort": {
+    "output": "1\n1\n1\n3\n4\n5\n7\n20\n",
+    "path": "Task/Sorting-algorithms-Bead-sort/C/sorting-algorithms-bead-sort.c",
+    "sha256": "189e357aae228573046ef904a59e797696f650c8768bcbd7879ab8de2241e486"
+  },
+  "rc-sorting-algorithms-circle-sort": {
+    "output": "5 -1 101 -4 0 1 8 6 2 3 \n-4 -1 0 3 6 1 2 8 5 101 \n-4 -1 0 1 2 3 5 6 8 101 \n",
+    "path": "Task/Sorting-algorithms-Circle-sort/C/sorting-algorithms-circle-sort.c",
+    "sha256": "f7295c45af4eb60607a7ed3421800753ed78836b54653ef77a4db0d9759fbc15"
+  },
+  "rc-sorting-algorithms-cocktail-sort-with-shifting-bounds": {
+    "output": "before: one two three four five six seven eight \nafter: eight five four one seven six three two \n",
+    "path": "Task/Sorting-algorithms-Cocktail-sort-with-shifting-bounds/C/sorting-algorithms-cocktail-sort-with-shifting-bounds.c",
+    "sha256": "0f34debe0f3f1467401ba0601e6d77861c204cc448e568b2b05e7dd50ed35e9e"
+  },
+  "rc-sorting-algorithms-permutation-sort": {
+    "output": "abc\ndef\ngiant squid\nspqr\nstuff\n",
+    "path": "Task/Sorting-algorithms-Permutation-sort/C/sorting-algorithms-permutation-sort.c",
+    "sha256": "c3a3db34727cadcda21f387a7673b51a0b934bd5585a8ad27791a5ee9afd8167"
+  },
+  "rc-sorting-algorithms-strand-sort": {
+    "output": "before sort:  -2   0  -2   5   5   3  -1  -3   5   5   0   2  -4   4   2 \nafter sort:   -4  -3  -2  -2  -1   0   0   2   2   3   4   5   5   5   5 \n",
+    "path": "Task/Sorting-algorithms-Strand-sort/C/sorting-algorithms-strand-sort-1.c",
+    "sha256": "a6d94c83bfe58772d924de716d54d02ade13cb62863781bf090bfd0a2739b4c9"
+  },
+  "rc-soundex": {
+    "output": "  Test name  Code  Got\n----------------------\n    Soundex  S532  S532 ok\n    Example  E251  E251 ok\n   Sownteks  S532  S532 ok\n   Ekzampul  E251  E251 ok\n      Euler  E460  E460 ok\n      Gauss  G200  G200 ok\n    Hilbert  H416  H416 ok\n      Knuth  K530  K530 ok\n      Lloyd  L300  L300 ok\nLukasiewicz  L222  L222 ok\n     Ellery  E460  E460 ok\n      Ghosh  G200  G200 ok\n  Heilbronn  H416  H416 ok\n       Kant  K530  K530 ok\n       Ladd  L300  L300 ok\n  Lissajous  L222  L222 ok\n    Wheaton  W350  W350 ok\n  Burroughs  B620  B620 ok\n    Burrows  B620  B620 ok\n     O'Hara  O600  O600 ok\n Washington  W252  W252 ok\n        Lee  L000  L000 ok\n  Gutierrez  G362  G362 ok\n    Pfister  P236  P236 ok\n    Jackson  J250  J250 ok\n    Tymczak  T522  T522 ok\n  VanDeusen  V532  V532 ok\n   Ashcraft  A261  A261 ok\n",
+    "path": "Task/Soundex/C/soundex.c",
+    "sha256": "0b3b72248c77df5b5c6d37274f0b47bdbc1fdb0a7b3cff76c4a64e0fcac122d0"
+  },
+  "rc-split-a-character-string-based-on-change-of-character": {
+    "output": "g, HHH, 5, YY, ++, ///, \\\n",
+    "path": "Task/Split-a-character-string-based-on-change-of-character/C/split-a-character-string-based-on-change-of-character-2.c",
+    "sha256": "030fea8af332ebe0b3998cc27fda0de345f47cac0cbad6bfbfbb4b6d87fc45ec"
+  },
+  "rc-stable-marriage-problem": {
+    "output": "Pairing:\n   Abe - Ivy\n   Bob - Cath\n   Col - Dee\n   Dan - Fay\n    Ed - Jan\n  Fred - Bea\n   Gav - Gay\n   Hal - Eve\n   Ian - Hope\n   Jon - Abi\nStable matchup\n\nBut if Bob and Fred were to swap:\n    Fred (w/ Cath) and  Ivy (w/  Abe) prefer each other over current pairing.\n     Bob (w/  Bea) and  Fay (w/  Dan) prefer each other over current pairing.\n     Bob (w/  Bea) and Hope (w/  Ian) prefer each other over current pairing.\n     Bob (w/  Bea) and  Abi (w/  Jon) prefer each other over current pairing.\n    Fred (w/ Cath) and  Dee (w/  Col) prefer each other over current pairing.\n    Fred (w/ Cath) and  Abi (w/  Jon) prefer each other over current pairing.\nMarriages not stable\n",
+    "path": "Task/Stable-marriage-problem/C/stable-marriage-problem.c",
+    "sha256": "5f4bf5c45435da41f70ef87b153b2d2726c30d8baba246f11e0beb45665b6618"
+  },
+  "rc-stem-and-leaf-plot": {
+    "output": "  0 | 7 7\n  1 | 2 3 8 8\n  2 | 3 5 7 7 7 7 7 7 8 8 9 9\n  3 | 0 1 1 1 1 2 3 4 5 6 7 7 7 8 9\n  4 | 0 0 1 2 2 2 2 3 3 3 4 4 4 5 6 7 8 8\n  5 | 2 3 7 8 8\n  6 | 1 3 8\n  7 | 1\n  8 |\n  9 | 6 9\n 10 | 4 5 5 5 5 6 7 9 9 9\n 11 | 1 3 3 3 3 4 4 4 5 5 5 6 6 6 6 7 7 7 7 8 8 9 9\n 12 | 0 0 1 1 2 2 3 4 4 4 5 5 5 6 7 7 7 7 8 8\n 13 | 1 2 3 9\n 14 | 1 6\n",
+    "path": "Task/Stem-and-leaf-plot/C/stem-and-leaf-plot-1.c",
+    "sha256": "f685499b933eac1a9ed878b0d223c2a2189c35ac4b7f28645ef3bf3a6d4e45ef"
+  },
+  "rc-stern-brocot-sequence": {
+    "output": "1 1 2 1 3 2 3 1 4 3 5 2 5 3 4 are the first fifteen.\n  1 at Stern #1.\n  2 at Stern #3.\n  3 at Stern #5.\n  4 at Stern #9.\n  5 at Stern #11.\n  6 at Stern #33.\n  7 at Stern #19.\n  8 at Stern #21.\n  9 at Stern #35.\n 10 at Stern #39.\n100 at Stern #1179.\nAll GCDs are 1.\n",
+    "path": "Task/Stern-Brocot-sequence/C/stern-brocot-sequence-1.c",
+    "sha256": "d56e5550f1f2defdfd9fd45de19d2da8963b46bd821fba289f2e4d7a9ef609ae"
+  },
+  "rc-string-matching": {
+    "output": "Starts with Test ( Hello,Hell ) : 1\nEnds with Test ( Code,ode ) : 1\nContains Test ( Google,msn ) : 0\n",
+    "path": "Task/String-matching/C/string-matching-1.c",
+    "sha256": "d8c80624dd2548776c7138f8d46b168d4faff6bda56e0f78347c6233fe1a0ab0"
+  },
+  "rc-strip-a-set-of-characters-from-a-string": {
+    "output": "Sh ws  soul strppr. Sh took my hrt!\n",
+    "path": "Task/Strip-a-set-of-characters-from-a-string/C/strip-a-set-of-characters-from-a-string-1.c",
+    "sha256": "f0ec6106c79e7980839cfc30e42795415a33b05575acd6e7bf946849ff96c502"
+  },
+  "rc-strip-whitespace-from-a-string-top-and-tail": {
+    "output": "'this is a string      '\n'     this is a string'\n'this is a string'\n",
+    "path": "Task/Strip-whitespace-from-a-string-Top-and-tail/C/strip-whitespace-from-a-string-top-and-tail.c",
+    "sha256": "409d6d9bcaa1535f5b223c6f5aeff85e86fa095bff72c01906bb8a509cf210f2"
+  },
+  "rc-sum-digits-of-an-integer": {
+    "output": "1 15 15 29 29\n",
+    "path": "Task/Sum-digits-of-an-integer/C/sum-digits-of-an-integer.c",
+    "sha256": "a90bbc4949a33eb7331391ad7a3521e6352151664bba76a6c98a0cec95e05910"
+  },
+  "rc-sum-of-divisors": {
+    "output": "Sum of divisors for the first 100 positive integers:\n   1   3   4   7   6  12   8  15  13  18\n  12  28  14  24  24  31  18  39  20  42\n  32  36  24  60  31  42  40  56  30  72\n  32  63  48  54  48  91  38  60  56  90\n  42  96  44  84  78  72  48 124  57  93\n  72  98  54 120  72 120  80  90  60 168\n  62  96 104 127  84 144  68 126  96 144\n  72 195  74 114 124 140  96 168  80 186\n 121 126  84 224 108 132 120 180  90 234\n 112 168 128 144 120 252  98 171 156 217\n",
+    "path": "Task/Sum-of-divisors/C/sum-of-divisors.c",
+    "sha256": "ce59ee28db8e57a1702c5cc1ca6c2e7a31570745f44d33cdeae64b45bde7f2dd"
+  },
+  "rc-sum-of-squares": {
+    "output": "133.000000\n0.000000\n0.000000\n",
+    "path": "Task/Sum-of-squares/C/sum-of-squares.c",
+    "sha256": "b6952ea7a69b0037398daca945870681cf17d72e8645696eb767c5fab2cc8c8f"
+  },
+  "rc-symmetric-difference": {
+    "output": "A \\ B:\n  Serena\n\nB \\ A:\n  Jim\n\nA ^ B:\n  Serena\n  Jim\n",
+    "path": "Task/Symmetric-difference/C/symmetric-difference-1.c",
+    "sha256": "55768a4766c36e90014d67941733cf4850934eb5e60231ccb605cbe7c6d9b572"
+  },
+  "rc-ternary-logic": {
+    "output": "Not T: F\nNot ?: ?\nNot F: T\n\nT And T: T\nT And ?: ?\nT And F: F\n? And T: ?\n? And ?: ?\n? And F: F\nF And T: F\nF And ?: F\nF And F: F\n\nT Or T: T\nT Or ?: T\nT Or F: T\n? Or T: T\n? Or ?: ?\n? Or F: ?\nF Or T: T\nF Or ?: ?\nF Or F: F\n\nT Then T: T\nT Then ?: ?\nT Then F: F\n? Then T: T\n? Then ?: ?\n? Then F: ?\nF Then T: T\nF Then ?: T\nF Then F: T\n\nT Equiv T: T\nT Equiv ?: ?\nT Equiv F: F\n? Equiv T: ?\n? Equiv ?: ?\n? Equiv F: ?\nF Equiv T: F\nF Equiv ?: ?\nF Equiv F: T\n",
+    "path": "Task/Ternary-logic/C/ternary-logic-1.c",
+    "sha256": "4394dc4f7f6e208cb7a24cd52cc2837f504641732eccc9a5c2f1be3b358f74ab"
+  },
+  "rc-the-name-game": {
+    "output": "Gary, Gary, bo-bary\nBanana-fana fo-fary\nFee-fi-mo-mary\nGary!\n\nEarl, Earl, bo-bearl\nBanana-fana fo-fearl\nFee-fi-mo-mearl\nEarl!\n\nBilly, Billy, bo-illy\nBanana-fana fo-filly\nFee-fi-mo-milly\nBilly!\n\nFelix, Felix, bo-belix\nBanana-fana fo-elix\nFee-fi-mo-melix\nFelix!\n\nMary, Mary, bo-bary\nBanana-fana fo-fary\nFee-fi-mo-ary\nMary!\n\nShirley, Shirley, bo-bhirley\nBanana-fana fo-fhirley\nFee-fi-mo-mhirley\nShirley!\n\n",
+    "path": "Task/The-Name-Game/C/the-name-game.c",
+    "sha256": "65f961486e71f4f4bec8923b2dbddb5067c6d6eabc3d9a0940f516953ce05942"
+  },
+  "rc-thue-morse": {
+    "output": "0110100110010110100101100110100110010110011010010110100110010110100101100110100101101001100101100110100110010110100101100110100110010110011010010110100110010110011010011001011010010110011010010110100110010110100101100110100110010110011010010110100110010110\n",
+    "path": "Task/Thue-Morse/C/thue-morse-2.c",
+    "sha256": "2790f062e5162be1764947f32c557ea9c9e09b37e58be4adffa3e2f46d2bb387"
+  },
+  "rc-tokenize-a-string": {
+    "output": "Hello.How.Are.You.Today.\n",
+    "path": "Task/Tokenize-a-string/C/tokenize-a-string-1.c",
+    "sha256": "e8d4be2e72425bdcbb03c483f186da09bd87a5d4c856efdc383459dd0ad46245"
+  },
+  "rc-tokenize-a-string-with-escaping": {
+    "output": "\n Original string: one^|uno||three^^^^|four^^^|^cuatro|\n\n 5 tokens:\n\n    1. one^|uno\n    2. \n    3. three^^^^\n    4. four^^^|^cuatro\n    5. \n",
+    "path": "Task/Tokenize-a-string-with-escaping/C/tokenize-a-string-with-escaping.c",
+    "sha256": "0ffb2852bedfd8636f8a2d753ef75fb1c82ffc94d9cf8d62f05126ab4891eb8b"
+  },
+  "rc-towers-of-hanoi": {
+    "output": "Move disk from pole 1 to pole 2\nMove disk from pole 1 to pole 3\nMove disk from pole 2 to pole 3\nMove disk from pole 1 to pole 2\nMove disk from pole 3 to pole 1\nMove disk from pole 3 to pole 2\nMove disk from pole 1 to pole 2\nMove disk from pole 1 to pole 3\nMove disk from pole 2 to pole 3\nMove disk from pole 2 to pole 1\nMove disk from pole 3 to pole 1\nMove disk from pole 2 to pole 3\nMove disk from pole 1 to pole 2\nMove disk from pole 1 to pole 3\nMove disk from pole 2 to pole 3\n",
+    "path": "Task/Towers-of-Hanoi/C/towers-of-hanoi-1.c",
+    "sha256": "ebfdb7e17222946f9a7a5372b175aff87f804398c521d65bbeeb521cab688e0e"
+  },
+  "rc-tree-traversal": {
+    "output": "preorder:    1 2 4 7 5 3 6 8 9 \ninorder:     7 4 2 5 1 8 6 9 3 \npostorder:   7 4 5 2 8 9 6 3 1 \nlevel-order: 1 2 3 4 5 6 7 8 9 \n",
+    "path": "Task/Tree-traversal/C/tree-traversal.c",
+    "sha256": "c393939547cad0eb2ad92eef994799bd56220d8eec50f423aa40da8344fdc1fb"
+  },
+  "rc-unique-characters": {
+    "output": "156bgstz\n",
+    "path": "Task/Unique-characters/C/unique-characters.c",
+    "sha256": "0a83c34ca6330077690a1676faa46f14666ea534216828a269875a6500bb420b"
+  },
+  "rc-url-encoding": {
+    "output": "http%3A%2F%2Ffoo%20bar%2F\n",
+    "path": "Task/URL-encoding/C/url-encoding.c",
+    "sha256": "7798280b2ee386293a872be17398dc8d4dbec5f168923a5b7f54107dee569b86"
+  },
+  "rc-validate-international-securities-identification-number": {
+    "output": "T F F F T T T\n",
+    "path": "Task/Validate-International-Securities-Identification-Number/C/validate-international-securities-identification-number.c",
+    "sha256": "6154e40222187405417db7fd75b55634727ea188d104b45a1ecca8d8229cefaa"
+  },
+  "rc-van-der-corput-sequence": {
+    "output": "base 2:  0  1/2  1/4  3/4  1/8  5/8  3/8  7/8  1/16  9/16\nbase 3:  0  1/3  2/3  1/9  4/9  7/9  2/9  5/9  8/9  1/27\nbase 4:  0  1/4  1/2  3/4  1/16  5/16  9/16  13/16  1/8  3/8\nbase 5:  0  1/5  2/5  3/5  4/5  1/25  6/25  11/25  16/25  21/25\n",
+    "path": "Task/Van-der-Corput-sequence/C/van-der-corput-sequence.c",
+    "sha256": "dd54b55b2de106f506540b52429c7e80e7fbf5aa79fcb7bce270210cda19b2d0"
+  },
+  "rc-vogels-approximation-method": {
+    "output": "    A   B   C   D   E\nW   0   0  50   0   0\nX  30   0  20   0  10\nY   0  20   0  30   0\nZ   0   0   0   0  50\n\nTotal cost = 3100\n",
+    "path": "Task/Vogels-approximation-method/C/vogels-approximation-method-1.c",
+    "sha256": "799bc339f0d2d56b984b7f078a1e99fa03f8115cab8780a5a913de9ec3701322"
+  },
+  "rc-word-wrap": {
+    "output": "--- 80 ---\nIn olden times when wishing still helped one, there lived a king whose daughters\nwere all beautiful, but the youngest was so beautiful that the sun itself, which\nhas seen so much, was astonished whenever it shone in her face. Close by the\nking's castle lay a great dark forest, and under an old lime-tree in the forest\nwas a well, and when the day was very warm, the king's child went out into the\nforest and sat down by the side of the cool fountain, and when she was bored she\ntook a golden ball, and threw it up on high and caught it, and this ball was her\nfavorite plaything.\n\n--- 72 ---\nIn olden times when wishing still helped one, there lived a king whose\ndaughters were all beautiful, but the youngest was so beautiful that the\nsun itself, which has seen so much, was astonished whenever it shone in\nher face. Close by the king's castle lay a great dark forest, and under\nan old lime-tree in the forest was a well, and when the day was very\nwarm, the king's child went out into the forest and sat down by the side\nof the cool fountain, and when she was bored she took a golden ball, and\nthrew it up on high and caught it, and this ball was her favorite\nplaything.\n",
+    "path": "Task/Word-wrap/C/word-wrap-2.c",
+    "sha256": "c90fd3abf9740019447f2fca5851668d1312615bdc1fecbea18f8bccf1b4503b"
+  },
+  "rc-wordle-comparison": {
+    "output": "ALLOW v LOLLY => { 1 1 2 0 0 } => { yellow yellow green grey grey }\nBULLY v LOLLY => { 0 0 2 2 2 } => { grey grey green green green }\nROBIN v ALERT => { 0 0 0 1 0 } => { grey grey grey yellow grey }\nROBIN v SONIC => { 0 2 1 2 0 } => { grey green yellow green grey }\nROBIN v ROBIN => { 2 2 2 2 2 } => { green green green green green }\n",
+    "path": "Task/Wordle-comparison/C/wordle-comparison.c",
+    "sha256": "43808ac524b96eed425095e278f7ce4f4fee6ddcfcc94c3f4ef388bcb70124fb"
+  },
+  "rc-world-cup-group-stage": {
+    "output": "POINTS       0    1    2    3    4    5    6    7    8    9\n-----------------------------------------------------------\n1st place    0    0    0    1   14  148  152  306    0  108\n2nd place    0    0    4   33  338  172  164   18    0    0\n3rd place    0   18  136  273  290    4    8    0    0    0\n4th place  108  306  184  125    6    0    0    0    0    0\n",
+    "path": "Task/World-Cup-group-stage/C/world-cup-group-stage.c",
+    "sha256": "1d70a42420e4ee4252b9eb6b116bfd4273ebca81b22a6441570c9aff6818d907"
+  },
+  "rc-yin-and-yang": {
+    "output": "<?xml version='1.0' encoding='UTF-8' standalone='no'?>\n<!DOCTYPE svg PUBLIC '-//W3C//DTD SVG 1.1//EN'\n\t'http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd'>\n<svg xmlns='http://www.w3.org/2000/svg' version='1.1'\n\txmlns:xlink='http://www.w3.org/1999/xlink'\n\t\twidth='30' height='30'>\n\t<defs><g id='y'>\n\t\t<circle cx='0' cy='0' r='200' stroke='black'\n\t\t\tfill='white' stroke-width='1'/>\n\t\t<path d='M0 -200 A 200 200 0 0 0 0 200\n\t\t\t100 100 0 0 0 0 0 100 100 0 0 1 0 -200\n\t\t\tz' fill='black'/>\n\t\t<circle cx='0' cy='100' r='33' fill='white'/>\n\t\t<circle cx='0' cy='-100' r='33' fill='black'/>\n\t</g></defs>\n<use xlink:href='#y' transform='translate(20,20) scale(0.05)'/><use xlink:href='#y' transform='translate(8,8) scale(0.02)'/></svg>\n",
+    "path": "Task/Yin-and-yang/C/yin-and-yang.c",
+    "sha256": "a2efadbc921ce4344f49bf29a6c741cca6e0f20ef9478b72ce8ac570fb97dad4"
+  },
+  "rc-zeckendorf-number-representation": {
+    "output": " 0:       0\n 1:       1\n 2:      10\n 3:     100\n 4:     101\n 5:    1000\n 6:    1001\n 7:    1010\n 8:   10000\n 9:   10001\n10:   10010\n11:   10100\n12:   10101\n13:  100000\n14:  100001\n15:  100010\n16:  100100\n17:  100101\n18:  101000\n19:  101001\n20:  101010\n",
+    "path": "Task/Zeckendorf-number-representation/C/zeckendorf-number-representation.c",
+    "sha256": "7974c8d518b28833e0455b43e9ab43631512b03fd42b21c998c0da830dba594a"
+  },
+  "regex-demo": {
+    "output": "4 2\n-1 0\n6 2\n1 1\n3 4\n",
+    "path": "re.c",
+    "sha256": "1ef7dbc32e50bccd7017c00e356ed068fb17c449ac90096c2db79e292c922522"
+  },
+  "tcl-demo": {
+    "output": "9\n14\n42\n",
+    "path": "tcl.c",
+    "sha256": "07c9670a3efa29d8c982b71a4fb9026a4099ffa3b9b6af9be06d644fae2af57f"
+  },
+  "tulip-adx": {
+    "output": "41.384 44.288 49.422 54.918 59.987 65.292 67.355 \n",
+    "path": "indicators/adx.c",
+    "sha256": "892b992a1f6fceb3d26f136a6eaa9f1885eb6180802ab1ce9961604f8cc3b927"
+  },
+  "tulip-adxr": {
+    "output": "50.685 54.790 58.389 \n",
+    "path": "indicators/adxr.c",
+    "sha256": "5f52807c3fe16d5ecdd5788df8834cea283898e25e4c6c3290046194b582c9ff"
+  },
+  "tulip-apo": {
+    "output": "-0.177 0.427 0.509 0.618 0.351 0.111 0.416 0.578 0.422 0.684 0.927 0.891 0.979 0.621 \n",
+    "path": "indicators/apo.c",
+    "sha256": "90c281f895039b86dc89f742ac6d8b486b48f0b09c1a8e433f58b8ee265a7e95"
+  },
+  "tulip-aroon": {
+    "output": "20.000 0.000 0.000 80.000 60.000 40.000 20.000 0.000 40.000 20.000 \n100.000 80.000 100.000 100.000 100.000 100.000 100.000 100.000 100.000 80.000 \n",
+    "path": "indicators/aroon.c",
+    "sha256": "a426ef133c45b573b3d2f6721c50a4cfcaaa65233303f573e826264f3e643603"
+  },
+  "tulip-atr": {
+    "output": "1.116 1.051 1.009 1.207 1.136 1.086 1.243 1.233 1.230 1.206 1.137 \n",
+    "path": "indicators/atr.c",
+    "sha256": "3c791771b5800b960390ef9011399a7ffbfa64ac25719545ad4b9b1085e3396f"
+  },
+  "tulip-avgprice": {
+    "output": "81.720 81.197 82.190 82.965 83.408 83.393 82.842 83.323 84.435 84.430 84.872 85.990 86.452 87.735 87.443 \n",
+    "path": "indicators/avgprice.c",
+    "sha256": "0b9dcda306a30686464a8a06d59abc12207292a9fb845a98b8e039d657cd31ee"
+  },
+  "tulip-bop": {
+    "output": "-0.302 -0.112 0.767 0.138 0.654 -0.329 0.155 0.645 0.507 0.124 0.802 0.916 0.582 -0.277 -0.360 \n",
+    "path": "indicators/bop.c",
+    "sha256": "d588b5e8fa16e4e68e9d18ce8cf263b0038f62bd9f8b9e8c90ef809d58a686cc"
+  },
+  "tulip-cci": {
+    "output": "166.663 82.019 95.500 130.911 99.162 116.341 71.927 \n",
+    "path": "indicators/cci.c",
+    "sha256": "674f96b63bcdc64fcfa3f4ca13aaa4678ddb2bc5fddb38e8a06952cb0906d437"
+  },
+  "tulip-cmo": {
+    "output": "44.068 53.614 42.105 50.162 28.090 70.414 90.686 88.415 89.444 75.322 \n",
+    "path": "indicators/cmo.c",
+    "sha256": "47bab0f67ca222105797308cee5db1d719f1335daef8d499f897ed8e0df55c6a"
+  },
+  "tulip-crossover": {
+    "output": "0.000 1.000 0.000 0.000 0.000 1.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 \n",
+    "path": "indicators/crossover.c",
+    "sha256": "c4d0d899419313ddb3d0985e4491f80d9f65bb47173f508f345326f89678101a"
+  },
+  "tulip-cvi": {
+    "output": "5.682 44.088 43.317 -0.494 3.995 1.824 \n",
+    "path": "indicators/cvi.c",
+    "sha256": "d17fe7440fb8e7725200c309dd53daa1cb5ec8cacd0dabb5185718ddf64a7495"
+  },
+  "tulip-decay": {
+    "output": "81.590 81.390 82.870 83.000 83.610 83.410 83.210 83.990 84.550 84.360 85.530 86.540 86.890 87.770 87.570 \n",
+    "path": "indicators/decay.c",
+    "sha256": "410374e29c24f305a0132d6c7b048fa14e50391c39fec3ce2408bf9dc2f684c6"
+  },
+  "tulip-di": {
+    "output": "41.525 35.436 28.811 35.850 40.268 36.416 40.072 43.468 41.298 50.793 42.981 \n13.771 11.389 23.059 14.815 12.451 10.299 7.084 5.675 4.522 3.673 5.970 \n",
+    "path": "indicators/di.c",
+    "sha256": "4fa30aedd84c4f7fe9039e7e8c0d2e030d3eebb1be80af43cdc0fb5f6341acd3"
+  },
+  "tulip-dm": {
+    "output": "1.960 1.618 1.294 2.006 2.144 1.876 2.400 2.600 2.480 3.004 2.403 \n0.650 0.520 1.036 0.829 0.663 0.530 0.424 0.339 0.272 0.217 0.334 \n",
+    "path": "indicators/dm.c",
+    "sha256": "f3f15d70bd74f06b11e7cc71f4454444e49e1afd270388243bef1f829b8c8a28"
+  },
+  "tulip-dpo": {
+    "output": "-1.366 0.132 -0.094 0.292 -0.478 -0.938 -0.264 -0.444 -1.214 -0.688 -0.264 \n",
+    "path": "indicators/dpo.c",
+    "sha256": "ce331a3a2df5563de7fb979175cfce11dd9d2e7941230082b797a2d4afe75839"
+  },
+  "tulip-dx": {
+    "output": "50.191 51.356 11.088 41.517 52.766 55.907 69.955 76.905 80.262 86.511 75.609 \n",
+    "path": "indicators/dx.c",
+    "sha256": "494822a874649f6a8746d1ccce178f3db01259f8aed92825c8a0cea7d2a44763"
+  },
+  "tulip-edecay": {
+    "output": "81.590 81.060 82.870 83.000 83.610 83.150 82.840 83.990 84.550 84.360 85.530 86.540 86.890 87.770 87.290 \n",
+    "path": "indicators/edecay.c",
+    "sha256": "204bcfea60fed6dfb964787490a0fd027a75b54d973489bcafdeaf375712abbf"
+  },
+  "tulip-ema": {
+    "output": "81.590 81.413 81.899 82.266 82.714 82.859 82.853 83.232 83.671 83.901 84.444 85.143 85.725 86.407 86.701 \n",
+    "path": "indicators/ema.c",
+    "sha256": "282e6b6e5cc9917d43dc67f01ced9c7f24b0620cf6f5fcc9f21179b76b01e945"
+  },
+  "tulip-emv": {
+    "output": "-0.001 0.002 0.001 0.001 0.000 -0.001 0.002 0.002 0.000 0.001 0.002 0.001 0.001 -0.000 \n",
+    "path": "indicators/emv.c",
+    "sha256": "7e65633ab7427a5a7a98795116933ba7eae31671b8970b830ca3b9a97617112a"
+  },
+  "tulip-fisher": {
+    "output": "0.343 0.791 0.825 0.806 1.066 1.439 1.851 2.275 2.698 3.117 3.185 \n0.000 0.343 0.791 0.825 0.806 1.066 1.439 1.851 2.275 2.698 3.117 \n",
+    "path": "indicators/fisher.c",
+    "sha256": "cdc33aef05c87575ec945a76404f7b3a9623f9fc265077f753a04dd1c7691526"
+  },
+  "tulip-hma": {
+    "output": "83.690 83.038 83.472 84.550 84.835 85.360 86.552 87.346 87.965 87.916 \n",
+    "path": "indicators/hma.c",
+    "sha256": "0eede5f46821d0ee98d3fce2c642ff0294f2e35fc8c2caae9fecc5bf3c48f12e"
+  },
+  "tulip-kama": {
+    "output": "83.610 83.560 83.452 83.506 83.647 83.686 84.126 85.026 85.690 86.447 86.673 \n",
+    "path": "indicators/kama.c",
+    "sha256": "f15259f2a067ee08b021c5177baedab8ed3697ccec0289258c65d5a069b999f6"
+  },
+  "tulip-lag": {
+    "output": "81.590 81.060 82.870 83.000 83.610 83.150 82.840 83.990 84.550 84.360 \n",
+    "path": "indicators/lag.c",
+    "sha256": "405cbeb5eb8a5b694fd0b28e8c0ff20562ab52d4aaf4d4212522f144493fd58e"
+  },
+  "tulip-linreg": {
+    "output": "83.622 83.722 83.112 83.560 84.172 84.604 85.404 86.210 86.946 87.854 87.754 \n",
+    "path": "indicators/linreg.c",
+    "sha256": "eb791438648d2b3fe72435311775e4d4eee3c50aca929ca10f9d01dd0ea4dcbc"
+  },
+  "tulip-macd": {
+    "output": "0.618 0.351 0.111 0.416 0.578 0.422 0.684 0.927 0.891 0.979 0.621 \n0.618 0.564 0.474 0.462 0.485 0.473 0.515 0.597 0.656 0.721 0.701 \n0.000 -0.213 -0.363 -0.046 0.093 -0.050 0.169 0.329 0.235 0.258 -0.080 \n",
+    "path": "indicators/macd.c",
+    "sha256": "aea43dddfe4791e970827d2042aa1ae3a7cf1df5598ab0c11d3d5cb3d44e437f"
+  },
+  "tulip-marketfi": {
+    "output": "0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 \n",
+    "path": "indicators/marketfi.c",
+    "sha256": "78a1907ed230eb5dd4e20107d70e93fd7360db3470ea0dae606daa7e81ce657f"
+  },
+  "tulip-max": {
+    "output": "83.610 83.610 83.610 83.990 84.550 84.550 85.530 86.540 86.890 87.770 87.770 \n",
+    "path": "indicators/max.c",
+    "sha256": "d00927bd9eb02809c7d3ce26b77964584845786d3fd62be55821f08c742cc725"
+  },
+  "tulip-md": {
+    "output": "0.881 0.671 0.229 0.386 0.514 0.626 0.671 0.833 0.913 1.018 0.615 \n",
+    "path": "indicators/md.c",
+    "sha256": "4f905327f1c39065e51a407a0fb54ea33b66bf2bef691612c889659249ef8da7"
+  },
+  "tulip-medprice": {
+    "output": "81.720 81.265 82.170 82.975 83.460 83.505 82.910 83.300 84.495 84.555 84.965 85.985 86.370 87.585 87.440 \n",
+    "path": "indicators/medprice.c",
+    "sha256": "0d15fc0030d0fb56b401e0fa63884fd973d055b670897799860c8730f1205214"
+  },
+  "tulip-mfi": {
+    "output": "61.172 67.308 62.796 64.661 45.238 67.841 85.578 85.963 87.504 84.647 \n",
+    "path": "indicators/mfi.c",
+    "sha256": "c0ce4200539593cd5a7e77a27c1d256f7fcd05d568b119791818b3997497ffd4"
+  },
+  "tulip-mom": {
+    "output": "1.560 1.780 1.120 1.550 0.750 2.380 3.700 2.900 3.220 2.930 \n",
+    "path": "indicators/mom.c",
+    "sha256": "1fe872a4fc5043ab76d2912b2d4355838156275d8c8fcf14cecbb2b0cb7d3071"
+  },
+  "tulip-msw": {
+    "output": "-0.062 -0.719 0.610 0.996 0.517 0.430 0.859 0.668 0.443 0.223 \n-0.750 -1.000 0.992 0.643 -0.239 -0.334 0.246 -0.054 -0.321 -0.531 \n",
+    "path": "indicators/msw.c",
+    "sha256": "49cc94381964ed1b7a31ba96172b424f6b4a2e2c7712471191417c2857067283"
+  },
+  "tulip-natr": {
+    "output": "1.335 1.264 1.218 1.437 1.343 1.288 1.453 1.424 1.416 1.374 1.302 \n",
+    "path": "indicators/natr.c",
+    "sha256": "7b6964e5f94cb9d0cff72a0bea1ffe15356ae4b8f45ca09825e1d83091ef4d7e"
+  },
+  "tulip-nvi": {
+    "output": "1000.000 1000.000 1000.000 1001.569 1001.569 996.058 996.058 996.058 996.058 993.820 993.820 1005.556 1009.623 1009.623 1004.101 \n",
+    "path": "indicators/nvi.c",
+    "sha256": "e970bcf04cdc542fbfbab3ead0bb8f8228daa8efe17633a9524990a45a2aa42a"
+  },
+  "tulip-obv": {
+    "output": "0.000 -6447400.000 1243500.000 5074900.000 9530000.000 5732000.000 1795800.000 6527800.000 11369100.000 7453800.000 14284600.000 20978700.000 26272300.000 34258100.000 29450200.000 \n",
+    "path": "indicators/obv.c",
+    "sha256": "e0b2db2f4279cf1a5921861b427de5785be631c403dec0d144dc3c220ec1e68f"
+  },
+  "tulip-ppo": {
+    "output": "-0.217 0.521 0.619 0.747 0.424 0.134 0.500 0.691 0.503 0.810 1.088 1.040 1.133 0.716 \n",
+    "path": "indicators/ppo.c",
+    "sha256": "f5680a9d435fbee3846276ec8d923d4ca2f3753491470daba72512598791f1bd"
+  },
+  "tulip-psar": {
+    "output": "82.150 80.640 80.640 81.310 82.650 83.900 82.300 82.300 82.300 83.920 84.030 84.030 85.390 85.760 \n",
+    "path": "indicators/psar.c",
+    "sha256": "ce269fedd34a4be0dec1402f6c329186ddb8e7d48e9d8f77bf315bdbc4c3798f"
+  },
+  "tulip-qstick": {
+    "output": "0.304 0.304 0.358 0.352 0.404 0.324 0.676 0.868 0.752 0.636 0.552 \n",
+    "path": "indicators/qstick.c",
+    "sha256": "99546be601c8e05eac1a568f567db02f021d893b24a23fb9b8978bcee25d1f5f"
+  },
+  "tulip-roc": {
+    "output": "0.019 0.022 0.014 0.019 0.009 0.029 0.045 0.035 0.038 0.035 \n",
+    "path": "indicators/roc.c",
+    "sha256": "a9ad9ab403e0818ded4893b8e354638b1f1c1b6d9533adbfee50c418924220eb"
+  },
+  "tulip-rsi": {
+    "output": "72.034 64.927 75.936 79.796 74.713 83.033 87.478 88.755 91.483 78.498 \n",
+    "path": "indicators/rsi.c",
+    "sha256": "7754622380a717d6c13aff597b3dba632c8b0bd46fece5000ce2a5d1794672df"
+  },
+  "tulip-sma": {
+    "output": "82.426 82.738 83.094 83.318 83.628 83.778 84.254 84.994 85.574 86.218 86.804 \n",
+    "path": "indicators/sma.c",
+    "sha256": "dbc81cafc8b3d8d0b623b1bec1dae0f3bcbfac9505e2e0f7d723556dcae4049c"
+  },
+  "tulip-stoch": {
+    "output": "77.385 83.126 84.867 88.361 95.246 96.740 91.090 \n75.701 78.011 81.793 85.452 89.491 93.449 94.359 \n",
+    "path": "indicators/stoch.c",
+    "sha256": "c390620025906570d47355b16e0ff44d0d641a05d1b9dda54a79334643e4d948"
+  },
+  "tulip-stochrsi": {
+    "output": "0.658 1.000 1.000 1.000 1.000 0.000 \n",
+    "path": "indicators/stochrsi.c",
+    "sha256": "798021a9f02d8d9967db0c9dd087ebf53bde30273824c3772aa165dc2d36f189"
+  },
+  "tulip-sum": {
+    "output": "412.130 413.690 415.470 416.590 418.140 418.890 421.270 424.970 427.870 431.090 434.020 \n",
+    "path": "indicators/sum.c",
+    "sha256": "614e517f7cf5400af7a60caa6c201c078ffaa0ef6cfa86a4d0d830e6f8e831d6"
+  },
+  "tulip-tema": {
+    "output": "87.042 87.819 87.721 \n",
+    "path": "indicators/tema.c",
+    "sha256": "0e9ee5f768d561cada06e0c7dd7a67ca07450e738aa3b6054415c04d007e6cbb"
+  },
+  "tulip-tr": {
+    "output": "0.860 1.250 1.970 0.650 0.850 0.790 0.840 2.000 0.850 0.890 1.870 1.190 1.220 1.110 0.860 \n",
+    "path": "indicators/tr.c",
+    "sha256": "cc8165425bbcdaa7bb8521dda93d5eefb4285e861c2a9375048fb82dcd83bbc9"
+  },
+  "tulip-trix": {
+    "output": "0.492 0.512 \n",
+    "path": "indicators/trix.c",
+    "sha256": "4c0078791ae5a360d9046ba84211027be3cbd61f2099d1f6d8de2922f06babc5"
+  },
+  "tulip-tsf": {
+    "output": "84.220 84.214 83.121 83.681 84.444 85.017 85.979 86.818 87.632 88.672 88.229 \n",
+    "path": "indicators/tsf.c",
+    "sha256": "7ad8c3ccd61a7ac60bfd1c5e918e2a7bdabf0ff80cd6787824c83831a320a766"
+  },
+  "tulip-typprice": {
+    "output": "81.677 81.197 82.403 82.983 83.510 83.387 82.887 83.530 84.513 84.490 85.153 86.170 86.543 87.647 87.390 \n",
+    "path": "indicators/typprice.c",
+    "sha256": "2a907ee6e1954f2b0e4c802c6fb0693d27ba4254c417bceeba49f37d573c82fc"
+  },
+  "tulip-ultosc": {
+    "output": "43.499 34.044 65.883 73.955 53.388 64.149 81.282 90.186 86.113 65.449 \n",
+    "path": "indicators/ultosc.c",
+    "sha256": "f987d6838f5d55be388c5346df130533cd048379331fb3d6a2c3a923ed0748c9"
+  },
+  "tulip-vhf": {
+    "output": "0.720 0.232 0.432 0.553 0.640 0.796 0.625 0.771 0.947 0.576 \n",
+    "path": "indicators/vhf.c",
+    "sha256": "c6f248cb2ac4cf96f1c00cdea564139e13e2f580329054d8e8061b6bdcd608d7"
+  },
+  "tulip-volatility": {
+    "output": "0.167 0.159 0.114 0.116 0.117 0.120 0.097 0.091 0.093 0.111 \n",
+    "path": "indicators/volatility.c",
+    "sha256": "fcea2aa6d6c56dbf849efdc67839102d86e49b03a7f13f42b008cfd86c8cf94f"
+  },
+  "tulip-vosc": {
+    "output": "-26.219 -21.318 -18.456 4.423 9.974 3.151 10.759 25.168 8.682 8.069 1.177 \n",
+    "path": "indicators/vosc.c",
+    "sha256": "898938a27581d7cc4321b8798450e9cd5953f7775b142a522ed31a2a89af127f"
+  },
+  "tulip-vwma": {
+    "output": "82.332 82.610 83.070 83.354 83.682 83.822 84.409 85.165 85.698 86.418 86.805 \n",
+    "path": "indicators/vwma.c",
+    "sha256": "a4f8cc87c984e9191d2307d745e38eb865f5c42f2df0b3d0a0af887c6372d8bf"
+  },
+  "tulip-wad": {
+    "output": "-0.830 0.980 1.330 1.940 1.190 0.700 2.390 2.950 2.310 3.810 4.960 6.090 6.970 6.390 \n",
+    "path": "indicators/wad.c",
+    "sha256": "c239d2da5d6f1c5d529e5b41edb2212d0a46350626d55395e843d50c07513161"
+  },
+  "tulip-wcprice": {
+    "output": "81.655 81.162 82.520 82.988 83.535 83.327 82.875 83.645 84.522 84.458 85.247 86.263 86.630 87.677 87.365 \n",
+    "path": "indicators/wcprice.c",
+    "sha256": "723b13f65f4986f49ba046c2badb591dea33d2a33960de1c3277c2dea96d2d1c"
+  },
+  "tulip-wilders": {
+    "output": "82.426 82.571 82.625 82.898 83.228 83.455 83.870 84.404 84.901 85.475 85.838 \n",
+    "path": "indicators/wilders.c",
+    "sha256": "8a578064dbefa8175f14900981d05fb45585bc72ae23f35c7a0803334c251c73"
+  },
+  "tulip-willr": {
+    "output": "-7.477 -23.006 -40.927 -15.500 -11.417 -23.704 -10.278 -0.935 -3.051 -5.794 -17.884 \n",
+    "path": "indicators/willr.c",
+    "sha256": "9aecb035d1417d93c5aead80db17e5a5999baf5eebd88e278297e0afc6c04c81"
+  },
+  "tulip-wma": {
+    "output": "82.825 83.066 83.100 83.399 83.809 84.053 84.637 85.399 86.031 86.763 87.121 \n",
+    "path": "indicators/wma.c",
+    "sha256": "a7c73cfede0c0f697c8d80b943876ec9a00e280ae013add1951482a11906d8ba"
+  },
+  "tulip-zlema": {
+    "output": "81.060 82.090 83.040 83.477 83.418 82.969 83.589 84.479 84.563 85.212 86.381 87.004 87.669 87.676 \n",
+    "path": "indicators/zlema.c",
+    "sha256": "f4354e175d7ca367bca6087c1fff966a018c03539f5b04b12845378869411eef"
+  },
+  "uri-1010": {
+    "output": "VALOR A PAGAR: R$ 58.50\n",
+    "path": "1010/main.c",
+    "sha256": "14f3651f695ec1fe1c4082cfe2e5ec5ae3958ecc2e09d0579b3e44ad20cc36ff"
+  },
+  "uri-1011": {
+    "output": "VOLUME = 7238.224\n",
+    "path": "1011/main.c",
+    "sha256": "4e25b5492838003d8596f2324193e2db99b348bf5d1b6edbae42c7023549fa66"
+  },
+  "uri-1015": {
+    "output": "13.0000\n",
+    "path": "1015/main.c",
+    "sha256": "5c49ea11d9eb87cd5fc9102c4d112c88d28d9a64145297bf8206510ce9f228c7"
+  },
+  "uri-1018": {
+    "output": "4367\n43 nota(s) de R$ 100,00\n1 nota(s) de R$ 50,00\n0 nota(s) de R$ 20,00\n1 nota(s) de R$ 10,00\n1 nota(s) de R$ 5,00\n1 nota(s) de R$ 2,00\n0 nota(s) de R$ 1,00\n",
+    "path": "1018/main.c",
+    "sha256": "d382abde1dff96bcffb43aa5a842c2afe157ab56ca1de331d26f7441952757eb"
+  },
+  "uri-1019": {
+    "output": "3:25:45\n",
+    "path": "1019/main.c",
+    "sha256": "ca966e4de5569d1e4a3c622aadbeafdcf09ce6c3d239657a28541c3575df9ab3"
+  },
+  "uri-1020": {
+    "output": "3 ano(s)\n9 mes(es)\n13 dia(s)\n",
+    "path": "1020/main.c",
+    "sha256": "44566901af83abaeaf973a3fc553851155c08a6b0afd7dd39cb91b1242929476"
+  },
+  "uri-1021": {
+    "output": "NOTAS:\n1 nota(s) de R$ 100.00\n1 nota(s) de R$ 50.00\n0 nota(s) de R$ 20.00\n1 nota(s) de R$ 10.00\n1 nota(s) de R$ 5.00\n0 nota(s) de R$ 2.00\nMOEDAS:\n0 moeda(s) de R$ 1.00\n0 moeda(s) de R$ 0.50\n1 moeda(s) de R$ 0.25\n1 moeda(s) de R$ 0.10\n0 moeda(s) de R$ 0.05\n1 moeda(s) de R$ 0.01\n",
+    "path": "1021/main.c",
+    "sha256": "3a3d6bb7723481c6de0f092dd08af0e4c30469768814c65013f2b07470026be4"
+  },
+  "uri-1022": {
+    "output": "29/35 = 29/35\n42/40 = 21/20\n",
+    "path": "1022/main.c",
+    "sha256": "aba9d0270ef54038faee44c5cd8e2e3739bb720108c44ede116d0238c1649050"
+  },
+  "uri-1029": {
+    "output": "fib(4) = 8 calls = 3\nfib(5) = 14 calls = 5\nfib(8) = 66 calls = 21\nfib(9) = 108 calls = 34\n",
+    "path": "1029/main.c",
+    "sha256": "69fdd917fbb39831f5c54d858b3029d26c01add49907792c2615e31998836ed9"
+  },
+  "uri-1030": {
+    "output": "Case 1: 4\nCase 2: 8\nCase 3: 9\n",
+    "path": "1030/main.c",
+    "sha256": "80cbb7bdc63ec242062ded37a440fcfee7a653222e84a3cb491498a18fa113a4"
+  },
+  "uri-1031": {
+    "output": "Case 1: 1: 16\nCase 2: 1: 16\nCase 3: 1: 16\nCase 4: 1: 16\nCase 5: 1: 16\nCase 6: 1: 16\nCase 7: 1: 16\nCase 8: 1: 16\nCase 9: 1: 16\nCase 10: 1: 16\nCase 11: 1: 16\nCase 12: 1: 16\nCase 13: 1: 16\nCase 14: 1: 16\nCase 15: 1: 16\nCase 16: 1: 16\nCase 17: 1: 16\n",
+    "path": "1031/main.c",
+    "sha256": "6f2a3bd2943d9047ea52b3ff3a2f7eef2aac25573e03770a0d18180398219554"
+  },
+  "uri-1036": {
+    "output": "R1 = 4.00000\nR2 = 3.00000\n",
+    "path": "1036/main.c",
+    "sha256": "d1e452619c95fddc8e27bccae6dfa88f504bcc2fa660f68f00b528c40e7c80c5"
+  },
+  "uri-1037": {
+    "output": "Intervalo (75, 100]\n",
+    "path": "1037/main.c",
+    "sha256": "8ad611292d1a8c94a7dfffeb1eb05cbf7bb5c0fed95dfab53d89cc1d0d1e5424"
+  },
+  "uri-1038": {
+    "output": "Total: R$ 35.00\n",
+    "path": "1038/main.c",
+    "sha256": "c36221bdfa5bca20c37929a65a596be10a07e47ff5034c86ac41051996975651"
+  },
+  "uri-1051": {
+    "output": "R$ 136.25\n",
+    "path": "1051/main.c",
+    "sha256": "43c1f8a2eec8203fc2f2aa75c63356db8b490b2c042b3758f7ea32fb6ae02c40"
+  },
+  "uri-1060": {
+    "output": "4 valores positivos\n",
+    "path": "1060/main.c",
+    "sha256": "38750d7d91bad38a2f9f40fcd70233620d58a0e714aaee9dcc7f9d6743d2183c"
+  },
+  "uri-1064": {
+    "output": "4 valores positivos\n4.5\n",
+    "path": "1064/main.c",
+    "sha256": "412ad24c4af78510039260cc6681eb6b5c62514feb01e3834cc20546662bd373"
+  },
+  "uri-1072": {
+    "output": "4 in\n3 out\n",
+    "path": "1072/main.c",
+    "sha256": "8fff299055e0f657de3f217e2f2b12f0c26df338b12ea0b83d956b00d711883f"
+  },
+  "uri-1079": {
+    "output": "7.2\n6.4\n",
+    "path": "1079/main.c",
+    "sha256": "61d7e948b6e639660cdb38c1c110f3e6a332606ec42fc324d9edd188d035db83"
+  },
+  "uri-1080": {
+    "output": "100\n14\n",
+    "path": "1080/main.c",
+    "sha256": "2f6fd3d43faf70603b9f02d707afa848b1730633d5c67cc4fc97ef0c6d7f2cdb"
+  },
+  "uri-1091": {
+    "output": "SO\nSE\ndivisa\nNE\n",
+    "path": "1091/main.c",
+    "sha256": "5dd3d554c2dbbf6c19b39c1f05642e2431ec02dc903e0dd7fd07d976a1de07b2"
+  },
+  "uri-1101": {
+    "output": "4 5 6 7 8 9 Sum=39\n3 4 5 6 7 8 Sum=33\n",
+    "path": "1101/main.c",
+    "sha256": "7e33569139a1cd89e623f1f5d0a6c1633f3b7c1a3389cbfc18de5a8b9a445514"
+  },
+  "uri-1103": {
+    "output": "228\n1405\n",
+    "path": "1103/main.c",
+    "sha256": "5ad707e4c734a0acbaffa1a3036a2d8d5e53ab8f721863bdcc42943f23149525"
+  },
+  "uri-1107": {
+    "output": "11\n",
+    "path": "1107/main.c",
+    "sha256": "03c4d71dbe1e4dd622e36f6c3089fecd2e6153168829a741f6f0f60069718fa8"
+  },
+  "uri-1113": {
+    "output": "Crescente\nDecrescente\n",
+    "path": "1113/main.c",
+    "sha256": "f5a10276eec10a0a1e422a694ea939ab5d482999cbb377a3b39a013b11db9205"
+  },
+  "uri-1115": {
+    "output": "primeiro\nsegundo\nterceiro\nquarto\n",
+    "path": "1115/main.c",
+    "sha256": "45b7cf2b9642d33784273611f1c011227192a7fe9549f3ad5f342dc8a74a7867"
+  },
+  "uri-1116": {
+    "output": "4.5\ndivisao impossivel\n2.5\n",
+    "path": "1116/main.c",
+    "sha256": "2bc40e5d29b954866b89de6686f7fbfbdeeec575b331db6577d76787fd26ccb5"
+  },
+  "uri-1117": {
+    "output": "nota invalida\nnota invalida\nmedia = 5.50\n",
+    "path": "1117/main.c",
+    "sha256": "6a97fcb7d62c7118ac12cbc2ff81f80cfc1f3134df6206325f2d2c03a2a1e6f3"
+  },
+  "uri-1118": {
+    "output": "media = 7.50\nnovo calculo (1-sim 2-nao)\nmedia = 8.00\nnovo calculo (1-sim 2-nao)\n",
+    "path": "1118/main.c",
+    "sha256": "e1c8900452fb749fcc90457ecf4c05d2879cddf34f11b74af0933c22bc70be2f"
+  },
+  "uri-1129": {
+    "output": "B\n*\n*\n",
+    "path": "1129/main.c",
+    "sha256": "fb2dcc3c07025ac64797446a185bc77c1456adab502666a4eabd506ea685ece3"
+  },
+  "uri-1131": {
+    "output": "Novo grenal (1-sim 2-nao)\nNovo grenal (1-sim 2-nao)\nNovo grenal (1-sim 2-nao)\n3 grenais\nInter:1\nGremio:1\nEmpates:1\n",
+    "path": "1131/main.c",
+    "sha256": "cffae7b0ef8f538538362cc25a9efcfa652cc896b8e7e347f4df40268fc028d0"
+  },
+  "uri-1132": {
+    "output": "586\n",
+    "path": "1132/main.c",
+    "sha256": "d3e40a455c988ad33012c49f946aeca9964ed6ac71c00d91ca2488333a8198fe"
+  },
+  "uri-1133": {
+    "output": "2\n3\n7\n8\n12\n13\n17\n18\n22\n23\n27\n28\n32\n33\n37\n",
+    "path": "1133/main.c",
+    "sha256": "37dfca2027a30d585396c906b34d2b1353c93b05317e2e04a6df91718cdf744f"
+  },
+  "uri-1134": {
+    "output": "MUITO OBRIGADO\nAlcool: 1\nGasolina: 2\nDiesel: 1\n",
+    "path": "1134/main.c",
+    "sha256": "16d3714fd6eca5733fe59c6a3c181fe72112839c64a255b35762b8ce29fb0783"
+  },
+  "uri-1142": {
+    "output": "1 2 3 PUM\n5 6 7 PUM\n9 10 11 PUM\n13 14 15 PUM\n17 18 19 PUM\n21 22 23 PUM\n",
+    "path": "1142/main.c",
+    "sha256": "aa2adeb933144bf83fe70b83a987d23a2c00a9f0aa543d005b8231a628042b59"
+  },
+  "uri-1143": {
+    "output": "1 1 1\n2 4 8\n3 9 27\n4 16 64\n5 25 125\n6 36 216\n7 49 343\n",
+    "path": "1143/main.c",
+    "sha256": "c9c18b5a87d867a3e29d7f8c64f9984c91bb9cfb63e154b6e8f9064929e0b851"
+  },
+  "uri-1154": {
+    "output": "31.00\n",
+    "path": "1154/main.c",
+    "sha256": "7e60fb94fffc0b409f2952f95bb45e70ed7cfe95cfdc6702384f02e3f13c454c"
+  },
+  "uri-1158": {
+    "output": "12\n48\n63\n",
+    "path": "1158/main.c",
+    "sha256": "30b0559c68f90ad7e96664790418cbb9628e97973161bc435f1bdd0bcb99dad1"
+  },
+  "uri-1159": {
+    "output": "50\n80\n60\n",
+    "path": "1159/main.c",
+    "sha256": "909be0c07fbf1e20d2aafa7fc4051ce7a148871d8dbd614211727369807b7b46"
+  },
+  "uri-1160": {
+    "output": "4 anos.\n3 anos.\n",
+    "path": "1160/main.c",
+    "sha256": "aac97088bab7a69b3eb2c51c318db4d3d8d4b12dcb1c5785a3b1d7c4f3aa72c8"
+  },
+  "uri-1169": {
+    "output": "21 kg\n87 kg\n349 kg\n",
+    "path": "1169/main.c",
+    "sha256": "88ad264dd73a09e70584978d1ac5ea833280b61d1c90676759acc9898c0901d6"
+  },
+  "uri-1170": {
+    "output": "3 dias\n5 dias\n6 dias\n",
+    "path": "1170/main.c",
+    "sha256": "08a3fca581a87dd3169b1b2c4df27a5035de4b29b86d8e3da9a3f31f9890c6de"
+  },
+  "uri-1175": {
+    "output": "N[0] = 19\nN[1] = 18\nN[2] = 17\nN[3] = 16\nN[4] = 15\nN[5] = 14\nN[6] = 13\nN[7] = 12\nN[8] = 11\nN[9] = 10\nN[10] = 9\nN[11] = 8\nN[12] = 7\nN[13] = 6\nN[14] = 5\nN[15] = 4\nN[16] = 3\nN[17] = 2\nN[18] = 1\nN[19] = 0\n",
+    "path": "1175/main.c",
+    "sha256": "afffbef5ad8f1c845a247ab557be8d1b036cb3dc4d8617f3592a7790c8d8a371"
+  },
+  "uri-1178": {
+    "output": "N[0] = 88.0000\nN[1] = 44.0000\nN[2] = 22.0000\nN[3] = 11.0000\nN[4] = 5.5000\nN[5] = 2.7500\nN[6] = 1.3750\nN[7] = 0.6875\nN[8] = 0.3438\nN[9] = 0.1719\nN[10] = 0.0859\nN[11] = 0.0430\nN[12] = 0.0215\nN[13] = 0.0107\nN[14] = 0.0054\nN[15] = 0.0027\nN[16] = 0.0013\nN[17] = 0.0007\nN[18] = 0.0003\nN[19] = 0.0002\nN[20] = 0.0001\nN[21] = 0.0000\nN[22] = 0.0000\nN[23] = 0.0000\nN[24] = 0.0000\nN[25] = 0.0000\nN[26] = 0.0000\nN[27] = 0.0000\nN[28] = 0.0000\nN[29] = 0.0000\nN[30] = 0.0000\nN[31] = 0.0000\nN[32] = 0.0000\nN[33] = 0.0000\nN[34] = 0.0000\nN[35] = 0.0000\nN[36] = 0.0000\nN[37] = 0.0000\nN[38] = 0.0000\nN[39] = 0.0000\nN[40] = 0.0000\nN[41] = 0.0000\nN[42] = 0.0000\nN[43] = 0.0000\nN[44] = 0.0000\nN[45] = 0.0000\nN[46] = 0.0000\nN[47] = 0.0000\nN[48] = 0.0000\nN[49] = 0.0000\nN[50] = 0.0000\nN[51] = 0.0000\nN[52] = 0.0000\nN[53] = 0.0000\nN[54] = 0.0000\nN[55] = 0.0000\nN[56] = 0.0000\nN[57] = 0.0000\nN[58] = 0.0000\nN[59] = 0.0000\nN[60] = 0.0000\nN[61] = 0.0000\nN[62] = 0.0000\nN[63] = 0.0000\nN[64] = 0.0000\nN[65] = 0.0000\nN[66] = 0.0000\nN[67] = 0.0000\nN[68] = 0.0000\nN[69] = 0.0000\nN[70] = 0.0000\nN[71] = 0.0000\nN[72] = 0.0000\nN[73] = 0.0000\nN[74] = 0.0000\nN[75] = 0.0000\nN[76] = 0.0000\nN[77] = 0.0000\nN[78] = 0.0000\nN[79] = 0.0000\nN[80] = 0.0000\nN[81] = 0.0000\nN[82] = 0.0000\nN[83] = 0.0000\nN[84] = 0.0000\nN[85] = 0.0000\nN[86] = 0.0000\nN[87] = 0.0000\nN[88] = 0.0000\nN[89] = 0.0000\nN[90] = 0.0000\nN[91] = 0.0000\nN[92] = 0.0000\nN[93] = 0.0000\nN[94] = 0.0000\nN[95] = 0.0000\nN[96] = 0.0000\nN[97] = 0.0000\nN[98] = 0.0000\nN[99] = 0.0000\n",
+    "path": "1178/main.c",
+    "sha256": "3be020fb2e0f2d94c5d158de410261103ee75a7fc5f1f5b8c6a1c94c0bf0abba"
+  },
+  "uri-1179": {
+    "output": "impar[0] = 3\nimpar[1] = -5\nimpar[2] = 7\nimpar[3] = 19\nimpar[4] = 9\npar[0] = 4\npar[1] = 8\npar[2] = -2\npar[3] = -4\npar[4] = 12\nimpar[0] = 1\nimpar[1] = 7\nimpar[2] = 9\nimpar[3] = 15\npar[0] = 14\n",
+    "path": "1179/main.c",
+    "sha256": "5b26dcd82ead31cf4f8a957f157e5e5c01b8526012602e7f7d22d298713d3572"
+  },
+  "uri-1180": {
+    "output": "Menor valor: -3\nPosicao: 4\n",
+    "path": "1180/main.c",
+    "sha256": "f51bec9536603608c65ec59d48de2aebc6cb818fb1982beba632c8d3ad817c29"
+  },
+  "uri-1192": {
+    "output": "7\n-5\n16\n4\n",
+    "path": "1192/main.c",
+    "sha256": "ce32d0565ddc02438449a9e6916f1fd400f8f31b1d50b858d1eb10851819b1d5"
+  },
+  "uri-1214": {
+    "output": "80.000%\n25.000%\n",
+    "path": "1214/main.c",
+    "sha256": "d9d8d0ccf75a622f438b905ad91e9946724d51e6d9047607e39104aac96896b6"
+  },
+  "uri-1241": {
+    "output": "encaixa\nnao encaixa\nnao encaixa\n",
+    "path": "1241/main.c",
+    "sha256": "ca3ac8cf8dbf959ec4cdf0c268e9fa65dc62a6b22481f212e2e4c890c619dfe5"
+  },
+  "uri-1253": {
+    "output": "WBYOX\nUVLUWUXUVLU\n",
+    "path": "1253/main.c",
+    "sha256": "9d4a2f1b3663498ba8133f56c815d3d4207e67b1fcb1f6fc0b497fd4cd987e38"
+  },
+  "uri-1318": {
+    "output": "3\n",
+    "path": "1318/main.c",
+    "sha256": "5a1a9972d322ea1995d7bdec216ebc840bac3a9807984b45ba31d340e73f4641"
+  },
+  "uri-1397": {
+    "output": "2 2\n",
+    "path": "1397/main.c",
+    "sha256": "344bcf729f06fe9f0384443abf298ef65759a1240a09a17f7399e38fc5dc3f56"
+  },
+  "uri-1435": {
+    "output": "  1   1   1   1   1\n  1   2   2   2   1\n  1   2   3   2   1\n  1   2   2   2   1\n  1   1   1   1   1\n\n  1   1   1   1   1   1\n  1   2   2   2   2   1\n  1   2   3   3   2   1\n  1   2   3   3   2   1\n  1   2   2   2   2   1\n  1   1   1   1   1   1\n\n",
+    "path": "1435/main.c",
+    "sha256": "c9513d3f82ae54ee128bc884929d3b6be847e588edea2c9f9294b841a6edb111"
+  },
+  "uri-1478": {
+    "output": "  1   2   3   4\n  2   1   2   3\n  3   2   1   2\n  4   3   2   1\n\n  1   2   3   4   5\n  2   1   2   3   4\n  3   2   1   2   3\n  4   3   2   1   2\n  5   4   3   2   1\n\n",
+    "path": "1478/main.c",
+    "sha256": "5220f4bccee9ae5a1f596fcbb1fbed7ac135e00e0b02a6cbcedef8616a46d020"
+  },
+  "uri-1533": {
+    "output": "1\n",
+    "path": "1533/main.c",
+    "sha256": "3d94f1838d0a177dec7dd167ebbb952fa0f78c0ae8b84b4362d0385ac2cce7b1"
+  },
+  "uri-1536": {
+    "output": "Time 2\nTime 2\n",
+    "path": "1536/main.c",
+    "sha256": "e6816bb0b7403a101a7dfb256de3c05b3b9a05eba98f976df99b1a4f8a082f1e"
+  },
+  "uri-1541": {
+    "output": "21\n23\n",
+    "path": "1541/main.c",
+    "sha256": "c5894b7d38de41e70f63b68b7a44a249fddbd296b34df9eed06edf5d87773da9"
+  },
+  "uri-1542": {
+    "output": "inf paginas\n12 paginas\n",
+    "path": "1542/main.c",
+    "sha256": "eb4a8bef7e9fb1e932b0fa1d990419a8240188146b3d71ccda256295f75f4f7d"
+  },
+  "uri-1546": {
+    "output": "Rolien\nNaej\nOdranoel\nNaej\nElehcim\n",
+    "path": "1546/main.c",
+    "sha256": "eece8f5afda6a2f951cf04edd09cf25d51e86ff62a63d2e0caeba8cd4fd1a033"
+  },
+  "uri-1547": {
+    "output": "1\n3\n",
+    "path": "1547/main.c",
+    "sha256": "18c8c128e9a4a5260303695cb4d3171e02c176a6c98bfa686d7e748ad833e5ff"
+  },
+  "uri-1555": {
+    "output": "Beto ganhou\nBeto ganhou\nBeto ganhou\n",
+    "path": "1555/main.c",
+    "sha256": "40de12270c2dc19643df9c56bb61a90b5d01106bb5917997477dd3b171f3e6e1"
+  },
+  "uri-1557": {
+    "output": " 1  2  4  8\n 2  4  8 16\n 4  8 16 32\n 8 16 32 64\n\n  1   2   4   8  16\n  2   4   8  16  32\n  4   8  16  32  64\n  8  16  32  64 128\n 16  32  64 128 256\n\n",
+    "path": "1557/main.c",
+    "sha256": "6da9b49fdd4bdc568a9b8e552beeb712c54629252c25e244bf820e78f70aba89"
+  },
+  "uri-1573": {
+    "output": "4\n7\n",
+    "path": "1573/main.c",
+    "sha256": "0d29e5275d9fda8c9dd4ec06500cbf82ef4846caed3602b079e24ff211d21346"
+  },
+  "uri-1581": {
+    "output": "ingles\nfrances\n",
+    "path": "1581/main.c",
+    "sha256": "8322f66313ee32ce78666ad29f519a29348a3f3308b7e2e775bfedac9705f15f"
+  },
+  "uri-1585": {
+    "output": "60 cm2\n30 cm2\n27 cm2\n",
+    "path": "1585/main.c",
+    "sha256": "dd3de0717f54e0299ea18b62df72bcb5c6cf4c60f68b75131943fcf762c1558e"
+  },
+  "uri-1609": {
+    "output": "6\n7\n",
+    "path": "1609/main.c",
+    "sha256": "1d1e60090f25542f5006ffc8b4a943f9fd20aaaceb2d41b481829545a1022397"
+  },
+  "uri-1682": {
+    "output": "NONPN\nNON\n\n",
+    "path": "1682/main.c",
+    "sha256": "16b293580315c4eb89ed945501b053f692d31c08e7113046eb34739cce3863ed"
+  },
+  "uri-1743": {
+    "output": "Y\n",
+    "path": "1743/main.c",
+    "sha256": "970a36dbfa8ecb97c500eb3fd91bac0ee005970a5b34fc420c00a7b9d801c512"
+  },
+  "uri-1765": {
+    "output": "Size #1:\nIce Cream Used: 75.00 cm2\nSize #2:\nIce Cream Used: 125.00 cm2\n\n",
+    "path": "1765/main.c",
+    "sha256": "7811a70ad686af098df2c185f89f94af4281e1dd6ab5dad1803ec3f9a4c6313d"
+  },
+  "uri-1828": {
+    "output": "Caso #1: Bazinga!\nCaso #2: Raj trapaceou!\n",
+    "path": "1828/main.c",
+    "sha256": "7395167199102b90ad00687d6e91c9e54c911d84012f9f9682c58bcf3e4c2354"
+  },
+  "uri-1866": {
+    "output": "0\n1\n1\n0\n",
+    "path": "1866/main.c",
+    "sha256": "1375a53c5ff033ac5ce9c7db3e9ccd19435dacd8af7ec6904462bcea78dd4391"
+  },
+  "uri-1929": {
+    "output": "S\n",
+    "path": "1929/main.c",
+    "sha256": "66726e81fa4e89107a1afbc8f505b428065db93f7a2054db3eca38816067a9de"
+  },
+  "uri-1943": {
+    "output": "Top 25\n",
+    "path": "1943/main.c",
+    "sha256": "ce5a78902637b04607ed77b965251a8a5440fc8d10eee847ec7fa5043eff9075"
+  },
+  "uri-2006": {
+    "output": "2\n",
+    "path": "2006/main.c",
+    "sha256": "aba70c4cfbd6ea88377c7c01d4a386953744de34325a3e64296a51bff54104cc"
+  },
+  "uri-2060": {
+    "output": "3 Multiplo(s) de 2\n2 Multiplo(s) de 3\n2 Multiplo(s) de 4\n2 Multiplo(s) de 5\n",
+    "path": "2060/main.c",
+    "sha256": "9d0e5a20c0e11209b254f9b117d74c509d7952566c7cb98a220371f3c4a46d33"
+  },
+  "vec-demo": {
+    "output": "1\n2\n13\n28\n42\n8\n27\n11\n34\n22\n12\n4\n35\n31\n29\n29\n31\n35\n4\n",
+    "path": "src/vec.c",
+    "sha256": "a102f4906bcea6c8fef4479b8c9c408b0e0d7b7d61977fed59779978bc4f4ed6"
+  }
+}

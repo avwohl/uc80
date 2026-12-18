@@ -54,9 +54,13 @@ and `crt0.rel`; see [docs/compiler_options.md](https://github.com/avwohl/uc80/bl
 
 ## Binary Size and Tests
 
-The [CP/M suite](docs/corpus.md) runs **501 programs** with each preset.
-With uc80 0.10.6, 500 matched the expected output. V7 `exp` still differs.
-Twelve correct programs had no
+The [CP/M suite](docs/corpus.md) runs **1,001 inputs** in both presets.
+The [current review](docs/retention_1000.md) tests each audited default
+across 1,000 scored pairs. It also shows the original 500 and the 500
+additions separately. V7 `exp` still differs from the reference.
+
+The peer comparison below covers the published 0.10.6 compiler on the
+original 500 correct programs. Twelve had no
 passing competitor, leaving **488 comparisons** against the best correct
 result from [five other compilers](docs/corpus_peers.md).
 
@@ -70,6 +74,8 @@ Timings include startup and I/O. Compared with 0.10.5,
 [single-byte extraction](docs/byte_extract.md) reduced speed cycles
 by 1.935% and size bytes by 1.769% across the 500 correct pairs.
 All 275 changed programs use a common output helper.
+The [1,000-program check](docs/retention_1000.md) led us to make
+this option experimental and limit short string replacement to size mode.
 Three [older optimizations](docs/benchmark_behavior.md) are now opt-in.
 See the [optimization survey](docs/optimization_survey.md),
 [retention rules](docs/optimization_policy.md) and [required checks](AGENTS.md).
@@ -86,19 +92,7 @@ use different scoring rules and program sets.
 - [Finding the libraries](https://github.com/avwohl/uc80/blob/main/docs/libraries.md) - `--print-lib-dir`, `--build-libs`, `UC80_LIB_DIR`
 - [Compiler options](https://github.com/avwohl/uc80/blob/main/docs/compiler_options.md) - size and speed presets, whole-program optimization, `--printf`, CR LF line endings, `--int`/`--long`, separate compilation
 - [Calling convention](https://github.com/avwohl/uc80/blob/main/docs/calling_convention.md) - register and stack convention, which functions qualify, `--no-register-cc`
-- [Register locals](https://github.com/avwohl/uc80/blob/main/docs/register_locals.md) - up to four byte locals (or two words) of a function live in B, C, D and E, and one pointer lives in IY, `--no-register-locals`
-- [Address CSE](https://github.com/avwohl/uc80/blob/main/docs/addr_cse.md) - the compiler computes a repeated array element address once, `a = b = K` stores K to each target, `--no-addr-cse`, `--no-chain-store`
-- [Dead locals](https://github.com/avwohl/uc80/blob/main/docs/dead_store.md) - the compiler removes a local that nothing reads, and a store that a later store overwrites, `--no-dead-store`
-- [Inline block operations](https://github.com/avwohl/uc80/blob/main/docs/blockops.md) - `memset` and `memcpy` with a constant size become `LDIR` or `LDI` code, `--no-blockops`
-- [Pair peephole rules](https://github.com/avwohl/uc80/blob/main/docs/peephole_pairs.md) - a discarded comma computes no value, copies between BC, DE and HL go away, `--no-discard-comma`, `--no-peep-pairs`
-- [Loop-invariant code motion](https://github.com/avwohl/uc80/blob/main/docs/licm.md) - an integer expression that a loop does not change is computed before the loop, `--no-licm`
-- [Value ranges](https://github.com/avwohl/uc80/blob/main/docs/range_compare.md) - a counter in 0 to 32767 uses the short unsigned compare, `--no-range-cmp`
-- [Index narrowing](https://github.com/avwohl/uc80/blob/main/docs/narrow_index.md) - a 32-bit array index is computed in 16 bits, `--no-narrow-index`
-- [Family J passes](https://github.com/avwohl/uc80/blob/main/docs/family_j.md) - fast BSS clear, `putchar` statements, loop rotation, fill loops, parameters in registers, loads out of loops, byte registers, and more: one page for each, one `--no-` switch for each
-- [Family K step 1](https://github.com/avwohl/uc80/blob/main/docs/k1_link_size.md) - less library code in the linked image: `printf("\n")`, 32-bit and 16-bit divide, `qsort` of a few elements, one `--no-` switch for each
-- [Family L step LA](https://github.com/avwohl/uc80/blob/main/docs/family_l.md) - a static pointer to one object becomes a fixed address, a word `qsort` with a register comparator, no call of an empty function, one divide for `x / y` and `x % y`, one `--no-` switch for each
-- [Family L step LB](https://github.com/avwohl/uc80/blob/main/docs/family_l.md) - external functions in registers (`#pragma uc80 regcall`), a char result in `L`, cheaper compares of register locals, smaller ROM kernels
-- [Family K step 2](https://github.com/avwohl/uc80/blob/main/docs/k2_code_size.md) - smaller generated code: counted `for` loops, if/else arms, a liveness pass, divide and `puts` routines, one `--no-` switch for each
+- [Compiler internals and test switches](docs/optimization_switches.md) for reproducing optimization studies
 - [Inline assembly](https://github.com/avwohl/uc80/blob/main/docs/inline_assembly.md) - `asm("...")` rules and limits
 - [Volatile objects](https://github.com/avwohl/uc80/blob/main/docs/volatile.md) - every volatile access happens as written, and how each pass keeps that
 - [Debug markers](https://github.com/avwohl/uc80/blob/main/docs/debug_info_g.md) - `-g` (0.8.0 and later) writes source line markers for a debugger, and the code stays the same

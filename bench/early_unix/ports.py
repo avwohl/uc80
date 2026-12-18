@@ -105,6 +105,7 @@ class Case:
     headers: str = ""
     stream: str | None = None
     second: str = ""
+    stdin: str = ""
 
     def render(self, files):
         text = files[self.path]

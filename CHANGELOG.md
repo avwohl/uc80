@@ -4,6 +4,22 @@ All notable changes to uc80 are recorded here. Versions follow
 `major.minor.patch`: the minor number is raised when a release changes the
 observable behaviour of a program uc80 compiles.
 
+## 0.11.0 — 2026-12-18
+
+- Fix the initial values of static variables in nested blocks. The compiler
+  now uses the correct local array for addresses and `sizeof`.
+- Remove the old CRC and copy rules that depended on specific source forms.
+  See the [preset review](docs/preset_retention.md) for the other changes.
+- Keep compile-time evaluation of direct calls in both presets. Use the
+  small startup routine for all BSS sizes.
+- Expand the [CP/M suite](docs/corpus.md) to 1,001 inputs per preset.
+  The [review of 1,000 correct pairs](docs/retention_1000.md) shows why we
+  disabled byte extraction and kept short literal output only for size.
+- Show only the speed and size presets in the optimization help. See the
+  [internal options](docs/optimization_switches.md) for compiler tests.
+- Use `python3 bench/check_presets.py --saved` to verify the results for
+  each optimization in the review.
+
 ## 0.10.6 — 2026-12-17
 
 - Load and rotate a single byte for eligible integer bit extractions

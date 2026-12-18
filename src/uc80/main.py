@@ -48,7 +48,7 @@ from .multi_unit import (file_scope_names, uniquify_enumerators, uniquify_static
                          uniquify_types)
 
 from . import peep_local
-from . import peep_flow, speed_flow
+from . import peep_flow
 from . import ixrange, looprot, varinfo
 from . import iyptr, reglocals
 
@@ -246,8 +246,7 @@ class _Peephole:
     """upeepz80, then the few rules of peep_local (``stats`` is
     upeepz80's)."""
 
-    def __init__(self, inner, *, inline=True):
-        self.inline = inline
+    def __init__(self, inner):
         self.inner = inner
         # All passes and regions separated by inline asm share one namespace.
         self.labels = count(1)
@@ -261,8 +260,6 @@ class _Peephole:
         flowed = peep_flow.optimize(text)
         if flowed is not text:
             text = peep_local.optimize(flowed, self.labels)
-        if peep_flow.FAST_PAIRS and peep_flow.ENABLED:
-            return speed_flow.optimize(text, inline=self.inline)
         return text
 
 
@@ -838,6 +835,42 @@ def _register_outer_map(srcmap, path, source, pp, include_paths,
     srcmap.register_outer(path, [
         None if a == b else b for a, b in zip(pp.line_map, pp2.line_map)])
 
+def _add_optimizer_test_options(parser):
+    """Internal comparisons and experiments. See docs/optimization_switches.md."""
+    for flag in (
+        "--no-shared-storage", "--no-dead-elimination", "--no-inlining", "--no-const-propagation",
+        "--no-register-locals", "--no-direct-pointers", "--no-discard-comma", "--no-peep-pairs",
+        "--no-slot-fold", "--no-licm", "--no-licm-load", "--no-skip-auto-clear", "--no-range-div",
+        "--no-rl-addr-taken", "--no-range-byte-cmp", "--no-byte-cse", "--no-byte-regs",
+        "--no-range-cmp", "--no-void-putchar", "--no-printf-to-putchar",
+        "--no-drop-printf-tables", "--no-small-printf", "--no-printf-literal-union",
+        "--no-div32w", "--no-qsort-small", "--no-divmod-pair", "--no-ptr-const", "--no-qsort-wr",
+        "--no-const-store", "--no-literal-output", "--no-puts-small", "--no-div16-compact",
+        "--no-branch-merge", "--no-for-entry", "--no-sign-one", "--size-helpers",
+        "--no-sdivmod-merge", "--no-flow-opt", "--no-cmp-mem", "--no-mul8x16", "--no-byte-shl",
+        "--no-a-mem", "--no-byte-tern", "--no-zero-xor", "--no-hl-reuse", "--no-dead-alu",
+        "--no-pop-cleanup", "--no-char-noext", "--no-be16", "--no-ex-load", "--no-call-reads",
+        "--no-ret-jump", "--no-cp-zero", "--no-loop-unroll", "--no-empty-call",
+        "--no-empty-loop-fold", "--empty-loop-fold", "--no-mul16c-loop", "--no-mul16c",
+        "--no-div16b", "--no-shr32-loop", "--no-char-ret-mask", "--no-param-reg",
+        "--no-loop-rotate", "--no-frame-drop", "--no-dead-test", "--no-pair-cmp",
+        "--no-fill-idiom", "--no-shl-inline", "--no-rt-shortcuts", "--no-fast-bss-clear",
+        "--fast-bss-clear", "--no-narrow-index", "--no-addr-cse", "--no-chain-store",
+        "--no-dead-store", "--no-call-eval", "--no-native-math", "--no-scan-loops",
+        "--no-byte-transfer", "--no-loop-ir", "--no-blockops", "--no-asm-dce",
+        "--no-ast-optimize",
+    ):
+        parser.add_argument(flag, action="store_true", help=argparse.SUPPRESS)
+
+    # Each opt-in experiment also accepts --no-NAME. Last occurrence wins.
+    for flag in (
+        "--byte-extract", "--loop-eval", "--known-args", "--resident-loops", "--crc-stream",
+        "--byte-shift-xor", "--byte-stores",
+    ):
+        parser.add_argument(flag, action=argparse.BooleanOptionalAction,
+                            default=False, help=argparse.SUPPRESS)
+
+
 def main() -> int:
     """Main entry point."""
     parser = argparse.ArgumentParser(
@@ -900,7 +933,8 @@ def main() -> int:
     parser.add_argument(
         "-O0", "--no-optimize",
         action="store_true",
-        help="Disable peephole optimization"
+        help="Disable the speed and size presets and peephole optimization. "
+             "Some earlier optimizations still run."
     )
     optimization_goal = parser.add_mutually_exclusive_group()
     optimization_goal.add_argument(
@@ -909,7 +943,7 @@ def main() -> int:
     )
     optimization_goal.add_argument(
         "--opt-code-size", action="store_true",
-        help="Prefer compact Z80 code and embedded arithmetic routines"
+        help="Prefer a smaller linked image, including shared instruction sequences"
     )
     parser.add_argument(
         "-g", "--debug-info",
@@ -921,33 +955,8 @@ def main() -> int:
     )
     parser.add_argument(
         "--optnone", metavar="NAMES", action="append", default=[],
-        help="No optimization for the functions in the comma list NAMES, "
-             "or for every function when NAMES is 'all' (repeatable). The "
-             "function is not inlined, keeps its IX frame and its calls, "
-             "and no pass changes its code; the same as #pragma uc80 "
-             "optnone, [[uc80::optnone]] and GCC "
-             "__attribute__((optimize(\"O0\"))) before the function "
-             "(docs/optnone.md)"
-    )
-    parser.add_argument(
-        "--no-shared-storage",
-        action="store_true",
-        help="Disable shared storage optimization for non-recursive functions"
-    )
-    parser.add_argument(
-        "--no-dead-elimination",
-        action="store_true",
-        help="Disable dead function elimination"
-    )
-    parser.add_argument(
-        "--no-inlining",
-        action="store_true",
-        help="Disable inline expansion of small functions"
-    )
-    parser.add_argument(
-        "--no-const-propagation",
-        action="store_true",
-        help="Disable interprocedural constant propagation"
+        help="Keep named functions unoptimized for debugging. Give a "
+             "comma-separated list or 'all' (docs/optnone.md)"
     )
     parser.add_argument(
         "--no-whole-program",
@@ -960,220 +969,10 @@ def main() -> int:
         help="Pass every argument on the stack (docs/calling_convention.md)"
     )
     parser.add_argument(
-        "--no-register-locals",
-        action="store_true",
-        help="Keep every local in memory (docs/register_locals.md)"
-    )
-    parser.add_argument(
         "--no-module-bss",
         action="store_true",
         help="With --no-whole-program, put the zero-start data of the module "
              "in DSEG (in the image) and not in a BSS block of its own"
-    )
-    parser.add_argument(
-        "--no-direct-pointers",
-        action="store_true",
-        help="Keep every access through a pointer that holds a constant "
-             "address as an access through the pointer (docs/rom_hardware.md)"
-    )
-    parser.add_argument(
-        "--no-discard-comma",
-        action="store_true",
-        help="Compute the right operand of a discarded comma expression "
-             "for its value (docs/peephole_pairs.md)"
-    )
-    parser.add_argument(
-        "--no-peep-pairs",
-        action="store_true",
-        help="Keep the register-pair copies that the pair peephole rules "
-             "remove (docs/peephole_pairs.md)"
-    )
-    parser.add_argument(
-        "--no-slot-fold",
-        action="store_true",
-        help="Keep a local in memory when the code reaches the local with "
-             "LD HL,slot and an operand (HL) and treat every call as "
-             "returning (docs/register_locals.md)"
-    )
-    parser.add_argument(
-        "--no-licm",
-        action="store_true",
-        help="Compute a loop-invariant integer expression in every pass of "
-             "the loop (docs/licm.md)"
-    )
-    parser.add_argument(
-        "--no-licm-load",
-        action="store_true",
-        help="Load an array element and compute a row address in every "
-             "pass of a loop that does not change them (docs/licm_load.md)"
-    )
-    parser.add_argument(
-        "--no-skip-auto-clear",
-        action="store_true",
-        help="Clear the shared automatic storage (??AUTO) with the rest of "
-             "the BSS at start-up (docs/startup_fast.md)"
-    )
-    parser.add_argument(
-        "--no-range-div",
-        action="store_true",
-        help="Divide by a constant at run time even when the range of the "
-             "dividend gives the result (docs/range_div.md)"
-    )
-    parser.add_argument(
-        "--no-rl-addr-taken",
-        action="store_true",
-        help="Keep the locals of a function whose address is taken in "
-             "memory (docs/byte_regs.md)"
-    )
-    parser.add_argument(
-        "--no-range-byte-cmp",
-        action="store_true",
-        help="Compare a loop counter of the range 0..255 as 16 bits "
-             "(docs/range_compare.md)"
-    )
-    parser.add_argument(
-        "--no-byte-cse",
-        action="store_true",
-        help="Reload A with the value that the path to a label already has, "
-             "as in an else-if chain on x & 0xF0 (docs/byte_cse.md)"
-    )
-    parser.add_argument(
-        "--no-byte-regs",
-        action="store_true",
-        help="Put at most two register locals in BC and DE, a byte local "
-             "in C or E only (docs/byte_regs.md)"
-    )
-    parser.add_argument(
-        "--no-range-cmp",
-        action="store_true",
-        help="Use the signed 16-bit compare for a counter that is never "
-             "negative (docs/range_compare.md)"
-    )
-    parser.add_argument(
-        "--no-void-putchar",
-        action="store_true",
-        help="Call the stack-convention putchar for a putchar whose value "
-             "is not used (docs/void_putchar.md)"
-    )
-    parser.add_argument(
-        "--no-printf-to-putchar",
-        action="store_true",
-        help="Keep printf(\"\\n\") and printf of one character as printf "
-             "calls (docs/k1_link_size.md)"
-    )
-    parser.add_argument(
-        "--no-drop-printf-tables",
-        action="store_true",
-        help="Emit the printf dispatch tables in a program that calls no "
-             "printf (docs/k1_link_size.md)"
-    )
-    parser.add_argument(
-        "--no-small-printf", action="store_true",
-        help="Use the full console formatter even for simple literal printf calls"
-    )
-    parser.add_argument(
-        "--no-printf-literal-union",
-        action="store_true",
-        help="For a printf format that is not a literal, link every "
-             "conversion, not only those of the string literals "
-             "(docs/k1_link_size.md)"
-    )
-    parser.add_argument(
-        "--no-div32w",
-        action="store_true",
-        help="Call __div32 and __mod32 for every unsigned 32-bit division, "
-             "also when the divisor is below 65536 (docs/k1_link_size.md)"
-    )
-    parser.add_argument(
-        "--no-qsort-small",
-        action="store_true",
-        help="Call the generic qsort also for an array of at most 32 "
-             "elements of at most 8 bytes (docs/k1_link_size.md)"
-    )
-    parser.add_argument(
-        "--no-divmod-pair",
-        action="store_true",
-        help="Divide twice for x / y and x %% y (docs/family_l.md)"
-    )
-    parser.add_argument(
-        "--no-ptr-const",
-        action="store_true",
-        help="Keep a static pointer variable that holds one object address "
-             "(docs/family_l.md)"
-    )
-    parser.add_argument(
-        "--no-qsort-wr",
-        action="store_true",
-        help="Call the generic qsort for an array of 2-byte elements, with "
-             "the stack convention for the comparator (docs/family_l.md)"
-    )
-    parser.add_argument(
-        "--no-const-store",
-        action="store_true",
-        help="Store the address of a function or string into an array "
-             "element or member with the push/pop sequence "
-             "(docs/k2_code_size.md)"
-    )
-    parser.add_argument(
-        "--no-literal-output",
-        action="store_true",
-        help="Keep string calls even when character output saves linked code"
-    )
-    parser.add_argument(
-        "--no-puts-small",
-        action="store_true",
-        help="Call the libc puts, with its IX frame, and not __puts_s "
-             "(docs/k2_code_size.md)"
-    )
-    parser.add_argument(
-        "--no-div16-compact",
-        action="store_true",
-        help="Embed the older __div16 that calls __dv8w for a divisor of "
-             "256 or more (docs/k2_code_size.md)"
-    )
-    parser.add_argument(
-        "--no-branch-merge",
-        action="store_true",
-        help="Do not share the start and the end of the two arms of an "
-             "if/else (docs/k2_code_size.md)"
-    )
-    parser.add_argument(
-        "--no-for-entry",
-        action="store_true",
-        help="Test the condition of a for loop before the first pass also "
-             "when the counter starts at a constant that passes it "
-             "(docs/k2_code_size.md)"
-    )
-    parser.add_argument(
-        "--no-sign-one",
-        action="store_true",
-        help="Use the general signed compare also for x < 1 and x > 0 "
-             "(docs/k2_code_size.md)"
-    )
-    parser.add_argument(
-        "--size-helpers",
-        action="store_true",
-        help="Take the small but slower __mul16c and the shared signed "
-             "divide also for calls inside loops (docs/k2_code_size.md)"
-    )
-    parser.add_argument(
-        "--no-sdivmod-merge",
-        action="store_true",
-        help="Call separate __sdiv16 and __smod16 also when a program uses "
-             "both (docs/k2_code_size.md)"
-    )
-    parser.add_argument(
-        "--no-flow-opt",
-        action="store_true",
-        help="Do not remove dead register writes and register copies by "
-             "the liveness pass (docs/k2_code_size.md)"
-    )
-    parser.add_argument(
-        "--no-cmp-mem",
-        action="store_true",
-        help="Keep the push and pop of a register pair around the compare "
-             "of a register local with a word or byte in memory "
-             "(docs/family_l.md)"
     )
     parser.add_argument(
         "--no-regcall",
@@ -1181,268 +980,7 @@ def main() -> int:
         help="Ignore #pragma uc80 regcall: call the named external "
              "functions with the stack convention (docs/family_l.md)"
     )
-    parser.add_argument(
-        "--no-mul8x16",
-        action="store_true",
-        help="Call __mul16 also when one factor is known to be 0..255 "
-             "(docs/family_l.md)"
-    )
-    parser.add_argument(
-        "--no-byte-shl",
-        action="store_true",
-        help="Shift a constant by a variable count in HL also when only "
-             "the low byte of the result is used (docs/family_l.md)"
-    )
-    parser.add_argument(
-        "--no-a-mem",
-        action="store_true",
-        help="Load A again from a byte in memory that A already holds "
-             "(docs/family_l.md)"
-    )
-    parser.add_argument(
-        "--no-byte-tern",
-        action="store_true",
-        help="Compute a conditional expression through HL also when only "
-             "the low byte of the result is used (docs/family_l.md)"
-    )
-    parser.add_argument(
-        "--no-zero-xor",
-        action="store_true",
-        help="Keep ld A,0 where xor A would do (docs/family_l.md)"
-    )
-    parser.add_argument(
-        "--no-hl-reuse",
-        action="store_true",
-        help="Load HL and add the pair again also when HL already holds the sum (docs/family_l.md)"
-    )
-    parser.add_argument(
-        "--no-dead-alu",
-        action="store_true",
-        help="Keep an instruction on A whose result nobody reads (docs/family_l.md)"
-    )
-    parser.add_argument(
-        "--no-pop-cleanup",
-        action="store_true",
-        help="Clean the arguments of a call with inc SP also when a register pair is free for pop (docs/family_l.md)"
-    )
-    parser.add_argument(
-        "--no-char-noext",
-        action="store_true",
-        help="Extend a char result into H in the callee, not in the call "
-             "site (docs/family_l.md)"
-    )
-    parser.add_argument(
-        "--no-be16",
-        action="store_true",
-        help="Read a big-endian word of two bytes through two loads and an or (docs/family_l.md)"
-    )
-    parser.add_argument(
-        "--no-ex-load",
-        action="store_true",
-        help="Keep ld HL,(X) and ex DE,HL where ld DE,(X) would do (docs/family_l.md)"
-    )
-    parser.add_argument(
-        "--no-call-reads",
-        action="store_true",
-        help="Let a call of a function of the program read every register in "
-             "the liveness pass (docs/family_l.md)"
-    )
-    parser.add_argument(
-        "--no-ret-jump",
-        action="store_true",
-        help="Keep a jump to a ret as a jump (docs/k2_code_size.md)"
-    )
-    parser.add_argument(
-        "--no-cp-zero",
-        action="store_true",
-        help="Keep cp 0 before a conditional jump (docs/k2_code_size.md)"
-    )
-    parser.add_argument(
-        "--no-loop-unroll",
-        action="store_true",
-        help="Do not unroll a counted loop of at most 4 passes with a short "
-             "body (docs/k2_code_size.md)"
-    )
-    parser.add_argument(
-        "--no-empty-call",
-        action="store_true",
-        help="Keep a call of a function with an empty body when its "
-             "arguments have no side effect (docs/family_l.md)"
-    )
-    parser.add_argument(
-        "--no-empty-loop-fold",
-        action="store_true",
-        help="Do not fold an empty counted loop with constant bounds into "
-             "an assignment of the final counter value (docs/family_l.md)"
-    )
-    parser.add_argument(
-        "--empty-loop-fold",
-        action="store_true",
-        help="Fold an empty counted loop also in a ROM or freestanding "
-             "build, where the loop is off by default (docs/family_l.md)"
-    )
-    parser.add_argument(
-        "--no-mul16c-loop",
-        action="store_true",
-        help="Keep __mul16 for a multiplication in a loop with calls in "
-             "it (docs/family_l.md)"
-    )
-    parser.add_argument(
-        "--no-mul16c",
-        action="store_true",
-        help="Call __mul16 and its helpers also when all multiplications "
-             "of the program are in main, at most one loop deep "
-             "(docs/k2_code_size.md)"
-    )
-    parser.add_argument(
-        "--no-div16b",
-        action="store_true",
-        help="Call __div16 and __mod16 also for a constant divisor of 1 to "
-             "255 (docs/k1_link_size.md)"
-    )
-    parser.add_argument(
-        "--no-shr32-loop",
-        action="store_true",
-        help="Use the fast __shr32 for a 32-bit shift right by a count "
-             "that is not a constant (docs/k1_link_size.md)"
-    )
-    parser.add_argument(
-        "--no-char-ret-mask",
-        action="store_true",
-        help="Do not count f(x) & 255-or-less as a byte use of a char "
-             "function (docs/char_return_mask.md)"
-    )
-    parser.add_argument(
-        "--no-param-reg",
-        action="store_true",
-        help="Keep a byte parameter that a function uses after a label in "
-             "a memory slot (docs/param_reg.md)"
-    )
-    parser.add_argument(
-        "--no-loop-rotate",
-        action="store_true",
-        help="Keep the test of a for or while loop at the top only "
-             "(docs/loop_rotation.md)"
-    )
-    parser.add_argument(
-        "--no-frame-drop",
-        action="store_true",
-        help="Keep the stack frame of a function whose slots the register "
-             "locals emptied (docs/frame_drop.md)"
-    )
-    parser.add_argument(
-        "--no-dead-test",
-        action="store_true",
-        help="Keep an if with an empty body and a condition without side "
-             "effects (docs/dead_test.md)"
-    )
-    parser.add_argument(
-        "--no-pair-cmp",
-        action="store_true",
-        help="Copy a register pair to HL for a compare or an index "
-             "(docs/pair_compare.md)"
-    )
-    parser.add_argument(
-        "--no-fill-idiom",
-        action="store_true",
-        help="Keep a loop that stores a constant in a byte array as a loop "
-             "(docs/fill_idiom.md)"
-    )
-    parser.add_argument(
-        "--no-shl-inline",
-        action="store_true",
-        help="Call the runtime routine for 1 << n with a variable n "
-             "(docs/shl_inline.md)"
-    )
-    parser.add_argument(
-        "--no-rt-shortcuts",
-        action="store_true",
-        help="Embed the runtime routines without their early exits "
-             "(docs/runtime_shortcuts.md)"
-    )
-    parser.add_argument(
-        "--no-fast-bss-clear",
-        action="store_true",
-        help="Embed crt0_slow.mac, the start-up code from before family "
-             "J (not the default small start-up code; docs/startup_fast.md)"
-    )
-    parser.add_argument(
-        "--fast-bss-clear",
-        action="store_true",
-        help="Embed the start-up code with the push fill for a BSS of "
-             "6000 bytes or more even with --opt-code-size "
-             "(docs/startup_fast.md)"
-    )
-    parser.add_argument(
-        "--no-narrow-index",
-        action="store_true",
-        help="Compute a 32-bit array index in 32 bits although only the low "
-             "16 bits reach the address (docs/narrow_index.md)"
-    )
-    parser.add_argument(
-        "--no-addr-cse",
-        action="store_true",
-        help="Compute every array element address again (docs/addr_cse.md)"
-    )
-    parser.add_argument(
-        "--no-chain-store",
-        action="store_true",
-        help="Keep a = b = K as one chain (docs/addr_cse.md)"
-    )
-    parser.add_argument(
-        "--no-dead-store",
-        action="store_true",
-        help="Keep stores to locals that nothing reads (docs/dead_store.md)"
-    )
-    parser.add_argument(
-        "--no-loop-eval", action="store_true",
-        help="Leave loops with compile-time integer inputs for execution at runtime"
-    )
-    parser.add_argument(
-        "--no-call-eval", action="store_true",
-        help="Leave direct calls with known integer and array inputs for runtime"
-    )
-    parser.add_argument(
-        "--no-known-args", action="store_true",
-        help="Keep common arguments of internal functions at their call sites"
-    )
-    parser.add_argument(
-        "--no-native-math", action="store_true",
-        help="Retain the small math interpreter in speed mode"
-    )
-    parser.add_argument(
-        "--no-scan-loops", action="store_true",
-        help="Disable register allocation for early-exit byte searches"
-    )
-    parser.add_argument(
-        "--no-resident-loops", action="store_true",
-        help="Disable register allocation for complete small loops"
-    )
-    parser.add_argument(
-        "--no-byte-transfer", action="store_true",
-        help="Disable block transfers for pre-decrement copy and fill loops"
-    )
-    parser.add_argument(
-        "--no-loop-ir", action="store_true",
-        help="Use the original AST loop lowering in speed mode"
-    )
-    parser.add_argument(
-        "--no-byte-extract", action="store_true",
-        help="Disable single-byte loads for constant bit extractions"
-    )
-    for option, description in (
-        ("crc-stream", "outer CRC byte loops"),
-        ("byte-shift-xor", "byte doubling with a conditional XOR"),
-        ("byte-stores", "indexed fills and strided byte stores"),
-    ):
-        parser.add_argument("--" + option, action=argparse.BooleanOptionalAction,
-                            default=False, help=f"Experimental lowering of {description} (off by default)")
-    parser.add_argument(
-        "--no-blockops",
-        action="store_true",
-        help="Call memset and memcpy for a constant size, no inline "
-             "LDIR (docs/blockops.md)"
-    )
+    _add_optimizer_test_options(parser)
     parser.add_argument(
         "--no-embed-runtime",
         action="store_true",
@@ -1459,16 +997,6 @@ def main() -> int:
         default=[],
         metavar="FILE",
         help="Additional .mac library to embed (can specify multiple times)"
-    )
-    parser.add_argument(
-        "--no-asm-dce",
-        action="store_true",
-        help="Disable assembly-level dead code elimination"
-    )
-    parser.add_argument(
-        "--no-ast-optimize",
-        action="store_true",
-        help="Disable AST-level expression optimization"
     )
     parser.add_argument(
         "--allow-implicit-functions",
@@ -1915,7 +1443,6 @@ def main() -> int:
             ast_opt.dead_test = (not args.no_dead_test
                                  and not args.no_optimize)
             ast_opt.loop_unroll = not args.no_loop_unroll
-            ast_opt.speed_unroll = args.opt_code_speed and not args.no_optimize
             # a ROM program uses an empty counted loop as a delay
             ast_opt.empty_loop_fold = (
                 not args.no_empty_loop_fold
@@ -1950,7 +1477,6 @@ def main() -> int:
         embed_runtime = whole_program and not args.no_embed_runtime
         optimize_code_size = (args.opt_code_size and not args.no_optimize
                               and embed_runtime and not args.runtime_lib)
-        enable_inlining = enable_inlining and not optimize_code_size
         # Embed startup code (crt0) by default when whole_program is enabled
         embed_startup = whole_program and not args.no_embed_startup
 
@@ -2035,13 +1561,13 @@ def main() -> int:
             if args.verbose:
                 print("  Limiting inline expansion for a large CP/M program")
         if ((args.opt_code_speed or optimize_code_size)
-                and not args.no_loop_eval and not args.no_optimize
+                and not args.no_optimize
                 and ast_opt is not None and type_config.int_size == 2 and whole_program
                 and enable_const_propagation and not rom and not mac_files
                 and not args.startup_lib and not roots.isrs and not optnone_all
                 and not args.no_empty_loop_fold):
             skip = set(optnone_names) | {n for n, _, _ in sdcc_found.naked}
-            if args.opt_code_speed:
+            if args.opt_code_speed and args.loop_eval:
                 from . import loop_eval
                 loop_eval.run(merged_ast, ast_opt, skip)
             if (not args.no_call_eval and not uses_atomic and type_config.ptr_size == 2
@@ -2052,7 +1578,7 @@ def main() -> int:
                               | set(roots.public) | set(roots.regcall or ()))
         if (ast_opt is not None and whole_program and (args.opt_code_speed or args.opt_code_size)
                 and enable_const_propagation and type_config.int_size == 2
-                and not args.no_known_args and not args.no_optimize and not rom
+                and args.known_args and not args.no_optimize and not rom
                 and not (mac_files or args.startup_lib or args.runtime_lib or args.embed_lib
                          or args.isr_safe or roots.isrs or optnone_all or optnone_names
                          or sdcc_found.absolute or sdcc_found.naked or sdcc_found.stack_calls
@@ -2119,7 +1645,7 @@ def main() -> int:
         gen.enable_call_reads = not args.no_call_reads
         gen.enable_char_ranges = not args.no_char_noext
         gen.enable_mul16c_loop = not args.no_mul16c_loop
-        gen.size_helpers = args.size_helpers or optimize_code_size
+        gen.size_helpers = args.size_helpers
         gen.optimize_code_size = optimize_code_size
         gen.enable_sdivmod_merge = not args.no_sdivmod_merge
         gen.enable_for_entry = not args.no_for_entry
@@ -2142,19 +1668,19 @@ def main() -> int:
         gen.enable_range_div = not args.no_range_div
         gen.optimize_code_speed = args.opt_code_speed and not args.no_optimize
         gen.enable_literal_output = (
-            (gen.optimize_code_speed or gen.optimize_code_size)
+            gen.optimize_code_size
             and gen.enable_void_putchar and gen.enable_puts_small
             and embed_runtime and embed_startup and not rom and type_config == Z80_CPM
             and not (args.no_literal_output or args.runtime_lib or args.startup_lib
                      or args.embed_lib or args.asm_syntax == "sdas" or roots.isrs
                      or sdcc_found.naked or optnone_all))
-        gen.resident_loops = gen.optimize_code_speed and not args.no_resident_loops
+        gen.resident_loops = gen.optimize_code_speed and args.resident_loops
         gen.scan_loops = gen.optimize_code_speed and not (args.no_scan_loops or uses_atomic)
         gen.byte_transfer = gen.optimize_code_speed and not args.no_byte_transfer
         gen.loop_ir = gen.optimize_code_speed and not args.no_loop_ir
         gen.enable_byte_extract = (
             (gen.optimize_code_speed or gen.optimize_code_size)
-            and not (args.no_byte_extract or uses_atomic))
+            and args.byte_extract and not uses_atomic)
         gen.enable_crc_stream = args.crc_stream and not args.no_optimize
         gen.enable_byte_stores = args.byte_stores and not args.no_optimize
         gen.enable_byte_shift_xor = args.byte_shift_xor and not args.no_optimize
@@ -2167,10 +1693,6 @@ def main() -> int:
         gen.fast_embedded_runtime = (gen.optimize_code_speed and embed_runtime
                                      and not args.runtime_lib and not rom
                                      and args.asm_syntax != "sdas")
-        gen.speed_specialization = (gen.optimize_code_speed and enable_const_propagation
-                                    and ast_opt is not None and not args.no_loop_unroll
-                                    and not mac_files and not startup_is_opaque)
-        gen.fold_float_division = not args.no_optimize
         # The start-up code of a whole-program CP/M build skips the shared
         # automatic storage when it clears the BSS (a sdas, ROM or
         # separate build keeps the plain layout).
@@ -2357,13 +1879,10 @@ def main() -> int:
             elif rom:
                 startup_path = lib_file("crt0_rom.mac")
             else:
-                # Default: crt0.mac from the package's library directory
-                # crt0.mac has the push fill for a large BSS.  Its extra
-                # code pays only when the program has a big BSS of its own.
+                # The optional push fill needs a large BSS to repay its startup cost.
                 if args.no_fast_bss_clear:
                     startup_name = "crt0_slow.mac"
-                elif (_common_bytes(code) >= BIG_BSS
-                      and (args.fast_bss_clear or not optimize_code_size)):
+                elif args.fast_bss_clear and _common_bytes(code) >= BIG_BSS:
                     startup_name = "crt0.mac"
                 else:
                     startup_name = "crt0_small.mac"
@@ -2495,7 +2014,7 @@ def main() -> int:
                                    and not args.no_div16_compact),
                     compact_arithmetic=optimize_code_size,
                     fast_arithmetic=gen.fast_embedded_runtime,
-                    fast_div16=not args.no_div16_compact)
+                    fast_div16=False)
 
             # Get required functions from codegen AND from EXTRN references
             needed = set(gen.ctx.runtime_used)
@@ -2952,8 +2471,7 @@ def main() -> int:
             peep_local.SIGN_ONE = not args.no_sign_one
             peep_local.RET_JMP = not args.no_ret_jump
             peep_local.CP_ZERO = not args.no_cp_zero
-            peep_local.FAST_STACK_COPIES = gen.optimize_code_speed and not args.runtime_lib
-            peep_flow.FAST_PAIRS = gen.optimize_code_speed and not args.runtime_lib
+            peep_flow.SPEED_ANALYSIS = gen.optimize_code_speed and not args.runtime_lib
             peep_flow.ENABLED = not args.no_flow_opt
             peep_flow.CMP_MEM = not args.no_cmp_mem
             peep_flow.A_MEM = not args.no_a_mem
@@ -2966,7 +2484,7 @@ def main() -> int:
             peep_flow.DEAD_ALU = not args.no_dead_alu
             peep_flow.POP_CLEAN = not args.no_pop_cleanup
             peep_flow.GLOBAL_COPY = not args.no_cmp_mem
-            peephole = _Peephole(PeepholeOptimizer(), inline=enable_inlining)
+            peephole = _Peephole(PeepholeOptimizer())
             # Not peephole.optimize(code): inline asm is an optimization
             # barrier and its bytes are never rewritten.
             # Volatile accesses are fenced with labels the matcher cannot
@@ -2999,9 +2517,8 @@ def main() -> int:
         if BARRIER_BEGIN in code:
             code = "\n".join(ln for ln in code.split("\n")
                              if ln.strip() not in (BARRIER_BEGIN, BARRIER_END))
-        if not args.no_loop_rotate and not args.no_optimize and not optimize_code_size:
-            code = optnone_module.guard(
-                lambda c: looprot.rotate(c, speed=gen.optimize_code_speed and not args.runtime_lib), code)
+        if not args.no_loop_rotate and not args.no_optimize:
+            code = optnone_module.guard(looprot.rotate, code)
 
         # Drop EXTRNs nothing uses: ul80 links the library module for each
         # one.  Done last, so appended .mac files count as uses and names

@@ -21,6 +21,26 @@ justify keeping the optimization enabled. Remove or disable it, or
 establish the missing evidence before claiming it qualifies. Do not
 infer from a shortfall alone that a transformation recognizes a benchmark.
 
+The [internal test switches](optimization_switches.md) remain available
+to compare compiler passes. The public help lists the speed and size
+presets along with ordinary build and debug settings.
+
+## Checking the audited presets
+
+Run `python3 bench/check_presets.py --check` to measure each
+[audited default](retention_1000.md) on the current compiler. Add
+`-o bench/_work/presets.csv.gz` to keep the rows. Use
+`python3 bench/check_presets.py --saved` to verify the recorded study.
+Both commands fail on missing or unexpected results, an unreviewed
+specialization or a missed threshold. The smaller historical studies
+keep their original program counts.
+
+The check covers the decisions listed in `LIVE_CONTROLS` in
+[retention.py](../bench/retention.py). Add the control and its intended
+presets when proposing a new default. The check cannot discover a
+transformation missing from the list or judge whether it matches a
+benchmark. Those steps require source review.
+
 ## What counts as benchmark-specific?
 
 Judge the decision the compiler makes. A benchmark can expose a missed
@@ -76,9 +96,13 @@ the CRC, byte reduction, array store and call evaluation examples.
 ## Counting programs and gains
 
 The [full CP/M suite](corpus.md) includes 139 historical Unix inputs
-and 362 modern C programs. Run `python3 bench/corpus.py --check --disable NAME`
+and 862 modern C programs. Run `python3 bench/corpus.py --check --disable NAME`
 for a paired comparison using a single `--no-NAME` switch. The expanded
-suite currently gives 500 correct pairs per preset. Historical reports
+suite currently gives 1,000 correct pairs per preset. Split out the original
+500 and the 500 additions for interpretation. Apply the general threshold
+to all pairs together, including unchanged and slower cases. Keep all
+admitted programs in the comparison when removing a failed optimization
+and rechecking the remaining defaults. Historical reports
 retain their original denominators and do not qualify new changes.
 Always run the complete inventory, including programs on which another
 compiler failed. The intersection of successful builds is only for

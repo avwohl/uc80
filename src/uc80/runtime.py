@@ -627,8 +627,7 @@ def load_runtime_library(shortcuts: bool = True,
     tagged ``;@rt-shortcut`` are left out.  Without ``compact_div16`` the
     functions of lib/rt_alt/*.mac (the older __div16, with __dv8w for a
     divisor of 256 or more) replace the ones of the same name. Compact
-    arithmetic replaces integer multiply and divide and selected
-    binary32 operations. Fast arithmetic uses page-aligned multiply
+    arithmetic uses the small binary32 significand product. Fast arithmetic uses page-aligned multiply
     tables and specialized integer and binary32 routines. With
     fast_div16 off, the explicit legacy divider choice takes priority."""
     lib = RuntimeLibrary()
@@ -641,27 +640,8 @@ def load_runtime_library(shortcuts: bool = True,
             alternatives.append("rt_div16_fast.mac")
         elif not compact_div16:
             alternatives.append("rt_div16.mac")
-        if compact_arithmetic:
-            alternatives.extend(("rt_mul32.mac", "rt_div32.mac", "rt_sdivmod32.mac",
-                                 "rt_mul64.mac", "rt_div64.mac", "rt_fcmp.mac",
-                                 "rt_u8tof.mac"))
         if fast_arithmetic:
-            alternatives.extend(("rt_int_to_float.mac", "rt_funpack.mac",
-                                 "rt_smul16_32.mac", "rt_mul16_small.mac",
-                                 "rt_u8tof.mac", "rt_fcmp_constant.mac", "rt_fsub_fast.mac"))
-            mul64 = lib.get_function("__mul64")
-            if mul64:
-                # Both operands fit in 16 bits on the short path. The high
-                # 32 bits of the accumulator are already clear in this case.
-                first, word, rest = mul64.source.partition("\n__mul64_word:\n")
-                _, full, tail = rest.partition("\n__mul64_full:\n")
-                copy, marker, loop = tail.partition("\tLDIR\n\tLD\tB,A")
-                if word and full and marker:
-                    fast = lib_file("rt_alt/rt_mul64_word.mac").read_text().rstrip()
-                    mul64.source = (first + word + fast + full + copy
-                                    + "\tLDIR\n__mul64_copied:\n\tLD\tB,A" + loop)
-                    mul64.dependencies.add("__mul16_32")
-                    mul64.externs.add("__mul16_32")
+            alternatives.append("rt_int_to_float.mac")
             fdiv = lib.get_function("__fdiv")
             if fdiv:
                 before, start, rest = fdiv.source.partition("\n__fdiv_man:\n")
@@ -731,9 +711,6 @@ def load_runtime_library(shortcuts: bool = True,
                            "\tLD\t(__fman1+2),DE\n\tRET")
                     pack = lib_file("rt_alt/rt_fmul_pack.mac").read_text().rstrip()
                     fmul.source = fmul.source.replace(old, "__fmul_man_store:\n" + pack, 1)
-                    square_entry = lib_file("rt_alt/rt_fsquare.mac").read_text().rstrip()
-                    fmul.source = fmul.source.replace("@fmul_square:\n",
-                                                     square_entry + "\n@fmul_square:\n", 1)
                     # The fast product does not use IX.
                     fmul.source = fmul.source.replace("\tPUSH\tIX\n", "").replace("\tPOP\tIX\n", "")
                     before, start, rest = fmul.source.partition("\n\t; Result sign = xor")
@@ -755,8 +732,6 @@ def load_runtime_library(shortcuts: bool = True,
                             "\tBIT\t0,L", "\tJR\tZ,__fmul_man_store",
                         ]
                         fmul.source = before + start + "\n".join(rounding) + end + tail
-                    fmul.publics.add("__fsquare")
-                    lib.functions["__fsquare"] = fmul
                     fmul.dependencies.discard("__fpack")
                     fmul.externs.discard("__fpack")
         for filename in alternatives:

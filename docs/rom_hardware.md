@@ -358,7 +358,6 @@ Limits:
 - An access that is outside the address space (`p[-3]` with `p` at 2, or a 16-bit access at FFFFh) is not changed. The pointer variable stays for such an access.
 - A compound write (`ch->w += 0x101`, `++`) to a 16-bit register writes the low byte first. The older code wrote the high byte first. The rule is the same for a constant pointer and for any other pointer (a parameter, a global pointer), and for a plain store; SDCC writes the low byte first too. A pointer to `volatile T`, with T a typedef-name such as `uint16_t`, lost the qualifier in the compound path before this repair, so the high byte was written first there. After `--*p` the new code does not read the register again. The older code read the register twice. Both are inside the rules of C for a volatile access, but the access log is not equal to the older log in these cases.
 - A non-volatile target is not changed. Another C object can use the same memory, so the order of the accesses is not free.
-- The option `--no-direct-pointers` switches the pass off.
 
 Measured with `bench/rom/mmio.py` (`mmio_ym.c`). The program writes a YM2610 register table through a struct pointer, with a busy wait on the status bit. It makes 272 writes, and the chip is at 4000h:
 
@@ -368,9 +367,9 @@ pointer in HL            421         88211
 direct access            393         79071      -28 bytes, -9140 T-states (-10.4%)
 ```
 
-The log of the 272 writes is equal in both builds. One busy-wait read of the status changes from `LD HL,(_ym) / LD A,(HL)` (16 + 7 T-states) to `LD A,(4000h)` (13 T-states). The access to `addr_b` and `data_b` loses the `INC HL` that added the member offset. The measured gain is on `mmio_ym.c`, a driver written to use the feature. The snd-* kernels and the programs of `isrproof.py` do not use the feature: they use port instructions (`z80_out`, `z80_in`) and no pointer variable. Their images and T-states do not change: `sndrom.py --layout neogeo` and `isrproof.py nmi seq bank iy` give the same bytes, T-states and port logs with and without `--no-direct-pointers`.
+The log of the 272 writes is equal in both builds. One busy-wait read of the status changes from `LD HL,(_ym) / LD A,(HL)` (16 + 7 T-states) to `LD A,(4000h)` (13 T-states). The access to `addr_b` and `data_b` loses the `INC HL` that added the member offset. The measured gain is on `mmio_ym.c`, a driver written to use the feature. The snd-* kernels and the programs of `isrproof.py` do not use the feature: they use port instructions (`z80_out`, `z80_in`) and no pointer variable. Their images and T-states do not change: `sndrom.py --layout neogeo` and `isrproof.py nmi seq bank iy` give the same bytes, T-states and port logs with and without the optimization.
 
-Tests: `tests/test_direct_pointers.py` and `tests/test_direct_pointers_init.py` (a local that starts from a register, an access outside the address space, and the option sets `-O0`, `--no-inlining`, `--no-register-locals` and `--isr-safe`). The tests run in `bench/romrun`, with `ul80` and with sdas. A breakpoint on each read instruction gives a scripted value to the read. The log of the runner has each write. Together they show that every access happens in order.
+Tests: `tests/test_direct_pointers.py` and `tests/test_direct_pointers_init.py` (a local that starts from a register, an access outside the address space, and several optimization and interrupt settings). The tests run in `bench/romrun`, with `ul80` and with sdas. A breakpoint on each read instruction gives a scripted value to the read. The log of the runner has each write. Together they show that every access happens in order.
 
 ## SDCC spellings
 

@@ -1,5 +1,9 @@
 # Extracting a field from one byte
 
+**Update for the expanded suite.** The [1,000-program review](retention_1000.md)
+makes byte extraction opt-in and keeps short literal output replacement
+in size mode only. The results below describe the earlier 500-program study.
+
 17 December 2026 · [Policy](optimization_policy.md) · [Baseline audit](benchmark_behavior.md)
 
 **Keep direct byte extraction in both presets.** The [paired builds](../bench/results/byte_extract.csv.gz)
@@ -111,7 +115,7 @@ estimate of its frequency in applications and earn no score.
 
 ## Development benchmark costs
 
-The three older [experimental rules](compiler_options.md#experimental-optimizations)
+The three older [experimental rules](optimization_switches.md#opt-in-experiments)
 are now off by default. All 17 Z80 Bench workloads passed in both
 presets and all 85 language probes passed. Disabling the old decisions
 increases the time and sometimes the bytes of six workloads. The table

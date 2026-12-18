@@ -110,7 +110,6 @@ int main(void) {{ {context} return calc(n); }}
 
 @pytest.mark.parametrize("options", [(), (SIZE, "--no-embed-runtime"),
                                      (SIZE, "--no-whole-program"), (SPEED, "--no-whole-program"),
-                                     (SIZE, "--no-loop-eval"), (SPEED, "--no-loop-eval"),
                                      (SIZE, "--no-const-propagation"),
                                      (SPEED, "--no-const-propagation")])
 def test_requires_preset_and_analyses(tmp_path, options):
@@ -135,7 +134,14 @@ int main(void) {
     assert new.count("_cube") == old.count("_cube") - 1
 
 
-def test_standalone_loop_stays_speed_only(tmp_path):
+def test_loop_switch_does_not_disable_call_evaluation(tmp_path, flags):
+    src = "static int cube(int n){return n*n*n;} int main(void){return cube(4);}"
+    on = assembly(tmp_path, src, *flags)
+    assert on == assembly(tmp_path, src, *flags, "--no-loop-eval")
+    assert on != assembly(tmp_path, src, *flags, "--no-loop-eval", OFF)
+
+
+def test_standalone_loop_is_opt_in_and_speed_only(tmp_path):
     src = """
 int main(void) {
     unsigned long x=27UL;
@@ -145,5 +151,6 @@ int main(void) {
 """
     for mode in (SIZE, SPEED):
         off = assembly(tmp_path, src, mode, "--no-loop-eval")
-        on = assembly(tmp_path, src, mode)
+        assert off == assembly(tmp_path, src, mode)
+        on = assembly(tmp_path, src, mode, "--loop-eval")
         assert (off != on) == (mode == SPEED)

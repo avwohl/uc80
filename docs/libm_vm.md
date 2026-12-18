@@ -4,8 +4,7 @@ Back to the [README](../README.md) and the [math library](libm.md).
 
 The size and default presets use this interpreter. In eligible CP/M
 speed builds, [native math](peer_passes.md#native-math) compiles the
-same programs directly to Z80 instructions. Use `--no-native-math` to
-keep the interpreter in speed mode.
+same programs directly to Z80 instructions.
 
 ## Why an interpreter
 

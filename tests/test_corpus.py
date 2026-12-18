@@ -53,7 +53,7 @@ def test_measuring_all_inputs_is_mandatory(baseline):
                    [dict(rows[0], image="65536"), *rows[1:]],
                    [dict(r, output="") if r["name"] == "exp" else r for r in rows]):
         with pytest.raises(ValueError):
-            corpus.read(broken, {"on": MODES})
+            corpus.read(broken, {"on": MODES}, original=True)
 
 
 def test_assertions_cannot_embed_control_or_checkout_paths(monkeypatch, tmp_path):

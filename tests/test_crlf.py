@@ -349,7 +349,8 @@ class TestOnEmulator:
             puts("z");
         ''', mode, *flags)
         assert out == b"x\r\ny" + lf + b"\r\nz" + lf
-        assert "__puts_s" not in (tmp_path / "prog.mac").read_text()
+        asm = (tmp_path / "prog.mac").read_text()
+        assert ("__puts_s" in asm) == (mode == "--opt-code-speed")
 
     def test_no_crlf_restores_bare_lf_everywhere(self, tmp_path):
         out = self.build_and_run(tmp_path, r'''

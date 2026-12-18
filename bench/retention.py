@@ -83,7 +83,7 @@ CONTROLS = {
     "tail-calls": general("codegen", "self._expose_tail_self_calls(func, name)", "pass"),
     "rotate-speed": general("main", "looprot.rotate(c, speed=gen.optimize_code_speed",
                             "looprot.rotate(c, speed=False"),
-    "outline-blocks": general("outline", "blocks = pick_blocks(lines[:end], frozen | taken)",
+    "outline-blocks": general("outline", "blocks = pick_blocks(lines[:end], frozen)",
                               "blocks = []", "size"),
     "outline-tails": general("outline", "tails = pick_blocks(lines[:end], frozen, tails=True)",
                              "tails = []", "size"),
@@ -98,8 +98,7 @@ CONTROLS = {
     "fast-div16": general("runtime", "if fast_arithmetic and fast_div16:", "if False:"),
     "fast-fadd": general("runtime", 'fadd = lib.get_function("__fadd")', "fadd = None"),
     "fast-fdiv": general("runtime", 'fdiv = lib.get_function("__fdiv")', "fdiv = None"),
-    "int-to-float": general("runtime", '"rt_int_to_float.mac", "rt_funpack.mac"',
-                            '"rt_funpack.mac"'),
+    "int-to-float": general("runtime", 'alternatives.append("rt_int_to_float.mac")', "pass"),
     "compact-mul32": general("runtime", '"rt_mul32.mac", "rt_div32.mac"', '"rt_div32.mac"', "size"),
     "compact-mul64": general("runtime", '"rt_mul64.mac", "rt_div64.mac"', '"rt_div64.mac"', "size"),
     "compact-div64": general("runtime", '"rt_mul64.mac", "rt_div64.mac"', '"rt_mul64.mac"', "size"),
@@ -153,6 +152,26 @@ PASS_CONTROLS = {
     "native-math": general("main", "not args.no_native_math", "False"),
 }
 CONTROLS.update(PASS_CONTROLS)
+
+# Retired edits above document the experiments in saved historical reports.
+# Only live, isolated controls can be applied to the current compiler.
+CONTROLS.update({
+    "fast-fmul": general("runtime", "if compact_arithmetic or fast_arithmetic:", "if compact_arithmetic:"),
+    "call-eval": Control("main", "not args.no_call_eval", "False", "general", MODES),
+    "literal-output": general("main", "args.no_literal_output", "True", "size"),
+    "byte-extract": Control("main", "args.no_byte_extract", "True", "general", MODES),
+    "scan-loops": Control("main", "args.no_scan_loops", "True"),
+})
+LIVE_CONTROLS = ("outline-blocks", "compact-fmul", "fast-fadd", "fast-fdiv", "int-to-float", "fast-fmul",
+                 "native-math", "small-printf", "call-eval", "literal-output",
+                 "byte-transfer", "scan-loops", "loop-ir")
+
+
+def add_trial_switch(edit, name):
+    """Register an off switch in a private compiler without relying on help text."""
+    line = "    _add_optimizer_test_options(parser)"
+    edit("main", line, line + f'\n    parser.add_argument("--no-{name}", action="store_true", '
+         'help=argparse.SUPPRESS)')
 
 
 def variant(root, control):
@@ -251,9 +270,9 @@ def main():
     parser.add_argument("-j", type=int, default=6)
     parser.add_argument("controls", nargs="*", help="default: on and every off control")
     args = parser.parse_args()
-    names = ["on", *CONTROLS]
+    names = ["on", *LIVE_CONTROLS]
     if set(args.controls) - set(names):
-        parser.error("unknown control")
+        parser.error("unknown or retired control")
     if not early.ticks_path().is_file() or os.environ.get("UC80_BENCH_FLAGS"):
         parser.error("check ticks path and unset UC80_BENCH_FLAGS")
     WORK.mkdir(parents=True, exist_ok=True)

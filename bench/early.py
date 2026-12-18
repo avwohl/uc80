@@ -67,6 +67,11 @@ def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+def input_digest(case, code):
+    """Bind external input bytes to the source without exposing them at compile time."""
+    return digest(code + ("\0" + case.stdin if case.stdin else ""))
+
+
 def host(src, *, stdin=""):
     build = subprocess.run(["cc", "-std=c99", "-O0", "-fno-builtin", src.name,
                             "-lm", "-o", "host"], cwd=src.parent, capture_output=True)
@@ -84,7 +89,7 @@ def measure(task, *, stdin=""):
     case, code, comp, mode, name, want = task
     work = ROOT / "builds" / case.name / name / mode
     with cell_lock(work):
-        return run_case(case, code, comp, mode, name, want, work, stdin=stdin)
+        return run_case(case, code, comp, mode, name, want, work, stdin=stdin or case.stdin)
 
 
 def run_case(case, code, comp, mode, name, want, work, *, stdin=""):
@@ -94,7 +99,7 @@ def run_case(case, code, comp, mode, name, want, work, *, stdin=""):
     src = work / "unix.c"
     src.write_text(code)
     row = dict(name=case.name, kind=case.kind, compiler=name, mode=mode,
-               status="BUILD", source=digest(code))
+               status="BUILD", source=input_digest(case, code))
     build = comp.build([src], [], [], work, mode)
     (work / "log").write_text(build.command + "\n" + build.log)
     if not build.ok:

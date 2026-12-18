@@ -23,7 +23,7 @@ needs_tools = pytest.mark.skipif(
     reason="um80/ul80/cpmemu, the built libraries or cc are not available")
 
 
-def test_outlining_shares_straight_line_code_and_returns():
+def test_outlining_shares_straight_line_code_but_keeps_separate_returns():
     repeated = "\tld\tHL,1234\n\tld\tDE,4321\n\tadd\tHL,DE\n\tld\t(_out),HL\n"
     code = (f"; Function first\n_first:\n{repeated}\tjr\t@next\n@next:\n\tret\n"
             f"; Function second\n_second:\n{repeated}\tjr\t@other\n@other:\n\tret\n"
@@ -31,8 +31,8 @@ def test_outlining_shares_straight_line_code_and_returns():
             "; Function tail2\n_tail2:\n\tld\tSP,IX\n\tpop\tIX\n\tret\n\tend")
     result = outline.shrink(code, lambda lines: len(lines) - 1)
     assert result.count("\tcall\t@uc80_outline_") == 2
-    assert result.count("\tjp\t@uc80_outline_") == 1
-    assert result.count("\tld\tSP,IX") == 1
+    assert result.count("\tjp\t@uc80_outline_") == 0
+    assert result.count("\tld\tSP,IX") == 2
     assert result.count(repeated) == 1
 
 

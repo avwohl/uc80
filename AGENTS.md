@@ -18,11 +18,11 @@ python3 bench/check_z80_bench.py --source snapshot
 
 The early Unix check runs all 139 historical inputs with both uc80
 presets, including programs excluded from comparisons because a peer
-failed. The corpus check also runs 362 modern inputs for 501 total
-and 500 measured pairs per preset. Keep new programs in the full run
+failed. The corpus check also runs 862 modern inputs for 1,001 total
+and 1,000 measured pairs per preset. Keep new programs in the full run
 as the collection grows. The [call evaluation check](docs/optimization_next.md)
 runs additional source extracts with fixed, volatile and runtime inputs
-separately from the 500 scored pairs. The [output check](docs/address_optimization.md)
+separately from the 1,000 scored pairs. The [output check](docs/address_optimization.md)
 uses four unedited external C tests with their own expected outputs.
 See [the full inventory](docs/corpus.md).
 See [the setup and source recipes](docs/early_unix.md) for the tools and

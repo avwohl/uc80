@@ -28,12 +28,7 @@ def install(package):
 
     for module in ("loop_state.py", "joint_ir.py"):
         shutil.copyfile(Path(__file__).with_name("experiments") / module, package / module)
-    line = '        "--no-resident-loops", action="store_true",'
-    edit("main", line, '''        "--no-loop-state", action="store_true",
-        help="Disable trial register allocation at loop back edges"
-    )
-    parser.add_argument(
-''' + line)
+    retention.add_trial_switch(edit, "loop-state")
     line = "        gen.loop_ir = gen.optimize_code_speed and not args.no_loop_ir"
     edit("main", line, line + """
         gen.state_slots = {} if (

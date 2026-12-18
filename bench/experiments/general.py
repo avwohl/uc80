@@ -21,14 +21,12 @@ def install(package, trial):
         change("main", gate, gate + """
         gen.region_regs = gen.optimize_code_speed and not uses_atomic""")
         change("reglocals_gen", """        elif res is None:
-            return
-        if self._rl_long_slots:""", """        elif res is None and not getattr(self, 'region_regs', False):
+            return""", """        elif res is None and not getattr(self, 'region_regs', False):
             return
         if getattr(self, 'region_regs', False):
             from . import trial
             free = [v for v in self._rl_vars if v not in assigned]
-            base_lines = trial.promote(base_lines, free, env)
-        if (res is not None or iy is not None) and self._rl_long_slots:""")
+            base_lines = trial.promote(base_lines, free, env)""")
 
     elif trial == "typed":
         start = '    def _optimize_binary(self, expr):'
@@ -52,9 +50,9 @@ def install(package, trial):
                 self._changed = True
                 return result
 ''' + line)
-        line = '            ast_opt.speed_unroll = args.opt_code_speed and not args.no_optimize'
+        line = '            ast_opt.loop_unroll = not args.no_loop_unroll'
         change("main", line, line + '''
-            ast_opt.typed_arithmetic = (ast_opt.speed_unroll and
+            ast_opt.typed_arithmetic = (args.opt_code_speed and not args.no_optimize and
                                          type_config.ptr_size == type_config.int_size == 2)''')
     elif trial == "upper":
         line = '            peep_flow.ENABLED = not args.no_flow_opt'

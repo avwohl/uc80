@@ -6,7 +6,7 @@ from uc_core import ast
 from uc_core._const import int_value
 from uc_core.codegen_helpers import make_identifier
 
-from uc80 import loop_regs, unsigned_updates
+from bench.experiments import loop_regs, unsigned_updates
 from uc80.runtime import load_runtime_library
 
 

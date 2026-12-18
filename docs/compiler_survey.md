@@ -247,7 +247,7 @@ value. This can eliminate division entirely. A benchmark that repeats
 redundant arithmetic measures how much work a compiler removes.
 
 In `lshiftbench`, 90% of the original runtime was in `crc16_update`.
-The [register pass](../src/uc80/loop_regs.py) keeps a 32-bit value in DEHL
+The [register pass](https://github.com/avwohl/uc80/blob/4f16ec706fd0bc927b2649899af88d0441bdcf4b/src/uc80/loop_regs.py) keeps a 32-bit value in DEHL
 through eligible counted loops and accesses its bytes directly. It
 excludes volatile variables, unknown memory accesses and extra loop exits.
 [Arithmetic tests](../tests/test_speed_arithmetic.py) compare generated
@@ -293,7 +293,7 @@ where another compiler previously led.
 | `widthbench` | 31,273,477 | 28,673,469 | sdcc-4.4 | 30,714,117 |
 
 The narrowest margins were on `hashbench` and `lshiftbench`, both under
-0.4%. The [speed pass](../src/uc80/speed_flow.py) reuses array addresses
+0.4%. The [speed pass](https://github.com/avwohl/uc80/blob/4f16ec706fd0bc927b2649899af88d0441bdcf4b/src/uc80/speed_flow.py) reuses array addresses
 in straight-line expressions and avoids some stack frames. Other changes
 keep fields of a record in registers, simplify conditional subtraction
 and reduce loads in strided byte loops. No compiler flags vary by test.

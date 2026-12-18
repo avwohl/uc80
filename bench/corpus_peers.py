@@ -41,7 +41,7 @@ def measure(workers):
     for tool in tools:
         if not tool.available():
             raise ValueError(f"{tool.name} unavailable")
-    inputs = corpus.verified()
+    inputs = corpus.verified(original=True)
     # The two SDCC builds of cb can use the full build allowance.
     inputs.sort(key=lambda x: x[0].name != "cb")
     jobs = [(case, src, Target(tool), mode, "matrix-" + tool.name, want)
@@ -59,7 +59,7 @@ def measure(workers):
 def validate(records):
     """Require a result for every compiler, preset and input, including failures."""
     return retention_report.read_rows(records, {c: tuple(METRIC) for c in TOOLS},
-                                      inventory=corpus.references(), prefix="")
+                                      inventory=corpus.original_references(), prefix="")
 
 
 def load(path=SAVED):

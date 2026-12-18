@@ -1,5 +1,9 @@
 # Loop addresses and linked output cost
 
+**Update for the expanded suite.** The [1,000-program review](retention_1000.md)
+makes byte extraction opt-in and keeps short literal output replacement
+in size mode only. The results below describe the earlier 500-program study.
+
 [Full results](address_results.md) · [Measurements](../bench/results/address_trials.csv.gz) · [Inventory](corpus.md)
 
 The [next trial](region_allocation.md) measures what happens when the

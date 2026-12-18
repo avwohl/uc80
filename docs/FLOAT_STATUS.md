@@ -47,7 +47,7 @@ The [accuracy study](libm.md#accuracy) observed errors of up to 3 ulp
 for `tan` and `expm1` in its sample. Those measurements do not establish
 a bound for all inputs. Many functions run on a [bytecode interpreter](libm_vm.md)
 by default and in size mode. Eligible speed builds generate native Z80
-code for these programs. Use `--no-native-math` to retain the interpreter.
+code for these programs.
 The following are examples of the available operations.
 - Trigonometric: sin, cos, tan, asin, acos, atan, atan2
 - Hyperbolic functions include `sinh`, `cosh`, `tanh` and their inverses.

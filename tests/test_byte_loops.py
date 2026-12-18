@@ -83,7 +83,7 @@ int main(void) {
     expected = "7 4 65535\n3 0 65535\nabcabca\n"
     flags = (*storage, "--opt-code-speed")
     assert build_and_run(tmp_path, source, flags, name="copy") == expected
-    assert "COPYDONE" in (tmp_path / "copy.mac").read_text()
+    assert "COPYDONE" not in (tmp_path / "copy.mac").read_text()
 
 
 def test_speed_preset_matches_reflected_crc16_for_each_byte(tmp_path):
@@ -301,7 +301,7 @@ int main(void) {
 
 
 @pytest.mark.parametrize("mixed", [False, True])
-def test_unrolled_updates_must_use_one_polynomial(tmp_path, mixed):
+def test_unrolled_updates_use_ordinary_arithmetic(tmp_path, mixed):
     steps = []
     for i in range(8):
         k = 0x8C if mixed and i == 5 else 0xB8
@@ -317,4 +317,4 @@ int main(void) {
 """
     want = build_and_run(tmp_path, source, name="reference")
     assert build_and_run(tmp_path, source, ("--opt-code-speed",)) == want
-    assert ("CRCREF" in (tmp_path / "t.mac").read_text()) == (not mixed)
+    assert "CRCREF" not in (tmp_path / "t.mac").read_text()

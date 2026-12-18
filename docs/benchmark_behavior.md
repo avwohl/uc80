@@ -2,10 +2,16 @@
 
 17 December 2026 · [Policy](optimization_policy.md) · [CP/M inventory](corpus.md)
 
+The [0.10.6 follow-up](benchmark_recheck.md) compares the published
+presets with the revision cited by the maintainer and checks additional
+CRC and ZX0 rewrites. See the [500-program retention review](retention_0106.md)
+for the individual controls on 0.10.6. The [preset cleanup](preset_retention.md)
+records what changed after that release.
+
 **Keep call evaluation. The other three rules do not qualify in either
 preset.** Disabling any one of them left every CP/M executable unchanged.
 After this review the compiler made the three rules
-[opt-in](compiler_options.md#experimental-optimizations). The separate,
+[opt-in](optimization_switches.md#opt-in-experiments). The separate,
 qualified [inner loop optimization](loop_ir.md) remains enabled. See the
 [follow-up](byte_extract.md) for the effect on the development benchmarks.
 

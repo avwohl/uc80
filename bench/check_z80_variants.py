@@ -3,6 +3,7 @@
 Each spelling must give the original host result with and without the
 selected rule. These are diagnostics, outside the retention score. Use
 --corpus to measure the same controls on the scored CP/M programs instead.
+Use --defaults to check the shipping presets without enabling experiments.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -70,14 +71,49 @@ def spellings(name, text):
         raise ValueError(name)
 
 
-def cases(suite, name, work):
+def default_spellings(name, text):
+    """Exercise the reported spelling changes without any experimental flags."""
+    if name == "zx0":
+        yield "original", text
+        yield "renamed", re.sub(r"\b(dst|length|from|copy|read_byte)\b", r"other_\1", text)
+        for label, stmt, split, indent in (
+            ("copy", "*dst++ = *from++;", "*dst = *from; ++from; ++dst;", "\t\t"),
+            ("reader", "*dst++ = read_byte();", "*dst = read_byte(); ++dst;", "\t\t\t"),
+        ):
+            loop = "while (length--)\n" + indent + stmt
+            yield label + "-positive", edit(text, loop, loop.replace("length--", "length-- > 0"))
+            yield label + "-split", edit(text, loop, "while (length--) { " + split + " }")
+        for label, cond in (("eq", "mask == 0"), ("zero", "0 == mask")):
+            yield label, edit(text, "if (!mask)", f"if ({cond})")
+        yield "invert", edit(text, "if (!mask)", "if (mask) {} else")
+        yield "reuse", edit(text, "if (reuse)", "if (reuse != 0)")
+        yield "zero-left", edit(text, "(bits & mask) != 0", "0 != (bits & mask)")
+        yield "truth", edit(text, "(bits & mask) != 0", "!!(bits & mask)")
+    elif name == "stdcbench":
+        yield "original", text
+        yield "reverse", edit(text, "sprite->y > 255 - 32", "255 - 32 < sprite->y")
+        yield "ge", edit(text, "sprite->y > 255 - 32", "sprite->y >= 224")
+        yield "swap", edit(text, "if(sprite->y > 255 - 32)\n\t\treturn((int)(sprite->y) - 256);\n\treturn(sprite->y);",
+                           "if(sprite->y <= 255 - 32)\n\t\treturn(sprite->y);\n\treturn((int)(sprite->y) - 256);")
+    else:
+        yield from spellings(name, text)
+        if name == "crc8":
+            yield "countdown", edit(text, "i = 0; i < 8; i++", "i = 8; i != 0; --i")
+            yield "save-high", edit(text,
+                "if (crc & 0x80)\n\t\t\t\tcrc = (uint8_t)(crc << 1) ^ 0x1D;\n\t\t\telse\n\t\t\t\tcrc <<= 1;",
+                "uint8_t high = crc & 0x80;\n\t\t\tcrc <<= 1;\n\t\t\tif (high) crc ^= 0x1D;")
+
+
+def cases(suite, name, work, *, defaults=False):
     bench = suite["Benchmark"].load(suite["BENCHMARKS"] / name)
     # Always execute the host build, even if a future fixture sets expect.
     bench = replace(bench, expect=None)
     expected = suite["expected_result"](bench)
-    source, = (p for p in bench.sources if p.name == ("aes.c" if name == "aes256" else "main.c"))
+    filename = {"aes256": "aes.c", "stdcbench": "c90base-isort.c"}.get(name, "main.c")
+    source, = (p for p in bench.sources if p.name == filename)
     seen = set()
-    for key, text in spellings(name, source.read_text()):
+    variants = default_spellings if defaults else spellings
+    for key, text in variants(name, source.read_text()):
         if text in seen:
             raise ValueError(f"unchanged or duplicate spelling {name}/{key}")
         seen.add(text)
@@ -92,12 +128,14 @@ def cases(suite, name, work):
             yield (name, key, mode), changed, expected
 
 
-def measure(suite, tools, jobs, control, work, workers):
+def measure(suite, tools, jobs, control, work, workers, *, defaults=False):
     def build(job):
         (name, key, mode), bench, expected = job
         out = work / ("off" if control else "on") / name / key / mode
         out.mkdir(parents=True)
-        flags = ["--opt-code-" + mode, *ENABLE]
+        flags = ["--opt-code-" + mode]
+        if not defaults:
+            flags.extend(ENABLE)
         if control:
             flags.append("--no-" + control)
         prog = tools.build(bench, "z80", flags, out)
@@ -111,7 +149,7 @@ def measure(suite, tools, jobs, control, work, workers):
         return list(pool.map(build, jobs))
 
 
-def run(root, work, workers):
+def run(root, work, workers, *, defaults=False):
     # Keep upstream timing markers, host checks and link commands. Its host
     # build writes below the harness root, so run from a disposable copy.
     local = work / "suite"
@@ -128,6 +166,14 @@ def run(root, work, workers):
             raise ValueError(f"{tool} not on PATH")
         (bindir / tool).symlink_to(Path(path).absolute())
     tools = suite["Uc80"](bindir)
+    if defaults:
+        for name in ("zx0", "crc8", "crc16", "crc32", "aes256", "sieve", "stdcbench"):
+            jobs = list(cases(suite, name, work, defaults=True))
+            results = measure(suite, tools, jobs, None, work, workers, defaults=True)
+            for (labels, _, expected), result in zip(jobs, results, strict=True):
+                yield (root.name, *labels, expected, *result)
+            print(f"{name} verified {len(jobs)} builds", flush=True)
+        return
     for rule, names in RULES.items():
         jobs = [job for name in names for job in cases(suite, name, work)]
         on = measure(suite, tools, jobs, None, work, workers)
@@ -152,9 +198,9 @@ def paired_programs(workers):
             os.environ["UC80_BENCH_FLAGS"] = previous
 
 
-def validate(records):
+def validate(records, *, original=False):
     # Check the extra applications against their own references and never
-    # include them in the 500-pair means, even when they improve.
+    # include them in the scored means, even when they improve.
     scored, extra = [], []
     for row in records:
         (extra if row["name"] in corpus.report.SUPPLEMENTS else scored).append(row)
@@ -162,12 +208,13 @@ def validate(records):
                                    inventory={"modbus": corpus.report.references()["modbus"]})
     if any(row["status"] != "PASS" for row in apps.values()):
         raise ValueError("failed application check")
-    return corpus.read(scored, ARMS), apps
+    return corpus.read(scored, ARMS, original=original), apps
 
 
 def load(path):
     with gzip.open(path, "rt", newline="") as f:
-        return validate(csv.DictReader(f))
+        historical = corpus.SAVED.with_name("z80_controls.csv.gz")
+        return validate(csv.DictReader(f), original=Path(path).resolve() == historical.resolve())
 
 
 def decisions(rows, apps):
@@ -192,6 +239,7 @@ def main():
     source_option(parser)
     parser.add_argument("-j", type=int, default=3)
     action = parser.add_mutually_exclusive_group()
+    action.add_argument("--defaults", action="store_true", help="run spelling probes on both unmodified presets")
     action.add_argument("--corpus", action="store_true", help="run the paired CP/M study")
     action.add_argument("--saved", type=Path, help="validate a saved CP/M study offline")
     parser.add_argument("--check", action="store_true",
@@ -219,12 +267,15 @@ def main():
         return int(args.check and any(row[-1] != "Meets" for row in results))
     root = import_suite("z80-bench", args.source)
     with tempfile.TemporaryDirectory(dir=WORK) as tmp:
-        rows = list(run(root, Path(tmp), args.j))
-    output = args.o or WORK / "variants.csv"
+        rows = list(run(root, Path(tmp), args.j, defaults=args.defaults))
+    output = args.o or WORK / ("defaults.csv" if args.defaults else "variants.csv")
     with output.open("w", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
-        writer.writerow("revision rule program spelling preset result cycles_on image_on sha256_on "
-                        "cycles_off image_off sha256_off".split())
+        if args.defaults:
+            writer.writerow("revision program spelling preset result cycles image sha256".split())
+        else:
+            writer.writerow("revision rule program spelling preset result cycles_on image_on sha256_on "
+                            "cycles_off image_off sha256_off".split())
         writer.writerows(rows)
     print(output)
 

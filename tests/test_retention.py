@@ -11,6 +11,7 @@ import pytest
 BENCH = Path(__file__).resolve().parents[1] / "bench"
 sys.path.insert(0, str(BENCH))
 try:
+    import check_presets as presets
     import optimization_survey as survey
     import retention as run
     import retention_report as report
@@ -69,7 +70,9 @@ def test_specialized_threshold_counts_distinct_reviewed_programs(monkeypatch):
 
 
 def test_control_edits_are_unique_and_compile():
-    for name, c in run.CONTROLS.items():
+    assert len(run.LIVE_CONTROLS) == len(set(run.LIVE_CONTROLS))
+    for name in run.LIVE_CONTROLS:
+        c = run.CONTROLS[name]
         assert c.category in ("general", "specialized")
         assert set(c.modes) <= set(run.MODES)
         text = (run.SOURCE / (c.module + ".py")).read_text()
@@ -81,11 +84,11 @@ def test_control_edits_are_unique_and_compile():
 
 
 def test_variants_do_not_modify_the_compiler(tmp_path):
-    c = run.CONTROLS["crc-counted"]
-    source = run.SOURCE / "byte_loops.py"
+    c = run.CONTROLS["loop-ir"]
+    source = run.SOURCE / "main.py"
     before = source.read_bytes()
     run.variant(tmp_path, c)
-    assert (tmp_path / "uc80/byte_loops.py").read_text() == c.edit(before.decode())
+    assert (tmp_path / "uc80/main.py").read_text() == c.edit(before.decode())
     assert (tmp_path / "uc80/lib").resolve() == (run.SOURCE / "lib").resolve()
     assert source.read_bytes() == before
 
@@ -165,6 +168,48 @@ def test_check_exit_status(monkeypatch):
     assert report.main() == 1
     result.pairs["input"] = (99, 100)
     assert report.main() == 0
+
+
+def test_retired_controls_are_only_for_recorded_studies(monkeypatch):
+    assert not {"known-args", "loop-eval", "resident-loops", "fast-pairs",
+                "early-return", "byte-copy", "reader-copy"} & presets.CONTROLS.keys()
+    for module in (run, report):
+        monkeypatch.setattr(sys, "argv", [module.__file__, "early-return"])
+        with pytest.raises(SystemExit) as exc:
+            module.main()
+        assert exc.value.code == 2
+
+
+def test_audited_presets_meet_policy_on_the_complete_inventory(capsys):
+    with gzip.open(presets.SAVED, "rt", newline="") as f:
+        rows = presets.read(csv.DictReader(f))
+    assert presets.check(rows) == 0
+    assert capsys.readouterr().out.strip() in (BENCH.parent / "docs/retention_1000.md").read_text()
+    for result in report.results(rows, run.LIVE_CONTROLS):
+        assert result.excluded == ["exp"]
+        assert len(result.unix) == len(presets.corpus.references()) - 1
+        assert set(result.pairs) >= report.SUPPLEMENTS
+        assert result.decision == "Meets"
+
+
+def test_preset_gate_uses_the_right_metric_and_excludes_supplements(monkeypatch):
+    monkeypatch.setattr(run, "LIVE_CONTROLS", ("call-eval",))
+    rows = {}
+    for mode in run.MODES:
+        for name in ("input", "modbus"):
+            common = dict(row(), name=name, mode=mode, cycles="100", image="100")
+            rows["call-eval", mode, name] = dict(common, binary="b"*64)
+            # The supplement's large win must never rescue the size preset.
+            rows["on", mode, name] = dict(common, cycles="99",
+                                          image="1" if name == "modbus" else "100")
+    assert presets.check(rows) == 1
+    rows["on", "size", "input"]["image"] = "99"
+    assert presets.check(rows) == 0
+    rows["on", "speed", "input"]["cycles"] = "100"
+    assert presets.check(rows) == 1
+    rows["on", "speed", "modbus"]["status"] = "TIMEOUT"
+    with pytest.raises(ValueError, match="TIMEOUT"):
+        presets.check(rows)
 
 
 def test_recorded_results_match_release_and_markdown():

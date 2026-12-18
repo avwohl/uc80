@@ -23,12 +23,7 @@ def install(package):
 
     shutil.copyfile(Path(__file__).with_name("experiments") / "partial_ir.py",
                     package / "partial_ir.py")
-    line = '        "--no-resident-loops", action="store_true",'
-    edit("main", line, '''        "--no-partial-ir", action="store_true",
-        help="Disable trial partial register allocation"
-    )
-    parser.add_argument(
-''' + line)
+    retention.add_trial_switch(edit, "partial-ir")
     line = "        gen.loop_ir = gen.optimize_code_speed and not args.no_loop_ir"
     edit("main", line, line + """
         gen.partial_ir = (
@@ -59,12 +54,8 @@ def install(package):
     edit("reglocals_gen", before, """        if (not self._rl_fn_ok or self._stmt_expr_seen
                 or not (self._rl_vars or self._partial_vars)):""")
     edit("reglocals_gen", """        elif res is None:
+            return""", """        elif res is None and not getattr(self, "partial_ir", False):
             return
-        if self._rl_long_slots:""", """        elif res is None and not getattr(self, "partial_ir", False):
-            return
-        if (res is not None or iy is not None) and self._rl_long_slots:""")
-    line = "            base_lines = promote(base_lines, self._rl_long_slots)"
-    edit("reglocals_gen", line, line + """
         if (getattr(self, "partial_ir", False) and not self._has_vla
                 and self._byte_loop_address_taken is not None):
             from . import partial_ir

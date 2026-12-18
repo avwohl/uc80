@@ -11,6 +11,7 @@ import re
 from statistics import geometric_mean
 
 import early
+import expansion
 from early_markdown import table
 from early_unix.ports import Case
 import modern
@@ -19,10 +20,11 @@ import retention_report as report
 
 WORK = early.ROOT / "expanded"
 GOLDEN = early.BENCH / "modern/golden.json"
-SAVED = early.BENCH / "results/corpus.csv.gz"
+SAVED = early.BENCH / "results/corpus.csv.gz"  # Original pre-trial baseline
+CURRENT = SAVED.with_name("full_corpus.csv.gz")
 
 
-def references():
+def original_references():
     old = report.references()
     del old["modbus"]
     for name, ref in json.loads(GOLDEN.read_text()).items():
@@ -33,7 +35,16 @@ def references():
     return old
 
 
-def programs():
+def references():
+    refs = original_references()
+    for name, ref in expansion.references().items():
+        if name in refs or name in report.SUPPLEMENTS:
+            raise ValueError(f"duplicate program {name}")
+        refs[name] = (name.partition("-")[0], ref["sha256"], early.digest(ref["output"]))
+    return refs
+
+
+def programs(*, original=False):
     refs = json.loads(early.GOLDEN.read_text())
     cases = list(early.cases())
     files = early.sources(early.ROOT, {c.path for c in cases})
@@ -50,12 +61,21 @@ def programs():
                     raise ValueError(f"changed origin for {name}")
                 yield Case(name, family, path, ""), code, refs[name]["output"]
 
+    if original:
+        return
+    refs = expansion.references()
+    for name, path, code, stdin in expansion.inputs(WORK / "archives"):
+        if name not in refs or refs[name]["path"] != path:
+            raise ValueError(f"unregistered program or changed origin for {name}")
+        case = Case(name, name.partition("-")[0], path, "", stdin=stdin)
+        yield case, code, refs[name]["output"]
 
-def verified():
-    expected = references()
-    inputs = list(programs())
+
+def verified(*, original=False):
+    expected = original_references() if original else references()
+    inputs = list(programs(original=original))
     for case, code, output in inputs:
-        if expected.pop(case.name, None) != (case.kind, early.digest(code), early.digest(output)):
+        if expected.pop(case.name, None) != (case.kind, early.input_digest(case, code), early.digest(output)):
             raise ValueError(f"unexpected or changed input {case.name}")
     if expected:
         raise ValueError(f"missing inputs {sorted(expected)}")
@@ -68,7 +88,7 @@ def host(job):
     folder.mkdir(parents=True, exist_ok=True)
     src = folder / "test.c"
     src.write_text(code)
-    if early.host(src) != want:
+    if early.host(src, stdin=case.stdin) != want:
         raise ValueError(f"host output changed for {case.name}")
 
 
@@ -109,8 +129,9 @@ def measure(inputs, controls, workers, *, label="corpus"):
             yield {k: str(row.get(k, "")) for k in retention.FIELDS}
 
 
-def read(records, controls):
-    rows = report.read_rows(records, controls, inventory=references())
+def read(records, controls, *, original=False):
+    inventory = original_references() if original else references()
+    rows = report.read_rows(records, controls, inventory=inventory)
     for (control, mode, name), row in rows.items():
         if row["status"] == "PASS":
             continue
@@ -120,9 +141,18 @@ def read(records, controls):
     return rows
 
 
+# These published studies predate the second cohort. Never infer a smaller
+# inventory from the rows that happened to arrive in a measurement file.
+ORIGINAL_ARCHIVES = {SAVED.with_name(name + ".csv.gz").resolve() for name in (
+    "corpus", "corpus_trials", "general_trials", "runtime_trials", "address_trials",
+    "bank_saves", "bdos-caller", "bdos-library", "cumulative", "joint_ir",
+    "loop_state", "partial_ir", "region_ir", "byte_extract", "byte_extract_outline",
+)}
+
+
 def load(path, controls):
     with gzip.open(path, "rt", newline="") as f:
-        return read(csv.DictReader(f), controls)
+        return read(csv.DictReader(f), controls, original=Path(path).resolve() in ORIGINAL_ARCHIVES)
 
 
 def compare(rows, control, mode):
@@ -140,13 +170,24 @@ def compare(rows, control, mode):
             len(result.independent)]
 
 
+def cohorts(rows):
+    """Split scored measurements only. Supplements cannot move either mean."""
+    new = expansion.references()
+    scored = {k: v for k, v in rows.items() if k[2] not in report.SUPPLEMENTS}
+    yield "Combined", scored
+    for title, added in (("Original", False), ("Added", True)):
+        group = {k: v for k, v in scored.items() if (k[2] in new) == added}
+        if group and len(group) < len(scored):
+            yield title, group
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     action = ap.add_mutually_exclusive_group(required=True)
     action.add_argument("--check", action="store_true", help="build and run both presets")
     action.add_argument("--host", action="store_true", help="check native outputs without updating")
-    action.add_argument("--saved", type=Path, nargs="?", const=SAVED,
-                        help="validate an archive offline (default: pre-trial baseline)")
+    action.add_argument("--saved", type=Path, nargs="?", const=CURRENT,
+                        help="validate an archive offline (default: current inventory)")
     action.add_argument("--prepare", action="store_true", help="reconstruct C without running it")
     ap.add_argument("--disable", help="pair with --no-NAME, leaving all other settings fixed")
     ap.add_argument("-j", type=int, default=6)
@@ -170,6 +211,8 @@ def main():
             dest.mkdir(parents=True, exist_ok=True)
             for case, code, _ in inputs:
                 (dest / (case.name + ".c")).write_text(code)
+                if case.stdin:
+                    (dest / (case.name + ".stdin")).write_text(case.stdin)
             print(f"{len(inputs)} verified sources in {dest}")
             return
         if args.host:
@@ -188,10 +231,11 @@ def main():
     print(f"{sum(r['status'] == 'PASS' for r in rows.values())}/{len(rows)} correct,"
           " known V7 exp differences excluded from scoring")
     if args.disable:
-        print(table(["Off control", "Mode", "Pairs", "Wins", "Losses", "Cycles saved",
+        print(table(["Group", "Off control", "Mode", "Pairs", "Wins", "Losses", "Cycles saved",
                      "Bytes saved", "≥1%", "≥5% cases", "Reviewed ≥5%"],
-                    [compare(rows, args.disable, mode) for mode in retention.MODES],
-                    (2, 3, 4, 5, 6, 8, 9)))
+                    [[group, *compare(data, args.disable, mode)]
+                     for group, data in cohorts(rows) for mode in retention.MODES],
+                    (3, 4, 5, 6, 7, 9, 10)))
 
 
 if __name__ == "__main__":

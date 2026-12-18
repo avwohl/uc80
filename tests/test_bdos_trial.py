@@ -113,7 +113,7 @@ def test_individual_controls(key):
         assert len(result.pairs) == 500
         assert corpus.report.general_pass(result.unix) == (
             key == "bdos-library" and mode == "speed")
-        for n in corpus.references():
+        for n in corpus.original_references():
             off = rows[key, mode, n]
             assert off == dict(previous["on", mode, n], compiler=off["compiler"])
             assert rows["on", mode, n]["output"] == rows[key, mode, n]["output"]

@@ -18,28 +18,25 @@ _RELOCATION_OR_MACHINE_STATE = re.compile(r"\$|\b(?:sp|i|r)\b", re.IGNORECASE)
 _LABEL = re.compile(r"^\s*(@uc80_outline_\d+)\s*:", re.IGNORECASE)
 
 
-def _instruction(line, tail):
+def _instruction(line):
     text = line.split(";", 1)[0].strip()
     if "'" in text or '"' in text:
         return None
     parts = text.split(None, 1)
     op = parts[0].lower()
-    if op not in _OPS and not (tail and op in ("ret", "push", "pop")):
+    if op not in _OPS:
         return None
     operands = parts[1] if len(parts) == 2 else ""
     operands = ",".join(part.strip() for part in operands.split(","))
-    if _RELOCATION_OR_MACHINE_STATE.search(operands) and not (tail and op == "ld" and operands.lower() == "sp,ix"):
+    if _RELOCATION_OR_MACHINE_STATE.search(operands):
         return None
     info = effect(op, operands)
-    if tail and (op in ("push", "pop") or (op == "ret" and not operands)
-                 or op == "ld" and operands.lower() == "sp,ix") and info.size:
-        return (op, operands), info.size
     if info.flow != "next" or info.stack != 0 or not info.size:
         return None
     return (op, operands), info.size
 
 
-def pick_blocks(lines, frozen=(), *, tails=False):
+def pick_blocks(lines, frozen=()):
     """Find profitable, nonoverlapping groups of equal instruction runs."""
     known = False
     blocked = 0
@@ -56,13 +53,10 @@ def pick_blocks(lines, frozen=(), *, tails=False):
             continue
         elif not stripped or stripped.startswith(";"):
             continue
-        info = (_instruction(line, tails) if known and not blocked
+        info = (_instruction(line) if known and not blocked
                 and i not in frozen and line[0] in " \t" else None)
         if info is not None:
             current.append((i, *info))
-            if tails and info[0][0] == "ret":
-                runs.append(current)
-                current = []
         elif current:
             runs.append(current)
             current = []
@@ -71,10 +65,7 @@ def pick_blocks(lines, frozen=(), *, tails=False):
 
     candidates = defaultdict(list)
     for run in runs:
-        if tails and run[-1][1][0] != "ret":
-            continue
-        starts = range(max(0, len(run) - 10), len(run) - 1) if tails else range(len(run) - 2)
-        for start in starts:
+        for start in range(len(run) - 2):
             key = ()
             indices = ()
             size = 0
@@ -82,13 +73,10 @@ def pick_blocks(lines, frozen=(), *, tails=False):
                 indices += (index,)
                 key += (instruction,)
                 size += length
-                if (tails and instruction[0] == "ret" and size > 3
-                        or not tails and size >= 7 and len(indices) >= 3):
+                if size >= 7 and len(indices) >= 3:
                     candidates[key, size].append(indices)
 
     def saving(size, count):
-        if tails:
-            return (size - 3) * (count - 1)
         return (size - 3) * count - size - 1
 
     used = set()
@@ -118,25 +106,12 @@ def shrink(code, insert_index):
     # code addressed by numerical jumps, label arithmetic, and inline data.
     layout = _Code(lines)
     frozen = layout.frozen | layout.offset_entries
-    tails = pick_blocks(lines[:end], frozen, tails=True)
-    taken = {i for _, occurrences in tails for occurrence in occurrences for i in occurrence}
-    blocks = pick_blocks(lines[:end], frozen | taken)
-    if not blocks and not tails:
+    blocks = pick_blocks(lines[:end], frozen)
+    if not blocks:
         return code
     used_names = {m[1].lower() for line in lines if (m := _LABEL.match(line))}
     number = 0
     helpers = ["\tcseg", "; Shared instruction sequences"]
-    tail_lines = {}
-    # A retained tail is the shared body. Keep the label on its first byte.
-    for _, (first, *others) in tails:
-        while (label := f"@uc80_outline_{number}") in used_names:
-            number += 1
-        number += 1
-        tail_lines[first[0]] = f"{label}:"
-        for start, *rest in others:
-            lines[start] = f"\tjp\t{label}"
-            for i in rest:
-                lines[i] = None
     for instructions, occurrences in blocks:
         while (label := f"@uc80_outline_{number}") in used_names:
             number += 1
@@ -149,12 +124,5 @@ def shrink(code, insert_index):
             lines[start] = f"\tcall\t{label}"
             for i in rest:
                 lines[i] = None
-    if len(helpers) > 2:
-        lines[end:end] = helpers
-    result = []
-    for i, line in enumerate(lines):
-        if i in tail_lines:
-            result.append(tail_lines[i])
-        if line is not None:
-            result.append(line)
-    return "\n".join(result)
+    lines[end:end] = helpers
+    return "\n".join(line for line in lines if line is not None)

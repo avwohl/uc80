@@ -6,8 +6,7 @@ Back to the [README](../README.md).
 uc80. Each `math.h` function has one body. The names that end in `f` or `l`
 (`sinf`, `sinl`) are other entry points of the same code. Many functions that
 do float arithmetic are programs for a small stack machine. Eligible
-CP/M speed builds translate these programs to native Z80 code unless
-`--no-native-math` is set. The sources are
+CP/M speed builds translate these programs to native Z80 code. The sources are
 in `src/uc80/lib/vmsrc/`. [The float interpreter](libm_vm.md) describes the
 machine. The functions that work on the bits of a float are in C
 (`src/uc80/lib/csrc/`, see [Library modules written in C](libc_c_sources.md))

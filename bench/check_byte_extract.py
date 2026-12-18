@@ -17,6 +17,12 @@ UTF8 = ("sheredom/utf8.h/470c80dabf32bbb92ec98aa8efe423f72c2d877e/utf8.h",
         "1fa257a3bdb2a4b106c72597e91098fedb24dd3ad3ebd24399b812c3c9716cdf")
 
 
+class ExtractCompiler(corpus.Compiler):
+    def _flags(self, mode):
+        flags = super()._flags(mode)
+        return flags + ["--byte-extract"] if self.control == "on" else flags
+
+
 def sdefl():
     root = corpus.WORK / "archives"
     modern.sources(root, "ray")  # fetch if needed and verify the entire archive
@@ -82,7 +88,7 @@ int main(void) {{
                 out.mkdir(parents=True, exist_ok=True)
                 path = out / src.name
                 path.write_text(code)
-                build = corpus.Compiler(arm).build([path], [], [], out, mode)
+                build = ExtractCompiler(arm).build([path], [], [], out, mode)
                 if not build.ok:
                     raise ValueError(build.log)
                 if early.image_end(build.image, build.bss, build.com.stat().st_size) > early.LIMIT:

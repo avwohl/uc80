@@ -23,19 +23,14 @@ def install(package):
 
     shutil.copyfile(Path(__file__).with_name("experiments") / "region_ir.py",
                     package / "region_ir.py")
-    line = '        "--no-resident-loops", action="store_true",'
-    edit("main", line, '''        "--no-region-ir", action="store_true",
-        help="Disable trial loop region allocation"
-    )
-    parser.add_argument(
-''' + line)
+    retention.add_trial_switch(edit, "region-ir")
     line = "        gen.loop_ir = gen.optimize_code_speed and not args.no_loop_ir"
     edit("main", line, line + """
         gen.region_ir = (
             (gen.optimize_code_speed or gen.optimize_code_size)
             and not args.no_region_ir and not uses_atomic and not uses_bitint
             and not roots.isrs and not sdcc_found.stack_calls and type_config == Z80_CPM)""")
-    line = "from . import byte_loops, byte_transfer, ir_loops, resident, scan, small_printf, word_updates"
+    line = "from . import byte_loops, byte_transfer, ir_loops, resident, scan, small_printf"
     edit("codegen", line, line + ", region_ir")
     for label in ("WHILE", "DO"):
         line = f'        start_label = self.ctx.new_label("{label}")'
@@ -43,7 +38,7 @@ def install(package):
             return
 """ + line)
     line = "        # The range holds after the init clause has stored the counter, not"
-    edit("codegen", line, """        elif region_ir.try_emit(self, stmt):
+    edit("codegen", line, """        if region_ir.try_emit(self, stmt):
             self._loop_stmts.pop()
             self.ctx.break_labels.pop()
             self.ctx.continue_labels.pop()

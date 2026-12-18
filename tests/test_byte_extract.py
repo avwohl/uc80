@@ -6,7 +6,27 @@ from .test_peer_optimizations import SPEED, SIZE, assembly, compare
 from .test_struct_return_abi import pytestmark  # noqa: F401
 
 
+ON = "--byte-extract"
 OFF = "--no-byte-extract"
+
+
+@pytest.mark.parametrize("preset", [SPEED, SIZE])
+def test_extraction_requires_opt_in(tmp_path, preset):
+    src = r"""
+#include <stdio.h>
+unsigned long a;
+int main(void) {
+    a = (unsigned long)getchar() << 21;
+    unsigned char b = a >> 24;
+    unsigned char c = (a >> 22) & 1;
+    printf("%u %u\n", (unsigned)b, (unsigned)c);
+    return 0;
+}
+"""
+    default = assembly(tmp_path, src, preset)
+    assert default == assembly(tmp_path, src, preset, OFF)
+    assert default != assembly(tmp_path, src, preset, ON)
+    assert default == assembly(tmp_path, src, preset, ON, OFF)
 
 
 @pytest.mark.parametrize("preset", [SPEED, SIZE])
@@ -39,7 +59,7 @@ int main(void) {
         v = i * 0x01010101 ^ 0x2c8ef529
         expected.append(f"{v >> 11 & 31} {v >> 13 & 0x58} {v >> 1 & 127} "
                         f"{v >> 24} {v >> 22 & 1}\n")
-    before, after = compare(tmp_path, src, OFF, (preset, "--no-inlining", *options),
+    before, after = compare(tmp_path, src, OFF, (preset, ON, "--no-inlining", *options),
                             "".join(expected))
     assert before != after
 
@@ -63,7 +83,7 @@ int main(void) {
 }
 """
     x = -11926
-    compare(tmp_path, source, OFF, (preset,),
+    compare(tmp_path, source, OFF, (preset, ON),
             f"{x >> 12 & 255} {x >> 12 & 7} {x >> 5 & 3} {x >> 7 & 3} 1\n")
 
 
@@ -78,5 +98,5 @@ int main(void) {
 ])
 def test_fallback_uses_original_load(tmp_path, declaration, expr):
     src = f"{declaration} unsigned char sample(void) {{ return {expr}; }}"
-    flags = (SPEED, "--no-whole-program")
+    flags = (SPEED, ON, "--no-whole-program")
     assert assembly(tmp_path, src, *flags) == assembly(tmp_path, src, *flags, OFF)
