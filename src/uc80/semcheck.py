@@ -35,12 +35,13 @@ import re
 from uc_core import ast
 from uc_core import _dcfast
 from uc_core._const import make_int_lit
+from uc_core.type_config import Z80_CPM
 from uc_core import ast_legacy as lt
 from uc_core import codegen_helpers as ch
 from uc_core.codegen_helpers import ResolvedType
 
 from . import srcmap
-from . import bitint
+from . import bitint, integer_literals
 from .z80_intrinsics import Z80_BUILTINS
 
 _COUNTOF_NODES = tuple(getattr(ast, name) for name in ("CountofExpr", "CountofType")
@@ -139,16 +140,20 @@ class Scope:
 
 class Checker:
     def __init__(self, path: str, allow_implicit_functions: bool = False,
-                 allow_vla: bool = False, type_config=None, static_asserts=False):
+                 allow_vla: bool = False, type_config=None, static_asserts=False,
+                 error_constant_conversion=False):
         self.path = path
         self.allow_implicit_functions = allow_implicit_functions
         self.allow_vla = allow_vla
+        self.type_config = type_config or Z80_CPM
+        self.error_constant_conversion = error_constant_conversion
         self.errors = []        # (line, message), in the order found
         self.warnings = []
         self.scopes = [Scope()]
         self.reported = set()   # (function, name) already reported
         self.function = None
         self.function_node = None
+        self.return_type = None
         self.variadic_function = False
         self.vla_serial = 0
         self.linkages = {}
@@ -348,6 +353,7 @@ class Checker:
                 self.scopes[-1].linkages[name] = linkage
             if init is not None:
                 self.visit(init)
+                self.check_integer_conversion(full, init)
                 if len(self.scopes) < 2 or storage == "static" or constexpr:
                     bad = self.nonconstant_variable(init)
                     if isinstance(bad, ast.Index):
@@ -561,6 +567,7 @@ class Checker:
         fn = ch._outermost_fn_declarator(fd.declarator)
         self.function = name
         self.function_node = fd
+        self.return_type = full.return_type if full.kind == "function" else None
         self.push()
         if isinstance(fn, ast.FnDeclarator):
             self.check_void_parameters(fn)
@@ -578,6 +585,7 @@ class Checker:
         self.pop()
         self.function = None
         self.function_node = None
+        self.return_type = None
         self.variadic_function = False
 
     def check_labels(self, body):
@@ -694,13 +702,20 @@ class Checker:
         ft = self.etype(f)
         if ft is not None and ft.kind == "pointer":
             ft = ft.pointee
-        if ft is not None and ft.kind == "function" and not self.allow_implicit_functions:
+        if ft is not None and ft.kind == "function":
+            for param, arg in zip(ft.param_types or (), node.args or ()):
+                self.check_integer_conversion(param, arg)
             actual, fixed = len(node.args or ()), len(ft.param_types or ())
-            if actual < fixed or (actual > fixed and not ft.is_variadic):
+            if (not self.allow_implicit_functions
+                    and (actual < fixed or (actual > fixed and not ft.is_variadic))):
                 self.error(node, f"function expects {'at least ' if ft.is_variadic else ''}{fixed} argument(s), got {actual}")
 
     def v_CallNoArgs(self, node):
         self.v_Call(node)
+
+    def v_ReturnStmtValue(self, node):
+        self.visit(node.value)
+        self.check_integer_conversion(self.return_type, node.value)
 
     def v_UnaryOp(self, node):
         op = node.op.text
@@ -723,6 +738,13 @@ class Checker:
         if self.function_node is not None and target and target.kind == "pointer":
             if self.mark_vla_bounds(target.pointee):
                 self.function_node._has_vla = True
+
+    def v_CompoundLiteral(self, node):
+        for child in _children(node):
+            self.visit(child)
+        target = self.etype(node)
+        if target is not None:
+            self.check_initializer_values(target, node.items or ())
 
     def v_ExpressionStmt(self, node):
         self.visit(node.expr)
@@ -754,6 +776,8 @@ class Checker:
         op = node.op.text
         if op in _ASSIGN_OPS:
             self.modify(node.left, op)
+            if op == "=":
+                self.check_integer_conversion(self.etype(node.left), node.right)
 
     def v_TernaryOp(self, node):
         self.visit(node.condition)
@@ -858,11 +882,93 @@ class Checker:
         else:
             node._resolved_width = value
 
+    def check_integer_conversion(self, target, expr):
+        """Warn if a literal changes value in an implicit integer conversion."""
+        if target is None:
+            return
+        if isinstance(expr, ast.InitializerList):
+            self.check_initializer_values(target, expr.values or ())
+            return
+        if target.kind != "basic" or target.name not in (
+                "char", "short", "int", "long", "long long", "_BitInt", "bool", "_Bool"):
+            return
+        value = integer_literals.with_sign(expr, self.type_config)
+        if value is None:
+            return
+        if target.name in ("bool", "_Bool"):
+            converted = int(value != 0)
+            description = "bool"
+        else:
+            bits = target.bit_width
+            if target.name != "_BitInt":
+                width = 8 * self.type_config.sizeof_basic(target.name)
+                bits = min(bits, width) if bits else width
+            if not bits or not 1 <= bits <= bitint.MAX_WIDTH:
+                return
+            signed = target.is_signed is not False
+            modulus = 1 << bits
+            converted = value % modulus
+            if signed and converted >= modulus // 2:
+                converted -= modulus
+            prefix = "" if signed else "unsigned "
+            description = f"{bits}-bit {prefix}{target.name}"
+        if value != converted:
+            report = self.error if self.error_constant_conversion else self.warn
+            report(expr, f"implicit conversion to {description} "
+                   f"changes {value} to {converted} [-Wconstant-conversion]")
+
+    def check_initializer_values(self, target, values):
+        """Use the element or member type for each initializer with a known destination."""
+        if target.kind not in ("array", "struct"):
+            if len(values) == 1:
+                self.check_integer_conversion(target, values[0])
+            return
+        members = [(name, self.field_type(t, width)) for name, t, width in
+                   (self.members_of(target) or ()) if name or width is None]
+        index = 0
+        for item in values:
+            nested = False
+            if isinstance(item, ast.DesignatedInit):
+                dest = target
+                nested = len(item.designators) > 1
+                for pos, designator in enumerate(item.designators):
+                    if isinstance(designator, ast.FieldDesignator):
+                        field = designator.field.text
+                        if pos == 0:
+                            index = next((i for i, (name, _) in enumerate(members)
+                                          if name == field), len(members))
+                        dest = self.member_type(dest, field)
+                    elif isinstance(designator, ast.IndexDesignator):
+                        dest = _deref(dest)
+                    else:
+                        dest = None
+                    if dest is None:
+                        break
+                item = item.value
+            elif target.kind == "array":
+                dest = target.element
+            elif index < len(members):
+                dest = members[index][1]
+            else:
+                continue
+            self.check_integer_conversion(dest, item)
+            # With omitted braces the next item can still belong to this
+            # member. Wait for a designator if the next field is uncertain.
+            if (target.is_union or nested
+                    or (dest and dest.kind in ("array", "struct")
+                        and not isinstance(item, ast.InitializerList))):
+                index = len(members)
+            else:
+                index += 1
+
     def v_IntLiteral(self, node):
-        if self.constant_evaluator is not None:
-            t = bitint.literal_type(node)
-            if t is not None and t.bit_width > bitint.MAX_WIDTH:
+        t = bitint.literal_type(node)
+        if t is not None:
+            if t.bit_width > bitint.MAX_WIDTH:
                 self.error(node, f"bit-precise integer literal exceeds {bitint.MAX_WIDTH} bits")
+            return
+        if integer_literals.classify(node, self.type_config) is None:
+            self.error(node, "integer literal is too large for any permitted type")
 
     def evaluate_constant(self, expr):
         """Use the target constant evaluator with the current lexical types."""
@@ -998,13 +1104,20 @@ class Checker:
             return t.members
         return self.lookup_tag(t.name) or ()
 
+    def field_type(self, t, width):
+        if isinstance(width, ast.IntLiteral) and t.kind == "basic":
+            bits = integer_literals.with_sign(width, self.type_config)
+            if bits is not None:
+                return dataclasses.replace(t, bit_width=bits)
+        return t
+
     def member_type(self, ot, name, visited=frozenset()):
         mem = self.members_of(ot)
         if not mem or id(mem) in visited:
             return None
-        for nm, mt, _bw in mem:
+        for nm, mt, width in mem:
             if nm == name:
-                return _with_const(mt, ot.is_const)
+                return _with_const(self.field_type(mt, width), ot.is_const)
         for nm, mt, _bw in mem:
             if nm is None and mt is not None and mt.kind == "struct":
                 sub = self.member_type(mt, name, visited | {id(mem)})
@@ -1237,10 +1350,11 @@ def _expr_text(e, depth=0):
 def check(unit, path: str, allow_implicit_functions: bool = False,
           allow_vla: bool = False, lower_named_jumps: bool = False,
           lower_selection_headers: bool = False, type_config=None,
-          static_asserts=False):
+          static_asserts=False, error_constant_conversion=False):
     """Check one parsed file.  Returns (errors, warnings): lists of
     ready-to-print messages that start with file:line."""
-    c = Checker(path, allow_implicit_functions, allow_vla, type_config, static_asserts)
+    c = Checker(path, allow_implicit_functions, allow_vla, type_config, static_asserts,
+                error_constant_conversion)
     if lower_named_jumps or lower_selection_headers:
         from . import statement_lowering
         statement_lowering.lower(unit, c.error, lower_named_jumps)

@@ -13,6 +13,53 @@ from pathlib import Path
 
 import pytest
 
+from tests._faml import needs_toolchain, uc80_output
+
+
+@needs_toolchain
+@pytest.mark.parametrize("int_bits", [16, 32])
+@pytest.mark.parametrize("preset", ["-O0", "--opt-code-speed", "--opt-code-size"])
+def test_long_64_literal_preserves_high_bits(tmp_path, int_bits, preset):
+    src = r"""
+#include <limits.h>
+#include <stdio.h>
+#include <stdint.h>
+int main(void) {
+    volatile long limit = 9223372036854775807;
+    volatile long lower = 4294967297L;
+    volatile unsigned long mask = 0xffffffffffffffffUL;
+    putchar(limit == LONG_MAX && limit > 0 ? 'Y' : 'N');
+    putchar((lower >> 32) == 1 ? 'Y' : 'N');
+    putchar((mask >> 32) == 4294967295UL ? 'Y' : 'N');
+    putchar(_Generic(9223372036854775807, long: 'L', default: 'N'));
+    putchar(_Generic(1LL, long long: 'Q', default: 'N'));
+    return 0;
+}
+"""
+    output, _ = uc80_output(tmp_path, src, f"--int={int_bits}", "--long=64",
+                            "-Werror=constant-conversion", preset)
+    assert output == "YYYLQ"
+
+
+def test_no_exact_32_bit_type_with_int16_long64(tmp_path):
+    src = r"""
+#include <stdint.h>
+#include <inttypes.h>
+#if defined(INT32_MAX) || defined(UINT32_MAX) || defined(PRId32) || defined(SCNu32)
+#error No integer type has exactly 32 bits.
+#endif
+static_assert(sizeof(int_least32_t) == 8);
+static_assert(sizeof(uint_fast32_t) == 8);
+static_assert(sizeof(INT32_C(7)) == 8);
+static_assert(sizeof(UINT32_C(7)) == 8);
+static_assert(INT_FAST32_MAX == INT64_MAX);
+static_assert(UINT_LEAST32_MAX == UINT64_MAX);
+const char *formats = "%" PRIdLEAST32 " %" SCNuFAST32;
+int main(void) { return 0; }
+"""
+    result = _compile(src, tmp_path, "--int=16", "--long=64")
+    assert result.returncode == 0, result.stderr
+
 
 def _compile(src: str, tmp_path: Path, *extra_args: str) -> subprocess.CompletedProcess:
     c_file = tmp_path / "hdr_test.c"

@@ -1003,6 +1003,12 @@ def main() -> int:
         help="Additional .mac library to embed (can specify multiple times)"
     )
     parser.add_argument(
+        "-Werror=constant-conversion",
+        dest="error_constant_conversion", action="store_true",
+        help="Reject integer literals that do not fit the destination "
+             "type in an implicit integer conversion"
+    )
+    parser.add_argument(
         "--allow-implicit-functions",
         action="store_true",
         help="A call of a function that no declaration names is a warning "
@@ -1350,6 +1356,7 @@ def main() -> int:
             sem_errors, sem_warnings = semcheck.check(
                 ast, str(input_path),
                 allow_implicit_functions=args.allow_implicit_functions,
+                error_constant_conversion=args.error_constant_conversion,
                 allow_vla=True,
                 lower_named_jumps=bool(statement_lowering.NAMED_JUMP_SPELLING.search(source)),
                 lower_selection_headers=bool(statement_lowering.SELECTION_SPELLING.search(source)),

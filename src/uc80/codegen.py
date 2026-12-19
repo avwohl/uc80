@@ -27,7 +27,7 @@ from uc_core.volatility import children as _children
 from .volatile_fence import VOL_BEGIN, VOL_END
 from . import absaddr
 from . import array_sum, byte_loops, byte_transfer, ir_loops, resident, scan, small_printf
-from . import bitint
+from . import bitint, integer_literals
 from . import ptrabs
 from . import regcc
 from . import srcmap
@@ -18429,29 +18429,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             precise = bitint.literal_type(expr) if self.uses_bitint else None
             if precise is not None:
                 return precise
-            # C23 6.4.4.1: the first type of the list for the suffix and
-            # base in which the value fits.  _is_long_long_expr and
-            # _is_long_expr give the width; the signedness is here.
-            is_long, is_long_long, is_unsigned, is_hex = int_flags(expr)
-            val = int_value(expr)
-            tc = self.type_config
-            if self._is_long_long_expr(expr):
-                uns = is_unsigned or val > (1 << 63) - 1
-                return ResolvedType(kind="basic", name="long long",
-                                    is_signed=not uns)
-            # A literal that fits int (or unsigned int) is an int even when
-            # int has 4 bytes (--int 32), where _is_long_expr only says
-            # that the value takes DEHL: _Generic(3, int: 1) must pick int.
-            fits_int = (not is_long and tc.int_size == 4
-                        and (0 <= val <= tc.int_max
-                             or ((is_hex or is_unsigned)
-                                 and 0 <= val <= tc.uint_max)))
-            if self._is_long_expr(expr) and not fits_int:
-                uns = is_unsigned or (is_hex and val > tc.long_max)
-                return ResolvedType(kind="basic", name="long",
-                                    is_signed=not uns)
-            uns = is_unsigned or (is_hex and val > tc.int_max)
-            return ResolvedType(kind="basic", name="int", is_signed=not uns)
+            return self._integer_literal_type(expr)
         elif isinstance(expr, ast.CharLiteral):
             return lt.BasicType(name="char")
         elif isinstance(expr, ast.StringLiteral) or (
@@ -23022,6 +23000,16 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                 or isinstance(self._get_expr_type(expr.right), ptr))
 
     @_scoped_memo
+    def _integer_literal_type(self, expr):
+        literal = integer_literals.classify(expr, self.type_config)
+        if literal is None:
+            # The semantic check rejects oversized source literals. A
+            # later fold can produce an intermediate wider than 64 bits.
+            return ResolvedType(kind="basic", name="long long", is_signed=False)
+        _, name, signed = literal
+        return ResolvedType(kind="basic", name=name, is_signed=signed)
+
+    @_scoped_memo
     def _is_long_long_expr(self, expr) -> bool:
         """Check if an expression has 64-bit type (long long)."""
         if isinstance(expr, ast.SequenceExpr):
@@ -23032,15 +23020,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             t = bitint.literal_type(expr) if self.uses_bitint else None
             if t is not None:
                 return self._type_size(t) == 8
-            is_long, is_long_long, is_unsigned, is_hex = int_flags(expr)
-            val = int_value(expr)
-            if is_long_long:
-                return True
-            if (is_hex or is_unsigned) and 0 <= val <= tc.ulong_max:
-                return False
-            if val > tc.long_max or val < -(tc.long_max + 1):
-                return True
-            return False
+            return tc.sizeof_basic(self._integer_literal_type(expr).name) == 8
         if isinstance(expr, ast.UnaryOp):
             if expr.op in ("-", "+", "~"):
                 return self._is_long_long_expr(expr.operand)
@@ -23278,21 +23258,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             t = bitint.literal_type(expr) if self.uses_bitint else None
             if t is not None:
                 return self._type_size(t) == 4
-            is_long, is_long_long, is_unsigned, is_hex = int_flags(expr)
-            val = int_value(expr)
-            if is_long:
-                return True
-            if tc.int_size == 4:
-                if -(tc.int_max + 1) <= val <= tc.uint_max:
-                    return True
-            if val > tc.int_max or val < -(tc.int_max + 1):
-                if (is_hex or is_unsigned) and 0 <= val <= tc.uint_max:
-                    return False
-                if -(tc.long_max + 1) <= val <= tc.long_max:
-                    return True
-                if (is_hex or is_unsigned) and 0 <= val <= tc.ulong_max:
-                    return True
-            return False
+            return tc.sizeof_basic(self._integer_literal_type(expr).name) == 4
         if isinstance(expr, ast.UnaryOp):
             # Unary operators preserve operand size for -, +, ~
             if expr.op in ("-", "+", "~"):

@@ -196,13 +196,43 @@ uc80 program.c --int=32 -o program.mac     # 32-bit int
 uc80 program.c --long=64 -o program.mac    # 64-bit long
 ```
 
-The bundled headers (`<limits.h>`, `<stdint.h>`, `<stddef.h>`, `<inttypes.h>`)
-derive their typedefs and limit macros from compiler-supplied `__SIZEOF_*__`
-and `__*_MAX__` macros, so the same header files work under every config.
+The headers use the selected widths for type definitions and limits.
+For a 64-bit `long` and a 16-bit `int`, no standard integer type has
+exactly 32 bits. In this configuration, `<stdint.h>` supplies 64-bit
+`int_least32_t` and `uint_least32_t`. It omits `int32_t` and `uint32_t`.
+Use `--int=32 --long=64` if the program also requires an exact 32-bit type.
+
 Use matching widths in all modules. The prebuilt CP/M library uses the
 default ABI. In particular, `%n` still stores a 16-bit count, and the
 32-bit `int` rewrite for `scanf` needs a literal format. See
 [integer widths and ABI limits](configurable_int_sizes.md).
+
+### Integer constants
+
+uc80 rejects an integer literal if no permitted type can hold its value.
+For a decimal literal without a suffix, uc80 tries `int`, `long` and
+`long long` in that order. A 32-bit `long` still permits a 64-bit
+`long long` literal.
+
+By default, uc80 warns if an integer literal does not fit the destination
+of an implicit integer conversion. The check uses the selected widths
+and applies to signed and unsigned types. The message gives the original
+value and the result. Use `-Werror=constant-conversion` to stop compilation
+before uc80 generates code.
+
+```c
+#include <limits.h>
+long a = 9223372036854775807;  /* With a 32-bit long, the value becomes -1. */
+long b = LONG_MAX;             /* Maximum for the selected long width. */
+unsigned short c = 70000;      /* The 16-bit result is 4464. */
+unsigned short d = 65535ULL;   /* The value fits. No warning. */
+```
+
+The check covers integer literals with an optional unary sign in
+initializers, simple assignments, fixed function arguments and return
+values. It also checks `_BitInt` types and bit fields with literal widths.
+It does not evaluate arbitrary expressions. Use an explicit cast only
+if you intend to change the value.
 
 ### ROM target
 

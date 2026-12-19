@@ -4,6 +4,19 @@ All notable changes to uc80 are recorded here. Versions follow
 `major.minor.patch`: the minor number is raised when a release changes the
 observable behaviour of a program uc80 compiles.
 
+## 0.13.0 — 2026-12-19
+
+- Fix a loss of the upper 32 bits of some integer literals with
+  `--long=64`. Rebuild affected programs with this release.
+- Warn when an implicit conversion changes the value of an integer literal.
+  The warning shows both values for signed and unsigned destinations.
+  Use [`-Werror=constant-conversion`](docs/compiler_options.md#integer-constants)
+  to make this warning an error.
+- Reject integer literals that exceed the range of every permitted type.
+- Fix `<stdint.h>` and `<inttypes.h>` for a 16-bit `int` and a 64-bit `long`.
+  With these widths, `int_least32_t` uses 64 bits. Programs that require
+  `int32_t` can use `--int=32 --long=64` or the default widths.
+
 ## 0.12.0 — 2026-12-19
 
 - Keep a call if a local name in the caller can hide a name in the

@@ -61,6 +61,169 @@ def errors_of(r):
     return [ln for ln in r.stderr.splitlines() if ln.startswith("uc80: error")]
 
 
+STRICT_CONVERSION = "-Werror=constant-conversion"
+
+
+def test_literal_and_destination_have_different_widths(tmp_path):
+    source = {"u.c": """int main(void) {
+    long minAverage = 9223372036854775807;
+    return minAverage == 0;
+}
+"""}
+    message = "implicit conversion to 32-bit long changes 9223372036854775807 to -1"
+    normal = compile_c(tmp_path, source, ["--long=32"], name="normal")
+    assert normal.returncode == 0, normal.stderr
+    assert "u.c:2: warning: " + message in normal.stderr
+    narrow = compile_c(tmp_path, source, ["--long=32", STRICT_CONVERSION])
+    assert narrow.returncode == 1
+    assert "u.c:2: " + message in narrow.stderr
+    assert not (tmp_path / "main.mac").exists()
+    wide = compile_c(tmp_path, source, ["--long=64", STRICT_CONVERSION])
+    assert wide.returncode == 0, wide.stderr
+    assert "conversion" not in wide.stderr
+
+
+def test_int_width_controls_conversion(tmp_path):
+    src = {"u.c": "int main(void) { int x = 45801; return x; }"}
+    for width, expected in [(16, 1), (32, 0)]:
+        r = compile_c(tmp_path, src, [f"--int={width}", STRICT_CONVERSION])
+        assert r.returncode == expected, r.stderr
+        assert ("changes 45801 to -19735" in r.stderr) == (width == 16)
+
+
+def test_unsigned_short_assignment(tmp_path):
+    src = {"u.c": "int main(void) {\n    unsigned short int i;\n    i = 70000;\n    return 0;\n}"}
+    message = "implicit conversion to 16-bit unsigned short changes 70000 to 4464"
+    normal = compile_c(tmp_path, src, name="normal")
+    assert normal.returncode == 0, normal.stderr
+    assert "u.c:3: warning: " + message in normal.stderr
+    strict = compile_c(tmp_path, src, [STRICT_CONVERSION])
+    assert strict.returncode == 1
+    assert "u.c:3: " + message in strict.stderr
+    assert not (tmp_path / "main.mac").exists()
+
+
+@pytest.mark.parametrize("ctype,literal,converted", [
+    ("signed char", "-129", 127),
+    ("unsigned char", "-1", 255),
+    ("unsigned char", "0x100", 0),
+    ("short", "0b1000000000000000", -32768),
+    ("unsigned short", "0200000", 0),
+    ("unsigned int", "65'536UL", 0),
+    ("unsigned long", "4294967296ULL", 0),
+    ("long long", "18446744073709551615ULL", -1),
+    ("unsigned long long", "-1", 18446744073709551615),
+    ("unsigned _BitInt(5)", "32", 0),
+    ("_BitInt(5)", "16", -16),
+    ("unsigned char", "256uwb", 0),
+    ("bool", "2", 1),
+])
+def test_integer_literal_must_fit_destination(tmp_path, ctype, literal, converted):
+    src = {"u.c": f"int main(void) {{ {ctype} x = {literal}; return 0; }}"}
+    r = compile_c(tmp_path, src, [STRICT_CONVERSION])
+    assert r.returncode == 1, r.stderr
+    assert len(errors_of(r)) == 1, r.stderr
+    assert f"to {converted} [-Wconstant-conversion]" in r.stderr
+
+
+def test_unsigned_limits_follow_selected_widths(tmp_path):
+    src = {"u.c": """unsigned int a = 65536;
+unsigned long b = 4294967296;
+int main(void) { return 0; }
+"""}
+    narrow = compile_c(tmp_path, src, [STRICT_CONVERSION])
+    assert len(errors_of(narrow)) == 2, narrow.stderr
+    wide = compile_c(tmp_path, src, ["--int=32", "--long=64", STRICT_CONVERSION])
+    assert wide.returncode == 0, wide.stderr
+    assert "conversion" not in wide.stderr
+
+
+def test_literals_in_aggregate_initializers_and_bit_fields(tmp_path):
+    src = {"u.c": """struct S { unsigned narrow : 3; unsigned char c; };
+struct S s = { 7, 256 };
+struct S t = { .c = 255, .narrow = 8 };
+unsigned char a[4] = { [3] = 257 };
+int main(void) {
+    s.narrow = 10;
+    return (unsigned short){ 70000 };
+}
+"""}
+    r = compile_c(tmp_path, src, [STRICT_CONVERSION])
+    assert r.returncode == 1
+    errors = errors_of(r)
+    assert len(errors) == 5, r.stderr
+    for line, values in [(2, "256 to 0"), (3, "8 to 0"), (4, "257 to 1"),
+                         (6, "10 to 2"), (7, "70000 to 4464")]:
+        assert any(f"u.c:{line}:" in e and f"changes {values}" in e for e in errors)
+
+
+def test_integer_conversion_sites(tmp_path):
+    src = """typedef long i32;
+i32 g = {2147483648};
+int a[] = {32768, -32769};
+struct S { int x; };
+void sink(signed char c) {}
+short test(struct S *s) {
+    long x; x = 9223372036854775807;
+    s->x = -40000;
+    sink(255);
+    return 32768;
+}
+int main(void) { return 0; }
+"""
+    r = compile_c(tmp_path, {"u.c": src}, [STRICT_CONVERSION])
+    assert r.returncode == 1
+    errors = errors_of(r)
+    assert len(errors) == 7, r.stderr
+    for line, err in zip([2, 3, 3, 7, 8, 9, 10], errors):
+        assert f"u.c:{line}: implicit conversion" in err
+    assert "changes -32769 to 32767" in r.stderr
+    assert "changes 255 to -1" in r.stderr
+
+
+def test_representable_values_and_explicit_casts(tmp_path):
+    src = """#include <limits.h>
+long minimum = -2147483648;
+long maximum = LONG_MAX;
+long long exact = 9223372036854775807;
+unsigned long long decimal = 18446744073709551615ULL;
+unsigned long long hex = 0xFFFFFFFFFFFFFFFF;
+unsigned long long octal = 01777777777777777777777;
+unsigned long long binary = 0b1111111111111111111111111111111111111111111111111111111111111111;
+int main(void) {
+    int low = -32768, high = +32767;
+    unsigned int mask = 65535;
+    unsigned short kept = 65535ULL;
+    unsigned short cast = (unsigned short)70000;
+    unsigned char sentinel = (unsigned char)-1;
+    unsigned char byte = 0xff;
+    unsigned char wrapped_byte = -65535U;
+    unsigned long largest = 4294967295UL;
+    unsigned _BitInt(5) small = 31;
+    bool yes = 1;
+    long converted = (long)9223372036854775807;
+    int wrapped = -65535U;
+    return 0;
+}
+"""
+    r = compile_c(tmp_path, {"u.c": src}, [STRICT_CONVERSION])
+    assert r.returncode == 0, r.stderr
+    assert "conversion" not in r.stderr
+
+
+@pytest.mark.parametrize("literal", [
+    "9223372036854775808", "9'223'372'036'854'775'808LL",
+    "18446744073709551616ULL", "0x10000000000000000", "0b1" + "0" * 64,
+])
+def test_literal_must_fit_a_permitted_type_before_conversion(tmp_path, literal):
+    src = f"int main(void) {{\n    return sizeof({literal});\n}}"
+    r = compile_c(tmp_path, {"u.c": src})
+    assert r.returncode == 1, r.stderr
+    assert len(errors_of(r)) == 1
+    assert "u.c:2: integer literal is too large" in r.stderr
+    assert not (tmp_path / "main.mac").exists()
+
+
 # ----- undeclared names -------------------------------------------------
 
 def test_variable_outside_its_block_is_an_error_with_file_and_line(tmp_path):
