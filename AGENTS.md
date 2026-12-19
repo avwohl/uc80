@@ -37,7 +37,10 @@ optimization individually. Compare enabled and disabled builds of every
 program with everything else fixed. For speed measure cycles. For size
 measure image bytes.
 
-- General optimizations need at least a 1% geometric mean reduction.
+- Record established, published general methods separately. Cite the
+  method and check that the code implements it. Show the 1% result
+  for each preset. A published method can stay below 1%.
+- Other general optimizations need at least a 1% geometric mean reduction.
 - Specialized optimizations need at least a 5% reduction on each of at
   least three independent non-benchmark programs.
 - Accept no correctness regressions. Reject benchmark-specific shortcuts

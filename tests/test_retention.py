@@ -171,7 +171,9 @@ def test_check_exit_status(monkeypatch):
 
 
 def test_retired_controls_are_only_for_recorded_studies(monkeypatch):
-    assert not {"known-args", "loop-eval", "resident-loops", "fast-pairs",
+    assert presets.CONTROLS["known-args"] == run.MODES
+    assert presets.CONTROLS["invariant-load"] == ("speed",)
+    assert not {"loop-eval", "resident-loops", "fast-pairs",
                 "early-return", "byte-copy", "reader-copy"} & presets.CONTROLS.keys()
     for module in (run, report):
         monkeypatch.setattr(sys, "argv", [module.__file__, "early-return"])
@@ -184,12 +186,32 @@ def test_audited_presets_meet_policy_on_the_complete_inventory(capsys):
     with gzip.open(presets.SAVED, "rt", newline="") as f:
         rows = presets.read(csv.DictReader(f))
     assert presets.check(rows) == 0
-    assert capsys.readouterr().out.strip() in (BENCH.parent / "docs/retention_1000.md").read_text()
+    assert capsys.readouterr().out.strip() in (BENCH.parent / "docs/speed_review.md").read_text()
     for result in report.results(rows, run.LIVE_CONTROLS):
         assert result.excluded == ["exp"]
         assert len(result.unix) == len(presets.corpus.references()) - 1
         assert set(result.pairs) >= report.SUPPLEMENTS
-        assert result.decision == "Meets"
+        assert result.accepted
+        if result.decision == "Published":
+            assert result.publication and not report.general_pass(result.unix)
+
+
+def test_publication_is_separate_from_the_threshold_and_never_excuses_errors(monkeypatch, capsys):
+    monkeypatch.setattr(run, "LIVE_CONTROLS", ("invariant-load", "fast-fadd"))
+    rows = {}
+    for name, cost in (("on", 1000), ("invariant-load", 1005), ("fast-fadd", 1020)):
+        rows[name, "speed", "input"] = dict(row(), cycles=str(cost), binary=name[0] * 64)
+    assert presets.check(rows) == 0
+    text = capsys.readouterr().out
+    assert "0 of 1 comparisons reached 1%" in text
+    ordinary, published = text.split("#### Published general methods")
+    assert "invariant-load" not in ordinary and "fast-fadd" in ordinary
+    assert "invariant-load" in published and "No" in published
+    rows["fast-fadd", "speed", "input"]["cycles"] = "1005"
+    assert presets.check(rows) == 1
+    rows["invariant-load", "speed", "input"]["status"] = "WRONG"
+    with pytest.raises(ValueError, match="WRONG"):
+        presets.check(rows)
 
 
 def test_preset_gate_uses_the_right_metric_and_excludes_supplements(monkeypatch):
@@ -286,7 +308,7 @@ def test_peer_controls_match_the_recorded_methods_and_results():
 
 def test_six_compiler_followup_matches_the_recorded_decisions():
     rows = report.load(run.PASS_CONTROLS, saved=True)
-    checks = report.results(rows, run.PASS_CONTROLS)
+    checks = report.results(rows, run.PASS_CONTROLS, run.PASS_CONTROLS)
     assert len(rows) == 864 and len(checks) == 4
     assert all(r.decision == "Meets" and r.excluded == ["exp"]
                and len(r.unix) == 138 for r in checks)

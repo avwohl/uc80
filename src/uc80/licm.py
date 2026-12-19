@@ -129,6 +129,7 @@ class _Fn:
         self.min_cost = _min_cost()
         self.debug = bool(os.environ.get("UC80_LICM_DEBUG"))
         self.load = bool(getattr(gen, "enable_licm_load", False))
+        self.invariant_loads = {}
         self.isr_names = getattr(gen, "_licm_isr_names", set())
         self.load_cost = _load_cost()
         self.addr_cost = _load_cost("UC80_LICM_MINCOST_ADDR")
@@ -293,6 +294,7 @@ class _Fn:
                 if v is not None and not isinstance(v, (str, int)):
                     stack.append((v, sw))
         # what the stores of the loop can change (for the load part)
+        self.stores = stores
         self.mem_any = False
         self.mem_roots = set()
         if self.load:
@@ -331,15 +333,39 @@ class _Fn:
         return _ANY
 
     def hoist(self, loop):
+        items = self._invariants(loop)
+        if self.g.square_step and isinstance(loop, ast.ForStmt):
+            from .square_step import transform
+            try:
+                squares = transform(self, loop)
+            except RecursionError:
+                return items
+            if squares:
+                # Nested loops can reuse expressions that contain the square.
+                for decl in squares:
+                    self.declare(decl)
+                return (items or []) + squares
+        return items
+
+    def _invariants(self, loop):
         g = self.g
         assigned, declared, ok = self.scan(loop)
         if not ok:
             return None
         self.assigned = assigned
         self.declared = declared
+        self.invariant_loads = {}
+        if self.load and g.invariant_load:
+            from .invariant_load import candidates
+            self.invariant_loads = candidates(self, loop, self.stores)
         found: dict = {}
         order: list = []
         cond = [0]       # > 0: the part may be skipped in a pass of the loop
+
+        string = None
+        if g.string_length and self.mem_call:
+            from .string_length import bound, length_arg
+            string = bound(self, loop)
 
         def see(e, cont, slot, in_decl_ok=True):
             """Walk an expression; collect maximal movable parts."""
@@ -352,6 +378,18 @@ class _Fn:
                     see(x, None, None)
                 return
             if not _is_node(e) or isinstance(e, _SKIP):
+                return
+            if string and cont is not None and length_arg(e) == string:
+                key = "strlen:" + string
+                if key not in found:
+                    c = found[key] = _Cand()
+                    c.expr = e
+                    c.type = g._get_expr_type(e)
+                    c.places = []
+                    c.cost = 0
+                    c.uncond = True
+                    order.append(key)
+                found[key].places.append((cont, slot, None))
                 return
             if self.load and cont is not None and isinstance(e, ast.Index):
                 try:
@@ -742,6 +780,8 @@ class _Fn:
 
     def _movable(self, e, top=False):
         g = self.g
+        if id(e) in self.invariant_loads:
+            return self.invariant_loads[id(e)][1]
         if isinstance(e, ast.Identifier):
             if self.leaf_ok(e.name.text):
                 return 0
@@ -815,6 +855,8 @@ class _Fn:
 
     def key(self, e):
         g = self.g
+        if id(e) in self.invariant_loads:
+            return self.invariant_loads[id(e)][0]
         if isinstance(e, ast.Identifier):
             if e.name.text in self.vars:
                 return f"v:{e.name.text}"
@@ -845,6 +887,10 @@ class LicmMixin:
 
     enable_licm = True
     enable_licm_load = True
+    invariant_load = False
+    string_length = False
+    square_step = False
+    row_reuse = frozenset()
 
     def _licm_isr_set(self, unit) -> set:
         """The names that an interrupt function, or a function that one
@@ -889,7 +935,7 @@ class LicmMixin:
 
     def _licm_run(self, unit) -> dict:
         stats = {"n": 0}
-        if not self.enable_licm:
+        if not self.enable_licm and not self.row_reuse:
             return stats
         from . import codegen as cg
         self._licm_isr_names = (self._licm_isr_set(unit)
@@ -903,8 +949,15 @@ class LicmMixin:
             name = cg.function_name(item)
             if name is None or (only is not None and name not in only):
                 continue
+            # Functions with a VLA still skip ordinary code motion.
+            if name in self.row_reuse:
+                from .row_reuse import RowReuse
+                analysis = RowReuse
+            elif self.enable_licm and name not in self.optnone:
+                analysis = _Fn
+            else:
+                continue
             if (name in getattr(self, "naked", ())
-                    or name in self.optnone
                     or name in (self.isr_funcs or {})
                     or name in (getattr(self, "vector_funcs", None) or ())
                     or _unsafe(item.body)):
@@ -913,7 +966,7 @@ class LicmMixin:
             self.ctx.locals = {}
             try:
                 self._register_body_types(item.body)
-                fn = _Fn(self, item, stats)
+                fn = analysis(self, item, stats)
                 try:
                     fn.run()
                 except RecursionError:

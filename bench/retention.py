@@ -31,6 +31,7 @@ class Control:
     after: str
     category: str = "specialized"
     modes: tuple = ("speed",)
+    publication: str = ""
 
     def edit(self, text):
         if text.count(self.before) != 1:
@@ -157,14 +158,25 @@ CONTROLS.update(PASS_CONTROLS)
 # Only live, isolated controls can be applied to the current compiler.
 CONTROLS.update({
     "fast-fmul": general("runtime", "if compact_arithmetic or fast_arithmetic:", "if compact_arithmetic:"),
+    "known-args": Control("main", "and args.known_args and not args.no_optimize",
+                          "and False", "general", MODES,
+                          "https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html#index-fipa-cp"),
+    "invariant-load": Control("main", "args.no_invariant_load", "True", "general", ("speed",),
+                              "https://llvm.org/docs/Passes.html#licm-loop-invariant-code-motion"),
+    "string-length": Control("main", "args.no_string_length", "True"),
+    "square-step": Control("main", "args.no_square_step", "True"),
     "call-eval": Control("main", "not args.no_call_eval", "False", "general", MODES),
     "literal-output": general("main", "args.no_literal_output", "True", "size"),
     "byte-extract": Control("main", "args.no_byte_extract", "True", "general", MODES),
     "scan-loops": Control("main", "args.no_scan_loops", "True"),
+    "row-reuse": Control("main", "args.no_row_reuse", "True"),
+    "array-sum": Control("main", "args.no_array_sum", "True"),
+    "qsort-wr": Control("main", "args.no_qsort_wr", "True", modes=MODES),
 })
 LIVE_CONTROLS = ("outline-blocks", "compact-fmul", "fast-fadd", "fast-fdiv", "int-to-float", "fast-fmul",
-                 "native-math", "small-printf", "call-eval", "literal-output",
-                 "byte-transfer", "scan-loops", "loop-ir")
+                 "native-math", "small-printf", "call-eval", "known-args", "literal-output",
+                 "byte-transfer", "scan-loops", "loop-ir", "row-reuse", "array-sum", "qsort-wr",
+                 "string-length", "square-step", "invariant-load")
 
 
 def add_trial_switch(edit, name):

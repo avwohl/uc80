@@ -157,11 +157,14 @@ qw_sx:
 	INC	HL
 	INC	HL
 	LD	(QW_I),HL
+	EX	DE,HL
 	LD	HL,(QW_J)
 	DEC	HL
 	DEC	HL
 	LD	(QW_J),HL
-	JR	qw_si
+	OR	A
+	SBC	HL,DE
+	JR	NC,qw_si		; Scan again only if i <= j.
 qw_done:
 	LD	HL,(QW_J)
 	LD	DE,(QW_LO)

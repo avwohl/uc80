@@ -1,6 +1,6 @@
 # 1,000 measured CP/M programs
 
-[Current review](retention_1000.md) · [Full results](../bench/results/full_corpus.csv.gz) · [Original peer comparison](corpus_peers.md) · [Retention policy](optimization_policy.md) · [Required checks](../AGENTS.md)
+[Current review](speed_review.md) · [Full results](../bench/results/speed_corpus.csv.gz) · [Strength reduction](strength_reduction.md) · [0.11.0 review](retention_1000.md) · [Original peer comparison](corpus_peers.md) · [Retention policy](optimization_policy.md) · [Required checks](../AGENTS.md)
 
 uc80 builds and runs **1,001 inputs per preset**. There are 139 historical
 Unix inputs and 862 modern programs. The one known V7 `exp` discrepancy

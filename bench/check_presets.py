@@ -12,7 +12,7 @@ import retention
 import retention_report as report
 from early_markdown import table
 
-SAVED = early.BENCH / "results/preset_1000.csv.gz"
+SAVED = early.BENCH / "results/speed_presets.csv.gz"
 CONTROLS = {"on": retention.MODES, **{
     name: retention.CONTROLS[name].modes for name in retention.LIVE_CONTROLS
 }}
@@ -49,17 +49,28 @@ def check(rows):
         headers = ["Off control", "Mode", "Pairs", "Wins", "Losses", "Cycles saved", "Bytes saved"]
         if group == "Combined":
             headers += ["Reviewed ≥5%", "Decision"]
-        lines = []
+        lines, published = [], []
         for result in reviews:
-            row = corpus.compare(data, result.control, result.mode)[:7]
+            measured = corpus.compare(data, result.control, result.mode)
+            row = measured[:7]
+            if result.publication:
+                row[0] = f"[{result.control}]({result.publication})"
+                published.append(row + [measured[7]])
+                continue
             if group == "Combined":
                 specialized = retention.CONTROLS[result.control].category == "specialized"
                 row += [len(result.independent) if specialized else "—", result.decision]
             lines.append(row)
-        sections.append(f"### {group} programs\n\n" +
-                        table(headers, lines, (2, 3, 4, 5, 6, 7)))
+        sections.append(f"### {group} programs")
+        if lines:
+            sections.append(table(headers, lines, (2, 3, 4, 5, 6, 7)))
+        if published:
+            count = sum(row[-1] == "Yes" for row in published)
+            sections.append(f"#### Published general methods\n\n"
+                            f"{count} of {len(published)} comparisons reached 1%.")
+            sections.append(table(headers[:7] + ["≥1%"], published, (2, 3, 4, 5, 6)))
     print("\n\n".join(sections))
-    return int(any(result.decision != "Meets" for result in reviews))
+    return int(any(not result.accepted for result in reviews))
 
 
 def main():

@@ -21,7 +21,7 @@ import retention_report as report
 WORK = early.ROOT / "expanded"
 GOLDEN = early.BENCH / "modern/golden.json"
 SAVED = early.BENCH / "results/corpus.csv.gz"  # Original pre-trial baseline
-CURRENT = SAVED.with_name("full_corpus.csv.gz")
+CURRENT = SAVED.with_name("speed_corpus.csv.gz")
 
 
 def original_references():

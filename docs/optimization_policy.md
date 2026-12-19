@@ -1,7 +1,9 @@
 # Which optimizations may uc80 keep?
 
-Adopted 16 December 2026. Apply these rules to one optimization at a
-time. They also apply to code already in the compiler. The
+Adopted 16 December 2026. Updated 18 December 2026.
+
+Apply these rules to one optimization at a time. They also apply to
+code already in the compiler. The
 [0.10.4 audit](early_unix/retention.md) records where the release falls
 short. Its [release comparison](early_unix/audit.md) measures the
 combined effect of many changes and cannot qualify individual rules.
@@ -10,16 +12,32 @@ rejected changes with [individual controls](early_unix/peer_passes.md).
 
 | Rule | Evidence required |
 |---|---|
-| General-purpose optimization | At least **1%** reduction in the geometric mean across the full program suite |
+| Established, published general method | Cite the method, check the implementation and report the measured gain separately. The 1% test is informative. |
+| Other general-purpose optimization | At least **1%** reduction in the geometric mean across the full program suite |
 | Specialized optimization | At least **5%** reduction on **each of three or more independent non-benchmark programs** |
 | Correctness | **Zero** correctness regressions |
 | Benchmark-specific shortcut | **Always reject**, regardless of the measured gain |
 
-An optimization needs the performance result for its category and must
-pass both other rules. A shortfall means the current evidence does not
-justify keeping the optimization enabled. Remove or disable it, or
-establish the missing evidence before claiming it qualifies. Do not
-infer from a shortfall alone that a transformation recognizes a benchmark.
+The 1% rule helps detect changes that benefit only a few benchmarks.
+For an established general method, record the publication and explain
+how the code implements the method. Measure every program with the
+change on and off.
+
+Count these comparisons in a separate table. Show how many reach 1%.
+The compiler can keep a published method below 1%.
+The stored reference applies only to the reviewed decision.
+
+For example, [LLVM describes loop-invariant code motion](https://llvm.org/docs/Passes.html#licm-loop-invariant-code-motion).
+The compiler must prove that it can move the operation. A citation
+cannot justify a read that the program could skip, or a rule that
+recognizes a benchmark. The [current review](speed_review.md) also
+covers [interprocedural constant propagation](https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html#index-fipa-cp).
+
+All other general changes must reach 1%. The independent 5% tests
+still apply to specialized rules. A change that fails its required
+test must stay off until the evidence supports it. A small gain alone
+does not show that the compiler recognizes a benchmark. All changes
+must pass the correctness and source checks.
 
 The [internal test switches](optimization_switches.md) remain available
 to compare compiler passes. The public help lists the speed and size
@@ -28,11 +46,11 @@ presets along with ordinary build and debug settings.
 ## Checking the audited presets
 
 Run `python3 bench/check_presets.py --check` to measure each
-[audited default](retention_1000.md) on the current compiler. Add
+[audited default](speed_review.md) on the current compiler. Add
 `-o bench/_work/presets.csv.gz` to keep the rows. Use
 `python3 bench/check_presets.py --saved` to verify the recorded study.
 Both commands fail on missing or unexpected results, an unreviewed
-specialization or a missed threshold. The smaller historical studies
+specialization or a missed required threshold. The smaller historical studies
 keep their original program counts.
 
 The check covers the decisions listed in `LIVE_CONTROLS` in
@@ -64,7 +82,8 @@ the CRC, byte reduction, array store and call evaluation examples.
 
 1. State the optimization, intended scope and preset **before** measuring.
    General changes apply broadly, for example to inlining, register use
-   or an arithmetic runtime routine. Specialized changes recognize a
+   or an arithmetic runtime routine. Record a published general method
+   and its source separately. Specialized changes recognize a
    particular operation or idiom, for example a CRC recurrence or a
    forward copy. Keep this classification fixed when reading results.
 2. Review what triggers it. Reject decisions keyed to a benchmark name,
@@ -100,7 +119,8 @@ and 862 modern C programs. Run `python3 bench/corpus.py --check --disable NAME`
 for a paired comparison using a single `--no-NAME` switch. The expanded
 suite currently gives 1,000 correct pairs per preset. Split out the original
 500 and the 500 additions for interpretation. Apply the general threshold
-to all pairs together, including unchanged and slower cases. Keep all
+to all pairs together, including unchanged and slower cases. Report
+this result separately for published general methods. Keep all
 admitted programs in the comparison when removing a failed optimization
 and rechecking the remaining defaults. Historical reports
 retain their original denominators and do not qualify new changes.

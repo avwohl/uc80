@@ -17,7 +17,7 @@ def install(package, trial):
     copyfile(Path(__file__).with_name("address_pass.py"), package / "trial.py")
     # Separate user requests from the automatic VLA exclusion. The ordinary
     # passes still see the full exclusion list.
-    line = "        optnone_names.update(function_name(item) for item in merged_ast.items\n                             if getattr(item, \"_has_vla\", False))"
+    line = "        optnone_names.update(vla_names)"
     change("main", line, "        explicit_skip = set(optnone_names)\n" + line)
     gate = "        gen.optimize_code_speed = args.opt_code_speed and not args.no_optimize"
     change("main", gate, gate + f"""

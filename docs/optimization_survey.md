@@ -28,6 +28,11 @@ loop-invariant code motion left all 138 correct Unix binaries unchanged
 in both presets. In a separate test, enabling that pass reduced cycles
 by 28.47% in `worm` by moving a row calculation out of the inner loop.
 
+**Update.** The speed preset now uses [strength reduction](strength_reduction.md)
+for integer array sums and adjacent matrix rows. It also uses
+[known arguments, string lengths and consecutive squares](speed_review.md).
+The survey below describes the earlier compiler.
+
 ## What to try first
 
 | Order | Experiment | Evidence and reason to try it | What could erase the gain |

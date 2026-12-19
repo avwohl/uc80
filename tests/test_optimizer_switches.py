@@ -19,7 +19,7 @@ def test_internal_switch_reference_matches_parser():
     internal = reference.split("## Opt-in experiments\n", 1)[1]
     names = set(re.findall(r"`(--[a-z0-9-]+)`", internal))
     defaults = vars(parser.parse_args([]))
-    assert defaults and not any(defaults.values())
+    assert {name for name, active in defaults.items() if active} == {"known_args"}
     assert names == {option for action in parser._actions for option in action.option_strings}
     for name in names:
         parser.parse_args([name])

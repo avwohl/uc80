@@ -45,6 +45,37 @@ def test_best_peer_ties_count_once():
     assert peers.counts(rows, "speed", ["program"]) == [1, 0, 0, 0, 0]
 
 
+def test_largest_relative_loss_per_preset():
+    rows = {}
+    for mode in peers.METRIC:
+        for name, cycles, image in (("large", 1100, 300), ("small", 120, 250)):
+            for tool in peers.TOOLS:
+                own = tool == "uc80"
+                rows[tool, mode, name] = dict(status="PASS",
+                                              cycles=cycles if own else cycles - 100,
+                                              image=image if own else 200)
+    rows["uc80", "size", "small"]["status"] = "WRONG"
+    rows["sdcc", "speed", "large"].update(status="WRONG", cycles=1)
+    report = peers.gaps(rows, 1)
+    assert "83.33%" in report and "33.33%" in report
+    assert "9.09%" not in report and "20.00%" not in report
+
+
+def test_full_comparison_matches_current_presets_and_original_peers():
+    rows = peers.load(full=True)
+    baseline = corpus.load(corpus.CURRENT, {"on": corpus.retention.MODES})
+    assert len(rows) == len(baseline) * len(peers.TOOLS)
+    for (_, mode, name), row in baseline.items():
+        assert rows["uc80", mode, name] == dict(row, compiler="uc80")
+    old = peers.load()
+    assert all(rows[key] == row for key, row in old.items() if key[0] != "uc80")
+    with pytest.raises(ValueError, match="missing"):
+        peers.validate(old.values(), full=True)
+    report = (BENCH.parent / "docs/speed_review.md").read_text()
+    assert peers.summary(rows) in report
+    assert peers.gaps(rows, 10) in report
+
+
 def test_archive_matches_compiler_and_published_results():
     rows = peers.load()
     assert len(rows) == 501 * 6 * 2

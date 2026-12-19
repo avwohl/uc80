@@ -4,6 +4,21 @@ All notable changes to uc80 are recorded here. Versions follow
 `major.minor.patch`: the minor number is raised when a release changes the
 observable behaviour of a program uc80 compiles.
 
+## 0.12.0 — 2026-12-19
+
+- Keep a call if a local name in the caller can hide a name in the
+  function that uc80 would inline.
+- Use arguments that all calls share in both presets. In the speed
+  preset, reuse unchanged arithmetic that reads an array element.
+  Reuse the length of an unchanged string and calculate consecutive
+  squares by addition. The [review](docs/speed_review.md) reports
+  published general methods separately.
+- Fix a read before the first element in the 16-bit `qsort` routine.
+  The error could change the result of the sort. Rebuild affected
+  programs with the corrected library.
+- Use [strength reduction](docs/strength_reduction.md) for integer
+  array sums, differences and adjacent matrix rows in the speed preset.
+
 ## 0.11.0 — 2026-12-18
 
 - Fix the initial values of static variables in nested blocks. The compiler

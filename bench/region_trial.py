@@ -30,8 +30,8 @@ def install(package):
             (gen.optimize_code_speed or gen.optimize_code_size)
             and not args.no_region_ir and not uses_atomic and not uses_bitint
             and not roots.isrs and not sdcc_found.stack_calls and type_config == Z80_CPM)""")
-    line = "from . import byte_loops, byte_transfer, ir_loops, resident, scan, small_printf"
-    edit("codegen", line, line + ", region_ir")
+    line = "from . import absaddr"
+    edit("codegen", line, line + "\nfrom . import region_ir")
     for label in ("WHILE", "DO"):
         line = f'        start_label = self.ctx.new_label("{label}")'
         edit("codegen", line, """        if region_ir.try_emit(self, stmt):

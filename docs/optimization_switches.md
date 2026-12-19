@@ -5,17 +5,16 @@ the usage synopsis. Use them to reproduce an optimization trial, compare
 generated assembly or narrow down a compiler regression. For normal
 builds see the [public options](compiler_options.md#optimization-presets).
 
-There are **98 internal spellings**. Seven opt-in experiments have
-both a positive and a negative form. Five switches control runtime
-or loop choices. Another 79 turn off individual passes or groups of
-passes. The [parser](../src/uc80/main.py) registers them separately.
-All existing spellings and defaults are preserved.
+The [parser](../src/uc80/main.py) accepts **103 internal spellings**.
+Seven settings have a positive form and a negative form. Five
+switches control runtime or loop choices. The other 84 switches
+disable individual passes or groups of passes.
 
 For a comparison keep all other flags and inputs fixed. See the
-[retention policy](optimization_policy.md) and [1,000-program study](retention_1000.md).
-Seven pass controls correspond directly to audited preset decisions.
-Six more decisions use private compiler edits. A diagnostic switch
-alone provides no evidence of an optimization's benefit.
+[retention policy](optimization_policy.md) and [preset audit](speed_review.md).
+Fourteen switches control decisions in the preset audit. For six other
+decisions, the test changes a private copy of the compiler.
+Measure each optimization with all other settings fixed.
 
 ## Public controls with related effects
 
@@ -45,21 +44,27 @@ interrupt safety or available library features and are outside the count.
 
 ## Opt-in experiments
 
-All seven start **off**. Each pair is one setting. The last spelling wins.
-The first four were removed from presets after failing general retention
-tests. The last three failed to change a scored binary in the
-[earlier review](benchmark_behavior.md). They remain accessible for
-reproducing old results, testing variants and investigating regressions.
+All six start **off**. For each pair, the last option takes precedence.
+The first three fell below the general threshold. The last three did
+not change a scored binary in the [earlier review](benchmark_behavior.md).
+Use them to reproduce old results, test variants or find regressions.
 
 | Enable | Disable | What the experiment tries to do |
 |---|---|---|
 | `--byte-extract` | `--no-byte-extract` | Load one byte of a larger integer for constant shifts and masks. Missed 1% in both presets on 1,000 programs. |
 | `--loop-eval` | `--no-loop-eval` | Evaluate bounded standalone loops at compile time in speed mode. Direct call evaluation is separate. |
-| `--known-args` | `--no-known-args` | Substitute arguments shared by all calls to a local function. |
 | `--resident-loops` | `--no-resident-loops` | Keep a complete small loop in registers in speed mode. |
 | `--crc-stream` | `--no-crc-stream` | Combine an outer byte loop and CRC feedback. The inner loop analysis has its own control. |
 | `--byte-shift-xor` | `--no-byte-shift-xor` | Use the carry from doubling a byte to conditionally XOR a polynomial. |
 | `--byte-stores` | `--no-byte-stores` | Recognize certain indexed fills or strided byte stores. |
+
+## Arguments that all calls share
+
+Both presets enable `--known-args`.
+This option lets the compiler replace a parameter with the value that
+all direct calls supply. Use `--no-known-args` to disable it. The last
+explicit option takes precedence. The [audit](speed_review.md) reports
+both presets separately.
 
 ## Runtime and loop overrides
 
@@ -78,7 +83,7 @@ choices. They can isolate a compiler bug or reproduce a comparison.
 Some also suppress dependent passes. A test of one switch only measures
 an individual rule when the compiler holds the other decisions fixed.
 
-### Seven controls covered in the current preset audit
+### Thirteen other controls in the current preset audit
 
 | Spelling | What it disables |
 |---|---|
@@ -89,6 +94,12 @@ an individual rule when the compiler holds the other decisions fixed.
 | `--no-scan-loops` | Speed-mode byte searches using register state or block scans. |
 | `--no-byte-transfer` | Speed-mode block copies and fills controlled by pre-decremented counters. |
 | `--no-loop-ir` | Speed-mode CRC recurrence analysis for counted inner loops. |
+| `--no-invariant-load` | Movement of a larger expression that includes an unchanged array element out of a loop in speed mode. |
+| `--no-string-length` | Reuse of a string length in a loop when the input cannot change in speed mode. |
+| `--no-square-step` | Addition to calculate the next square of an integer loop counter in speed mode. |
+| `--no-row-reuse` | Reuse of addresses for adjacent rows of a variable-length array in speed mode. |
+| `--no-array-sum` | Register allocation and address updates for integer array sums and differences in speed mode. |
+| `--no-qsort-wr` | The 16-bit sort with a register comparator in either preset. |
 
 The other six audited decisions are repeated-block outlining, compact
 floating-point multiplication, fast floating-point addition, division
@@ -191,7 +202,6 @@ without adding more user options.
 | `--no-printf-literal-union` | Include every conversion for a dynamic format instead of inferring a set from literal strings. |
 | `--no-puts-small` | Call ordinary puts with a frame. |
 | `--no-qsort-small` | Use general sorting for small arrays. |
-| `--no-qsort-wr` | Use generic sorting and a stack-based comparator for word elements. |
 
 ## Implementation notes
 

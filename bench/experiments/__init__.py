@@ -23,23 +23,20 @@ def install(package, trial):
         _divpair(change)
         return
     copyfile(Path(__file__).with_name(trial + ".py"), package / "trial.py")
-    start = "        self.declared = declared\n        found: dict = {}"
+    start = "        self.declared = declared"
     if trial == "stride":
-        change("licm", start, '''        self.declared = declared
+        change("licm", start, start + '''
         from .trial import reduce_index
         items = reduce_index(self, loop)
         if items:
-            return items
-        found: dict = {}''')
+            return items''')
     elif trial == "invariants":
-        change("licm", start, '''        self.declared = declared
+        change("licm", start, start + '''
         from .trial import expose
-        expose(self, loop)
-        found: dict = {}''')
+        expose(self, loop)''')
     elif trial == "paths":
         args = "merged_ast, set(roots.keep) | set(roots.public) | set(roots.regcall or ())"
-        # The historical pass ran under the same safety checks as known
-        # arguments. Keep those checks even though that pass is now opt-in.
+        # Keep the same safety checks if the test disables known arguments.
         change("main", "and args.known_args and not args.no_optimize", "and not args.no_optimize")
         before = f"            from . import known_args\n            known_args.run({args})"
         change("main", before, f"""            if args.known_args:

@@ -858,13 +858,17 @@ def _add_optimizer_test_options(parser):
         "--fast-bss-clear", "--no-narrow-index", "--no-addr-cse", "--no-chain-store",
         "--no-dead-store", "--no-call-eval", "--no-native-math", "--no-scan-loops",
         "--no-byte-transfer", "--no-loop-ir", "--no-blockops", "--no-asm-dce",
-        "--no-ast-optimize",
+        "--no-ast-optimize", "--no-row-reuse", "--no-array-sum", "--no-string-length",
+        "--no-square-step", "--no-invariant-load",
     ):
         parser.add_argument(flag, action="store_true", help=argparse.SUPPRESS)
 
+    # Both presets use known arguments. The last explicit option wins.
+    parser.add_argument("--known-args", action=argparse.BooleanOptionalAction,
+                        default=True, help=argparse.SUPPRESS)
     # Each opt-in experiment also accepts --no-NAME. Last occurrence wins.
     for flag in (
-        "--byte-extract", "--loop-eval", "--known-args", "--resident-loops", "--crc-stream",
+        "--byte-extract", "--loop-eval", "--resident-loops", "--crc-stream",
         "--byte-shift-xor", "--byte-stores",
     ):
         parser.add_argument(flag, action=argparse.BooleanOptionalAction,
@@ -1429,8 +1433,11 @@ def main() -> int:
         # optnone (docs/optnone.md): the functions that no pass changes.
         optnone_names, optnone_all = _optnone_set(
             args.optnone, target_pragmas, merged_ast)
-        optnone_names.update(function_name(item) for item in merged_ast.items
-                             if getattr(item, "_has_vla", False))
+        # Only the row pass can use the saved dimensions of a VLA. Keep
+        # explicit exclusions in force even when a function has a VLA.
+        vla_names = {function_name(item) for item in merged_ast.items
+                     if getattr(item, "_has_vla", False)} - optnone_names
+        optnone_names.update(vla_names)
         if uses_bitint:
             optnone_names.update(function_name(item) for item in merged_ast.items
                                  if isinstance(item, ast_module.FunctionDef))
@@ -1667,6 +1674,23 @@ def main() -> int:
         gen.enable_rl_addr_taken = not args.no_rl_addr_taken
         gen.enable_range_div = not args.no_range_div
         gen.optimize_code_speed = args.opt_code_speed and not args.no_optimize
+        gen.invariant_load = (gen.optimize_code_speed and not args.no_invariant_load
+                              and type_config.int_size == type_config.ptr_size == 2
+                              and not (uses_atomic or uses_bitint or roots.isrs or args.isr_safe
+                                       or sdcc_found.absolute))
+        gen.square_step = (gen.optimize_code_speed and not args.no_square_step
+                           and type_config.int_size == 2
+                           and not (uses_atomic or uses_bitint or roots.isrs or args.isr_safe))
+        gen.string_length = (gen.optimize_code_speed and not args.no_string_length
+                             and whole_program and embed_runtime
+                             and type_config.int_size == type_config.ptr_size == 2
+                             and not (uses_atomic or uses_bitint or roots.isrs or args.isr_safe
+                                      or mac_files or args.startup_lib or args.runtime_lib or args.embed_lib
+                                      or rom or args.asm_syntax == "sdas"))
+        if (gen.optimize_code_speed and not args.no_row_reuse
+                and type_config.int_size == type_config.ptr_size == 2
+                and not (uses_atomic or uses_bitint or roots.isrs or args.isr_safe)):
+            gen.row_reuse = vla_names
         gen.enable_literal_output = (
             gen.optimize_code_size
             and gen.enable_void_putchar and gen.enable_puts_small
@@ -1675,6 +1699,7 @@ def main() -> int:
                      or args.embed_lib or args.asm_syntax == "sdas" or roots.isrs
                      or sdcc_found.naked or optnone_all))
         gen.resident_loops = gen.optimize_code_speed and args.resident_loops
+        gen.array_sum = gen.optimize_code_speed and not (args.no_array_sum or uses_atomic or uses_bitint)
         gen.scan_loops = gen.optimize_code_speed and not (args.no_scan_loops or uses_atomic)
         gen.byte_transfer = gen.optimize_code_speed and not args.no_byte_transfer
         gen.loop_ir = gen.optimize_code_speed and not args.no_loop_ir

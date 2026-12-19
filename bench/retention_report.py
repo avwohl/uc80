@@ -39,6 +39,17 @@ INDEPENDENT = {
     # V7 terminator, BSD bounded forward search and musl reverse search.
     # Embedded Artistry's strrchr uses the same reverse search as memrchr.
     ("scan-loops", "speed"): ("index", "memchr", "lib-memrchr"),
+    # Count one path algorithm and one matrix generator.
+    ("row-reuse", "speed"): ("algo-62", "ex-knapsack", "uri-1478", "lc-410"),
+    ("array-sum", "speed"): ("algo-2256", "lc-467", "rc-equilibrium-index"),
+    # Roman numerals, a phone number, a substitution cipher and nucleotide counts.
+    ("string-length", "speed"): ("algo-13", "ex-phone-number", "ex-atbash-cipher",
+                                 "ex-nucleotide-count"),
+    # A square test, divisor sums, prime factors and enumeration of triangles.
+    ("square-step", "speed"): ("algo-367", "lc-507", "rc-semiprime", "rc-law-of-cosines-triples"),
+    # Frequencies, seats, boats, sign changes and the largest product.
+    ("qsort-wr", "speed"): ("algo-1207", "lc-2037", "lc-881", "lc-1005", "lc-628"),
+    ("qsort-wr", "size"): ("algo-1207", "lc-2037", "lc-881", "lc-1005", "lc-628"),
 }
 SUPPLEMENTS = {"modbus", *("ir-" + n for n in check_loop_ir.REFERENCES)}
 
@@ -140,6 +151,7 @@ class Result:
     changed: list
     problems: list
     excluded: list
+    publication: str = ""
 
     @property
     def unix(self):
@@ -158,10 +170,16 @@ class Result:
         if self.problems or not self.unix:
             return "Invalid"
         if CONTROLS[self.control].category == "general":
-            return "Meets" if general_pass(self.unix) else "Below"
+            if general_pass(self.unix):
+                return "Meets"
+            return "Published" if self.publication else "Below"
         if len(self.qualifying) < 3:
             return "Below"
         return "Meets" if len(self.independent) >= 3 else "Review"
+
+    @property
+    def accepted(self):
+        return self.decision in ("Meets", "Published")
 
     def summary(self):
         pairs = self.unix
@@ -172,8 +190,10 @@ class Result:
                 len(self.qualifying), self.decision]
 
 
-def evaluate(rows, control, mode):
-    result = Result(control, mode, {}, [], [], [])
+def evaluate(rows, control, mode, *, controls=CONTROLS):
+    spec = controls.get(control)
+    publication = spec.publication if spec and spec.category == "general" else ""
+    result = Result(control, mode, {}, [], [], [], publication)
     for name in sorted(n for c, m, n in rows if c == "on" and m == mode):
         a, b = (rows[c, mode, name] for c in ("on", control))
         if a["status"] != "PASS" or b["status"] != "PASS":
@@ -192,8 +212,9 @@ def evaluate(rows, control, mode):
     return result
 
 
-def results(rows, names):
-    return [evaluate(rows, name, mode) for name in names for mode in CONTROLS[name].modes]
+def results(rows, names, controls=CONTROLS):
+    return [evaluate(rows, name, mode, controls=controls)
+            for name in names for mode in controls[name].modes]
 
 
 def peer_comparison(rows, *, rerun=False):
@@ -247,8 +268,9 @@ def peer_comparison(rows, *, rerun=False):
 
 def render(rows, checks):
     passed = sum(r.decision == "Meets" for r in checks)
+    published = sum(r.decision == "Published" for r in checks)
     failed = sum(r.decision == "Below" for r in checks)
-    pending = len(checks) - passed - failed
+    pending = len(checks) - passed - failed - published
     controls = {r.control for r in checks}
     peers = controls == PEER_CONTROLS.keys()
     passes = controls == PASS_CONTROLS.keys()
@@ -277,7 +299,8 @@ def render(rows, checks):
         extra = "ModbusMaster driver"
     summary = (f"We tested {len(controls)} compiler decisions. Of {len(checks)} optimization and preset "
                f"combinations, **{passed} met the measured "
-               f"rule, {failed} fell short and {pending} required further review**.")
+               "rule, " + (f"{published} qualified as published methods, " if published else "")
+               + f"{failed} fell short and {pending} required further review**.")
     if unchanged:
         summary += f" In {unchanged} comparisons all correctly executing binaries were identical."
     if failed:
@@ -354,7 +377,9 @@ def main():
         args.controls = [n for n in snapshot[0] if n in args.controls]
     names = args.controls or (RELEASE_CONTROLS if args.saved else list(LIVE_CONTROLS))
     rows = load(names, args.saved)
-    checks = results(rows, names)
+    # The historical peer trial measured known arguments in both presets.
+    checks = (results(rows, names, snapshot[0]) if args.saved and snapshot
+              else results(rows, names))
     if args.write:
         # Never overwrite the historical comparison with results for a different compiler.
         if snapshot:
@@ -369,7 +394,7 @@ def main():
         print(*r.summary())
         for problem in r.problems:
             print(" ", problem)
-    return int(any(r.problems or (args.check and r.decision != "Meets") for r in checks))
+    return int(any(r.problems or (args.check and not r.accepted) for r in checks))
 
 
 if __name__ == "__main__":

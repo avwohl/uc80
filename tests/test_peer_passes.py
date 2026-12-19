@@ -83,6 +83,45 @@ def test_register_allocation_requires_private_compatible_values(tmp_path, change
 
 
 @pytest.mark.parametrize("preset", [SPEED, SIZE])
+def test_inline_preserves_global_in_nested_block(tmp_path, preset):
+    src = r"""
+#include <stdio.h>
+int i = 7;
+int get_global(void) { return i; }
+int twice(int i) { return i + i; }
+int main(void) {
+    {
+        int i = 2;
+        printf("%d %d\n", i + get_global(), twice(i));
+    }
+    return 0;
+}
+"""
+    off, on = compare(tmp_path, src, "--no-inlining", (preset,), "9 4\n")
+    assert "_twice:" in off and "_twice:" not in on
+
+
+@pytest.mark.parametrize("preset", [SPEED, SIZE])
+def test_inline_preserves_global_in_callback(tmp_path, preset):
+    src = r"""
+#include <stdio.h>
+int i;
+int term(void) { return i; }
+int sum(int *i, int (*f)(void)) {
+    int total = 0;
+    for (*i = 1; *i <= 4; ++*i) total += f();
+    return total;
+}
+int main(void) {
+    printf("%d\n", sum(&i, term));
+    return 0;
+}
+"""
+    off, on = compare(tmp_path, src, "--no-known-args", (preset, "--known-args"), "10\n")
+    assert "__callhl" in off and "__callhl" not in on
+
+
+@pytest.mark.parametrize("preset", [SPEED, SIZE])
 def test_recursive_argument_flow(tmp_path, preset):
     src = r"""
 #include <stdio.h>
@@ -106,7 +145,11 @@ int main(void) {printf("%d\n", start(n, 3, twice));return 0;}
 """
     off, on = compare(tmp_path, src, "--no-known-args", (preset, "--known-args", "--no-inlining"), "44\n")
     assert "__callhl" in off and "__callhl" not in on
-    assert "__callhl" in assembly(tmp_path, src, preset, "--no-inlining")
+    direct = assembly(tmp_path, src, preset, "--no-inlining")
+    assert "__callhl" not in direct
+    for flags, indirect in ((("--known-args", "--no-known-args"), True),
+                            (("--no-known-args", "--known-args"), False)):
+        assert ("__callhl" in assembly(tmp_path, src, preset, "--no-inlining", *flags)) == indirect
 
 
 @pytest.mark.parametrize("preset", [SPEED, SIZE])

@@ -57,9 +57,18 @@ The change saves 3306 bytes in `mojozork-size`.
 
 ## qsort of 16-bit elements
 
-A call `qsort(base, n, 2, cmp)` calls the library routine `__qsort_wr` (`lc_qsort_w.mac`, 336 bytes) in place of `qsort` (855 bytes). The routine takes `HL` = base, `DE` = number of elements and `BC` = comparator. The comparator takes its two pointers in `HL` and `DE` and returns the result in `HL`.
+For eligible calls to `qsort(base, n, 2, cmp)`, the compiler selects
+[`__qsort_wr`](../src/uc80/lib/lc/lc_qsort_w.mac) (340 bytes).
+The routine takes the base in HL, the element count in DE and the
+comparator address in BC. The comparator takes two pointers in HL
+and DE and returns the result in HL.
 
 The routine checks first if the array is one run. A run that goes up needs no work. The routine reverses a run that goes down in every step. Other arrays use a quicksort. The pivot is the element at one quarter of the part. The middle element of an array in organ-pipe order is the largest one, and it gives about n squared compares.
+
+After each swap, the routine moves both positions toward the center.
+If the positions cross, the scan stops before the next comparison.
+This check prevents a read before the first element when both positions
+refer to that element at the time of the swap.
 
 The recursion goes into the smaller part, so the stack depth is at most log2(n) levels.
 
@@ -71,6 +80,10 @@ The comparator gets the register convention for calls only when all of these are
 - The program has no interrupt function, no function named `qsort` and no assembly file. The type `int` has 16 bits.
 
 The routine keeps its state in static storage and is not reentrant. The checks above make sure that no comparator calls a sort. If a check fails, the call keeps the stack convention and the generic `qsort`. A call with a constant count of 32 or less and an element size of 1 to 8 still uses `__qsort_s` when the checks fail.
+
+The [current review](strength_reduction.md#check-of-the-16-bit-sort)
+compares the corrected routine with the fallback in both presets.
+The measurements below predate the correction.
 
 The eight sort programs of the benchmark shrink and run faster. The program `sort-ran-5000` goes from 36.0 million to 28.6 million T-states.
 

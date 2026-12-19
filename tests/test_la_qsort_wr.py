@@ -323,3 +323,30 @@ int main(void)
         assert status == "ok", name
         assert calls < limit, "%s: %d comparator calls" % (name, calls)
     assert rows["sorted"][0] == 999 and rows["reversed"][0] == 999
+
+
+def test_no_comparison_before_first_element(tmp_path):
+    src = r"""
+#include <stdio.h>
+#include <stdlib.h>
+static int a[] = { -1, 1, 3, 2 };
+static int guard_reads;
+
+static int compare(const void *p, const void *q)
+{
+    if (p == a || q == a) guard_reads++;
+    int x = *(const int *)p;
+    int y = *(const int *)q;
+    return (x > y) - (x < y);
+}
+
+int main(void)
+{
+    qsort(a + 1, 3, sizeof(int), compare);
+    printf("%d %d %d %d\n", a[1], a[2], a[3], guard_reads);
+    return 0;
+}
+"""
+    want, got, text = run_both(tmp_path, src, "--opt-code-speed")
+    assert "call\t__qsort_wr" in text
+    assert got == want == "1 2 3 0"

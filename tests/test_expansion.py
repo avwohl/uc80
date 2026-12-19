@@ -117,6 +117,16 @@ def test_saved_1000_have_distinct_programs_and_match_every_enabled_build():
         assert baseline["on", mode, "exp"]["status"] == "WRONG"
 
 
+def test_invariant_array_trial_does_not_qualify():
+    rows = corpus.load(BENCH / "results/invariant_trial.csv.gz",
+                       {"on": ("speed",), "array": ("speed",)})
+    result = corpus.report.evaluate(rows, "array", "speed")
+    assert not result.problems and result.excluded == ["exp"]
+    assert len(result.unix) == 1000 and not corpus.report.general_pass(result.unix)
+    assert {r[2] for r in result.changed} == {"rc-law-of-cosines-triples"}
+    assert result.pairs["rc-law-of-cosines-triples"] == (1322170, 3251170)
+
+
 def test_first_preset_review_keeps_its_original_denominator():
     """Keep the published 500-program evidence checkable after defaults change."""
     import gzip
@@ -180,3 +190,32 @@ def test_retired_defaults_fell_short_only_after_pooling():
                 assert result.excluded == ([] if label == "Added" else ["exp"])
                 assert len(result.unix) == (1000 if label == "Combined" else 500)
                 assert result.decision == ("Meets" if label == "Original" else "Below")
+
+
+@pytest.mark.parametrize("archive,baseline,review,extra", [
+    ("preset_1000", "full_corpus", "retention_1000", ()),
+    ("strength_presets", "strength_corpus", "strength_reduction", ("row-reuse", "array-sum", "qsort-wr")),
+])
+def test_previous_1000_program_audit_remains_reproducible(
+        monkeypatch, capsys, archive, baseline, review, extra):
+    """Verify each earlier review with its own set of controls."""
+    import gzip
+
+    modes = corpus.retention.MODES
+    names = ("outline-blocks", "compact-fmul", "fast-fadd", "fast-fdiv", "int-to-float",
+             "fast-fmul", "native-math", "small-printf", "call-eval", "literal-output",
+             "byte-transfer", "scan-loops", "loop-ir") + extra
+    controls = {"on": modes, **{k: corpus.retention.CONTROLS[k].modes for k in names}}
+    monkeypatch.setattr(check_presets, "CONTROLS", controls)
+    monkeypatch.setattr(corpus.retention, "LIVE_CONTROLS", names)
+    if "qsort-wr" in names:
+        # Only these three callers had a source review at the time.
+        for mode in modes:
+            monkeypatch.setitem(corpus.report.INDEPENDENT, ("qsort-wr", mode),
+                                ("algo-1207", "lc-2037", "lc-881"))
+    with gzip.open(BENCH / f"results/{archive}.csv.gz", "rt", newline="") as f:
+        audit = check_presets.read(csv.DictReader(f))
+    original = corpus.load(BENCH / f"results/{baseline}.csv.gz", {"on": modes})
+    assert all(audit[key] == row for key, row in original.items())
+    assert check_presets.check(audit) == 0
+    assert capsys.readouterr().out.strip() in (BENCH.parent / f"docs/{review}.md").read_text()

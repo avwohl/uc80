@@ -26,7 +26,7 @@ from uc_core.volatility import VolatileInfo, declared_names
 from uc_core.volatility import children as _children
 from .volatile_fence import VOL_BEGIN, VOL_END
 from . import absaddr
-from . import byte_loops, byte_transfer, ir_loops, resident, scan, small_printf
+from . import array_sum, byte_loops, byte_transfer, ir_loops, resident, scan, small_printf
 from . import bitint
 from . import ptrabs
 from . import regcc
@@ -2731,9 +2731,8 @@ class CallGraphAnalyzer:
         for f in _dc_fields(node):
             self._inline_collect_types(getattr(node, f.name, None), out)
 
-    def _inline_function_types(self, func) -> dict:
-        """Types of the globals, parameters and locals visible in ``func``."""
-        types = dict(self._inline_global_types)
+    def _inline_local_types(self, func) -> dict:
+        """Collect the parameters and local variables in all blocks of the caller."""
         local: dict = {}
         for p in function_params(func):
             if isinstance(p, ast.ParamDecl):
@@ -2745,8 +2744,7 @@ class CallGraphAnalyzer:
                         t = None
                     local[nm] = t
         self._inline_collect_types(func.body, local)
-        types.update(local)
-        return types
+        return local
 
     def _inline_arg_is_int16(self, arg, p_type) -> bool:
         """True when ``arg`` is known to be an integer of 16 bits with
@@ -2939,6 +2937,7 @@ class CallGraphAnalyzer:
                             )
                     if self.dbg_note is not None:
                         self.dbg_note(body, expr.func.name.text, expr, func)
+                    self._inline_count += 1
                     return body
 
             # Return call with inlined arguments.
@@ -3120,7 +3119,8 @@ class CallGraphAnalyzer:
         Iterates until no more inlining is possible.
         Returns the modified AST and total count of inlined calls.
         """
-        total_inlined = 0
+        from .deadstore import _walk
+        self._inline_count = 0
         max_iterations = 10  # Prevent infinite loops
         self._vol_info = VolatileInfo(unit)
         # File-scope typedefs: the parameter and return types of an
@@ -3171,18 +3171,27 @@ class CallGraphAnalyzer:
             if not inlineable:
                 break
 
-            # Count inlined calls for this iteration
-            inlined_count = sum(call_counts.get(f, 0) for f in inlineable)
-            total_inlined += inlined_count
+            # The inliner replaces parameters by name. All other names
+            # must still refer to the same declarations in the caller.
+            required = {}
+            for name in inlineable:
+                func = func_bodies[name]
+                refs = {n.name.text for n in _walk(func.body) if isinstance(n, ast.Identifier)}
+                required[name] = {name} | (refs - set(function_param_names(func)))
 
             # Transform the AST — copy each FunctionDef, replacing its
             # body with the inlined version.
+            before = self._inline_count
             new_items = []
             for item in unit.items or []:
                 if (isinstance(item, ast.FunctionDef) and item.body
                         and declarator_ident(item.declarator) not in self.optnone):
-                    self._inline_var_types = self._inline_function_types(item)
-                    new_body = self._inline_stmt(item.body, func_bodies, inlineable)
+                    local = self._inline_local_types(item)
+                    self._inline_var_types = self._inline_global_types | local
+                    # Check all blocks, even if a local hides a name only
+                    # in one block. Keep the call if the names can conflict.
+                    safe = {name for name, refs in required.items() if refs.isdisjoint(local)}
+                    new_body = self._inline_stmt(item.body, func_bodies, safe)
                     new_items.append(ast.FunctionDef(
                         decl_specs=item.decl_specs,
                         declarator=item.declarator,
@@ -3192,9 +3201,11 @@ class CallGraphAnalyzer:
                 else:
                     new_items.append(item)
 
+            if self._inline_count == before:
+                break
             unit = ast.TranslationUnit(items=new_items)
 
-        return unit, total_inlined
+        return unit, self._inline_count
 
     def _collect_call_args(self, unit: ast.TranslationUnit) -> dict[str, list[list[ast.Expression]]]:
         """Collect all argument lists for each function call.
@@ -4291,6 +4302,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         self._auto_alignment = 1
         self.optimize_code_speed = False
         self.resident_loops = False
+        self.array_sum = False
         self.scan_loops = False
         self.byte_transfer = False
         self.loop_ir = False
@@ -11483,6 +11495,8 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
 
     def _gen_for(self, stmt: ast.ForStmt) -> None:
         if self._fill_try(stmt):
+            return
+        if self.array_sum and array_sum.try_emit(self, stmt):
             return
         if (self.optimize_code_speed and self._byte_loop_address_taken is not None
                 and ir_loops.try_emit(self, stmt)):

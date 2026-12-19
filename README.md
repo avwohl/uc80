@@ -55,28 +55,28 @@ and `crt0.rel`; see [docs/compiler_options.md](https://github.com/avwohl/uc80/bl
 ## Binary Size and Tests
 
 The [CP/M suite](docs/corpus.md) runs **1,001 inputs** in both presets.
-The [current review](docs/retention_1000.md) tests each audited default
+The [current review](docs/speed_review.md#full-preset-audit) tests each audited default
 across 1,000 scored pairs. It also shows the original 500 and the 500
 additions separately. V7 `exp` still differs from the reference.
 
-The peer comparison below covers the published 0.10.6 compiler on the
-original 500 correct programs. Twelve had no
-passing competitor, leaving **488 comparisons** against the best correct
-result from [five other compilers](docs/corpus_peers.md).
+The [current comparison](docs/speed_review.md#best-peer-on-each-program)
+uses uc80 0.12.0. For each program, we compare uc80 with
+the best correct result from five other compilers. Times include
+startup and I/O. A program with no correct peer gives uc80 no win.
 
-| Preset | Measure | Wins | Ties | Losses |
-|---|---|---:|---:|---:|
-| `--opt-code-speed` | Whole-program cycles | 398 | 0 | 90 |
-| `--opt-code-size` | Linked image bytes | 431 | 1 | 56 |
+| Preset | Measure | Pairs | Wins | Ties | Losses |
+|---|---|---:|---:|---:|---:|
+| `--opt-code-speed` | Cycles | 831 | 702 | 0 | 129 |
+| `--opt-code-size` | Image bytes | 830 | 749 | 1 | 80 |
 
-The peer measurements come from the original comparison.
-Timings include startup and I/O. Compared with 0.10.5,
-[single-byte extraction](docs/byte_extract.md) reduced speed cycles
-by 1.935% and size bytes by 1.769% across the 500 correct pairs.
-All 275 changed programs use a common output helper.
+All six compilers gave correct output in both presets for 376 programs.
+In that group, uc80 won 315 speed comparisons and 321 size comparisons.
+See the [earlier comparison](docs/corpus_peers.md) and the
+[byte extraction study](docs/byte_extract.md) for the original set.
 The [1,000-program check](docs/retention_1000.md) led us to make
-this option experimental and limit short string replacement to size mode.
-Three [older optimizations](docs/benchmark_behavior.md) are now opt-in.
+byte extraction experimental and limit short string replacement to size mode.
+The [current review](docs/speed_review.md) explains why both
+presets use shared arguments again.
 See the [optimization survey](docs/optimization_survey.md),
 [retention rules](docs/optimization_policy.md) and [required checks](AGENTS.md).
 
