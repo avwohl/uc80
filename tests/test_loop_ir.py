@@ -1,20 +1,15 @@
 """Equivalence and rejection checks for the speed preset's typed loop path."""
 
-import importlib.util
-from pathlib import Path
 
 import pytest
 
-from uc80 import ir_loops, _loop_ir
+from uc80 import ir_loops
+from uc_core import loop_ir
 from .test_struct_return_abi import build_and_run, pytestmark as tools_required
 
 
-def test_runtime_compatibility_copy():
-    # Editable builds use the shared module. 0.5.0 wheels use the copy.
-    if importlib.util.find_spec("uc_core.loop_ir") is not None:
-        assert Path(ir_loops.ir.__file__).read_bytes() == Path(_loop_ir.__file__).read_bytes()
-    else:
-        assert ir_loops.ir is _loop_ir
+def test_shared_analysis():
+    assert ir_loops.ir is loop_ir
 
 
 @pytest.mark.parametrize("right", [True, False])
@@ -190,3 +185,38 @@ int main(void) {{
         a = expected(bits, left, False, 16, n * stride)
         b = expected(bits, right, True, 32, n * stride)
         assert line == f"{a:x} {b:x} 37", n
+
+
+@tools_required
+@pytest.mark.parametrize("state,high,bits,poly,accepted", [
+    ("unsigned char", "unsigned char", 8, 0x39, True),
+    ("unsigned short", "unsigned short", 16, 0x4c11, True),
+    ("unsigned short", "unsigned char", 16, 0x4c11, False),
+    ("unsigned char", "signed char", 8, 0x39, False),
+    ("unsigned char", "volatile unsigned char", 8, 0x39, False),
+])
+def test_masked_temporary_conversion(tmp_path, state, high, bits, poly, accepted):
+    code = f"""
+#include <stdio.h>
+int main(void) {{
+    unsigned j, i;
+    for (j = 0; j < 256; ++j) {{
+        {state} x = j * 257u;
+        for (i = 0; i < 8; ++i) {{
+            {high} top = x & {1 << (bits-1)}u;
+            x <<= 1;
+            if (top) x ^= {poly};
+        }}
+        printf("%u ", (unsigned)x);
+    }}
+    return 0;
+}}
+"""
+    opts = ("--opt-code-speed",)
+    baseline = build_and_run(tmp_path, code, opts + ("--no-loop-ir",), name="control")
+    result = build_and_run(tmp_path, code, opts)
+    assert result == baseline
+    if accepted:
+        assert list(map(int, result.split())) == [
+            expected(bits, poly, False, 8, j * 257) for j in range(256)]
+    assert ("CRCTAB" in (tmp_path / "t.mac").read_text()) == accepted

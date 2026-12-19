@@ -3,7 +3,7 @@
 from uc_core import ast, ast_legacy as lt
 from uc_core._const import int_value
 
-from .ast_opt import _FOLD_OPS, _INT, _LONG, _LLONG
+from uc_core.ast_optimizer import _FOLD_OPS, _INT, _LONG, _LLONG
 
 
 def scalar(opt, target):

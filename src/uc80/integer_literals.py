@@ -1,31 +1,10 @@
 """Select a type for an ordinary integer literal on the current target."""
 
 from uc_core import ast
-from uc_core._const import int_flags, int_value
+from uc_core._const import int_value
+from uc_core.integer_types import classify
 
 from . import bitint
-
-
-def classify(node, config) -> tuple[int, str, bool] | None:
-    """Return the value, type name and signedness, or None if no type fits."""
-    try:
-        value = int_value(node)
-    except ValueError:
-        return None
-    # C23 6.4.4.1. A suffix can exclude smaller types. Without U, only
-    # a nondecimal literal can use an unsigned type.
-    has_l, has_ll, unsigned, _ = int_flags(node)
-    nondecimal = node.value.text.startswith("0")
-    names = ("int", "long", "long long")
-    first = 2 if has_ll else 1 if has_l else 0
-    for name in names[first:]:
-        bound = 1 << (8 * config.sizeof_basic(name) - 1)
-        if not unsigned and -bound <= value < bound:
-            return value, name, True
-        # A folded unsigned expression can contain a negative value.
-        if (unsigned or nondecimal) and -bound <= value < 2 * bound:
-            return value, name, False
-    return None
 
 
 def with_sign(expr, config):

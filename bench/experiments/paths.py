@@ -2,9 +2,10 @@
 from uc_core import ast
 from uc_core.codegen_helpers import (function_params, iter_var_decls, resolve_type_from_decl,
                                      function_name, decl_storage_class)
-from . import known_args as ka, regcc
+from uc_core import known_args as ka
+from . import regcc
 from .byte_loops import _identifier, _integer, _op, _binary
-from .codegen import _ASSIGN_OPS
+from uc_core.ast_ops import ASSIGN_OPS as _ASSIGN_OPS
 
 NONNULL = object()
 
@@ -17,8 +18,9 @@ def address(expr):
     return isinstance(expr, ast.StringLiteral)
 
 
-def run(unit, keep):
-    info = ka.Analysis(unit, regcc.scan_program(unit, function_name), keep)
+def run(unit, keep, config):
+    info = ka.Analysis(unit, regcc.scan_program(unit, function_name), keep, config,
+                       lambda n: "_" + n.lower() in regcc.lib_asm_names())
     for name, body in info.bodies.items():
         if any(isinstance(x, (ast.GotoStmt, ast.LabelStmt,
                               ast.AsmStmt, ast.AsmDeclaration, ast.StmtExpr)) for x in ka.walk(body.fn.body)):

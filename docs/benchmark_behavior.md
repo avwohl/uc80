@@ -83,7 +83,7 @@ controls used for both the application study and the source rewrites.
 | Stream CRC | Specialized | Bypass [`try_emit_crc`](../src/uc80/byte_loops.py) for the outer byte loop. Leave inner loop analysis enabled. |
 | Byte shift and XOR | Specialized | Skip [`_emit_byte_shift_xor`](../src/uc80/codegen.py), which uses the carry from doubling an unsigned byte. |
 | Indexed byte stores | Specialized | Bypass [`try_emit_store`](../src/uc80/byte_loops.py), including its strided case. Other fill and loop transforms remain available. |
-| Compile-time calls | General | Pass `--no-call-eval` to disable [bounded interpretation](../src/uc80/call_eval.py) of direct calls. |
+| Compile-time calls | General | Pass `--no-call-eval` to disable [bounded interpretation](https://github.com/avwohl/uc_core/blob/main/src/uc_core/call_eval.py) of direct calls. |
 
 ## Equivalent source, different speed
 

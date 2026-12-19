@@ -76,7 +76,7 @@ for the official comparison.
 ## 4. Extend bounded compile-time evaluation cautiously
 
 Try evaluating small, pure calls over known, non-escaping arrays using
-[known arguments](../src/uc80/known_args.py) and [loop evaluation](../src/uc80/loop_eval.py).
+[known arguments](https://github.com/avwohl/uc_core/blob/main/src/uc_core/known_args.py) and [loop evaluation](https://github.com/avwohl/uc_core/blob/main/src/uc_core/loop_eval.py).
 Set fixed work and memory budgets before measuring. Require proven bounds
 and preserve externally visible effects. Test changed contents, lengths,
 runtime inputs, volatile reads and pointers passed to unknown calls.

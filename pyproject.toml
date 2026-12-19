@@ -8,14 +8,14 @@ backend-path = ["."]
 
 [project]
 name = "uc80"
-version = "0.13.0"
+version = "0.14.0"
 description = "ANSI C compiler targeting Z80/CP/M"
 readme = "README.md"
 license = "GPL-3.0-or-later"
 requires-python = ">=3.10"
 dependencies = [
     "upeepz80>=0.2.8",
-    "uc_core>=0.5.0",
+    "uc_core>=0.6.0",
     "um80>=0.4.4",
     "uplox>=3.3.0",
 ]

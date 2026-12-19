@@ -9,6 +9,25 @@ from shutil import copyfile
 TRIALS = {"stride": "speed", "paths": "size", "invariants": "speed", "divpair": "speed"}
 
 
+def local_invariants(package):
+    """Override the shared method only in the temporary Z80 subclass."""
+    from inspect import getsource
+    from uc_core.licm import LoopMotion
+    from retention import Control
+
+    file = package / "licm.py"
+    text = file.read_text()
+    if "    def _invariants(self, loop):" in text:
+        return
+    method = getsource(LoopMotion._invariants)
+    method = method.replace("from . import", "from uc_core import").replace("from .", "from uc_core.")
+    line = "class _Fn(LoopMotion):"
+    override = ("import copy, sys\nfrom uc_core import ast_legacy as lt\n"
+                "from uc_core.licm import _Cand, _Var, _op, _SKIP\n"
+                "from uc_core.ast_ops import _ident, _tok\n\n" + line + "\n" + method)
+    file.write_text(Control("licm", line, override).edit(text))
+
+
 def install(package, trial):
     """Apply one trial in an isolated compiler. Fail on changed patch sites."""
     from retention import Control
@@ -23,6 +42,8 @@ def install(package, trial):
         _divpair(change)
         return
     copyfile(Path(__file__).with_name(trial + ".py"), package / "trial.py")
+    if trial in ("stride", "invariants"):
+        local_invariants(package)
     start = "        self.declared = declared"
     if trial == "stride":
         change("licm", start, start + '''
@@ -38,12 +59,14 @@ def install(package, trial):
         args = "merged_ast, set(roots.keep) | set(roots.public) | set(roots.regcall or ())"
         # Keep the same safety checks if the test disables known arguments.
         change("main", "and args.known_args and not args.no_optimize", "and not args.no_optimize")
-        before = f"            from . import known_args\n            known_args.run({args})"
+        call_args = (args + ",\n                           type_config, "
+                     'external=lambda n: "_" + n.lower() in regcc.lib_asm_names()')
+        before = f"            from uc_core import known_args\n            specialized = known_args.run({call_args})"
         change("main", before, f"""            if args.known_args:
-                from . import known_args
-                known_args.run({args})
+                from uc_core import known_args
+                specialized = known_args.run({call_args})
             from . import trial
-            trial.run({args})""")
+            trial.run({args}, type_config)""")
 
 
 def _divpair(change):

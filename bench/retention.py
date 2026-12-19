@@ -225,9 +225,9 @@ def latest_compiler_change():
     """Reject stale local measurements after editing or rebuilding the compiler."""
     paths = [p for p in SOURCE.rglob("*")
              if p.suffix in {".py", ".h", ".mac", ".lib", ".rel"} and p.is_file()]
-    shared = importlib.util.find_spec("uc_core.loop_ir")
+    shared = importlib.util.find_spec("uc_core")
     if shared and shared.origin:
-        paths.append(Path(shared.origin))
+        paths.extend(Path(shared.origin).parent.glob("*.py"))
     return max(p.stat().st_mtime_ns for p in paths)
 
 

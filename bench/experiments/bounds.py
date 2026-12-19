@@ -6,11 +6,11 @@ from uc_core import ast
 from uc_core.codegen_helpers import function_name, function_param_names, iter_var_decls, decl_storage_class
 
 from . import rangediv
-from .addrcse import _unsafe
+from uc_core.address_reuse import _unsafe
 from .byte_loops import _identifier, _op
-from .known_args import walk
+from uc_core.known_args import walk
 from .narrow import _U16
-from .ranges import _stores_to
+from uc_core.ranges import _stores_to
 from .reglocals_gen import address_taken_names
 
 

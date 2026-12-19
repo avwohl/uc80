@@ -65,7 +65,7 @@ seed, so the work can be done at compile time. I followed the principle
 in [uplm80's typed constant arithmetic](https://github.com/avwohl/uplm80/blob/61fd958128bc6abbe652b6e4ad74bc4ede2ae917/uplm80/plm_types.py)
 of preserving target widths and conversions.
 
-The [uc80 evaluator](../src/uc80/loop_eval.py) uses the compiler's C
+The [uc80 evaluator](https://github.com/avwohl/uc_core/blob/main/src/uc_core/loop_eval.py) uses the compiler's C
 integer arithmetic. It follows a straight-line prefix of a function,
 including simple direct calls, to establish known values. Even a file
 static starts unknown until the evaluator sees an assignment. It

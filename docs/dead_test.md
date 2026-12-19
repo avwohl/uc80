@@ -6,7 +6,7 @@ Family J step 2 in [codegen_gap.md](codegen_gap.md) lists the change.
 
 ## The change
 
-`Uc80ASTOptimizer` in `src/uc80/ast_opt.py` deletes an `if` statement when:
+The shared `uc_core.ast_optimizer.ASTOptimizer` deletes an `if` statement if all these conditions apply.
 
 - the then-branch and the else-branch (if any) are empty (`;`, or blocks with only such statements).
 - the condition is on a list of node types that have no side effect: names, literals, unary and binary operators (no `++`, `--`, assignment or comma), `?:`, casts, indexes and member accesses. Other node types stay. The test of `uc_core` knows no comma expression, so `if ((g = 5, 0)) ;` lost the assignment.

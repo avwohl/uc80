@@ -29,8 +29,9 @@ def install(package, trial):
             base_lines = trial.promote(base_lines, free, env)""")
 
     elif trial == "typed":
-        start = '    def _optimize_binary(self, expr):'
-        change("ast_opt", start, '''    typed_arithmetic = False
+        start = "class Uc80ASTOptimizer(ASTOptimizer):"
+        change("ast_opt", start, start + """
+    typed_arithmetic = False
 
     def _optimize_expr(self, expr):
         if self.typed_arithmetic and isinstance(expr, ast.SizeofType):
@@ -41,15 +42,15 @@ def install(package, trial):
                 return size
         return super()._optimize_expr(expr)
 
-''' + start)
-        line = '        if (op in _FOLD_OPS and isinstance(expr.left, ast.IntLiteral)'
-        change("ast_opt", line, '''        if self.typed_arithmetic:
+    def _optimize_binary(self, expr):
+        if self.typed_arithmetic:
             from . import trial
-            result = trial.fold(self, expr, op)
+            result = trial.fold(self, expr, _op(expr))
             if result is not None:
                 self._changed = True
                 return result
-''' + line)
+        return super()._optimize_binary(expr)
+""")
         line = '            ast_opt.loop_unroll = not args.no_loop_unroll'
         change("main", line, line + '''
             ast_opt.typed_arithmetic = (args.opt_code_speed and not args.no_optimize and

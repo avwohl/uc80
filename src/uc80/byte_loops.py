@@ -6,31 +6,7 @@ from uc_core.volatility import children
 from .reglocals_gen import address_taken_names
 
 
-def _op(node):
-    op = getattr(node, "op", None)
-    return getattr(op, "text", op)
-
-
-def _identifier(node):
-    return node.name.text if isinstance(node, ast.Identifier) else None
-
-
-def _integer(node):
-    return int_value(node) if isinstance(node, ast.IntLiteral) else None
-
-
-def _binary(node, op):
-    return isinstance(node, ast.BinaryOp) and _op(node) == op
-
-
-def _body(node):
-    return node.items if isinstance(node, ast.CompoundStmt) else [node]
-
-
-def _expression(node):
-    if isinstance(node, ast.ExpressionStmt):
-        return node.expr
-    return node
+from uc_core.ast_ops import _op, _identifier, _integer, _binary, _body, _expression
 
 
 def _postfix(node, op):

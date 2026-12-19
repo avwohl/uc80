@@ -29,7 +29,7 @@ from uc_core import ast
 from uc_core import ast_legacy as lt
 from uc_core._const import int_value
 
-from .addrcse import _fields, _is_node
+from uc_core.ast_ops import _fields, _is_node
 from .markers import is_marker
 
 # up to this size a copy or fill is unrolled

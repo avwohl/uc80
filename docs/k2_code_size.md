@@ -56,7 +56,7 @@ Each loop is 6 to 12 bytes smaller. The programs `stanford-puzzle`, the `sort-*`
 
 ## Unrolling a short counted loop
 
-The AST optimizer of `uc_core` has a loop unroller for level 3. It never ran for a loop such as `for (i = 0; i < 4; i++)`. The tree wraps the init clause in an expression statement, and the unroller did not look inside. The class `Uc80ASTOptimizer` in `ast_opt.py` now has its own `_try_loop_unroll`.
+The AST optimizer of `uc_core` has a loop unroller for level 3. It never ran for a loop such as `for (i = 0; i < 4; i++)`. The tree wraps the init clause in an expression statement, and the unroller did not look inside. The shared `ASTOptimizer` now checks this form in `_try_loop_unroll`. The Z80 subclass supplies the cost estimate.
 
 The unroller applies these rules:
 

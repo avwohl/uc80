@@ -4,7 +4,8 @@ from uc_core import ast, ast_legacy as lt
 
 from .byte_loops import (_binary, _body, _byte, _expression, _identifier, _integer,
                          _load_pair, _local, _offsets_fit, _op, _store_pair)
-from .ir_loops import declaration, ir, require
+from .ir_loops import loop_types, ir
+from uc_core.loop_lower import declaration, require
 
 
 def _plan(gen, stmt):
@@ -53,7 +54,7 @@ def _plan(gen, stmt):
     counter = None
     init = _expression(stmt.init)
     if isinstance(init, ast.Declaration):
-        name, bits, start = declaration(gen, init)
+        name, bits, _, start = declaration(loop_types(gen), init)
         require(name == i and bits == 16)
         _, typ = resolve_type_from_decl(init.decl_specs, init.declarators[0].declarator)
         index_type = gen._expand_typedefs_deep(_to_legacy(typ))

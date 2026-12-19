@@ -11,13 +11,14 @@ Unix binaries stayed identical to 0.10.4.
 
 ## What the compiler proves
 
-The [C frontend adapter](../src/uc80/ir_loops.py) runs after the existing
-AST passes and before emitting instructions for the loop. It converts a
+The [Z80 adapter](../src/uc80/ir_loops.py) supplies types and costs.
+The [shared C frontend](https://github.com/avwohl/uc_core/blob/main/src/uc_core/loop_lower.py)
+runs after the AST passes and before instruction selection. It converts a
 small class of `for` loops and initialized `while` loops into typed
 three-address operations. A reversed comparison, an equivalent increment
 or a local variable holding a single bit can yield the same operations.
 
-The [shared analysis](../src/uc80/_loop_ir.py) represents entry, header,
+The [shared analysis](https://github.com/avwohl/uc_core/blob/main/src/uc_core/loop_ir.py) represents entry, header,
 body and exit as basic blocks. In static single assignment form, two
 phi nodes carry the counter and unsigned state around the loop. The
 analysis computes the number of iterations and the final counter value
@@ -41,11 +42,11 @@ existing code generator handles loops the analysis declines. This is a
 first use of SSA for pure integer loops. General control flow, memory
 operations and register allocation still use the existing compiler.
 
-The shared module lives in `uc_core.loop_ir` (commit `182478b`). The link above points to
-the identical compatibility copy shipped with uc80 for installations using
-uc_core 0.5.0. A [test](../tests/test_loop_ir.py) compares the two when
-the shared module is installed. Remove the copy once the minimum supported
-uc_core provides this API.
+Both targets use `uc_core.loop_ir`. The translator can track a local
+variable that saves masked bits before a shift. It checks that the mask
+fits the variable and that the test uses only bits in the model.
+The [Z80 tests](../tests/test_loop_ir.py) check the result in the emulator.
+See the [shared AST review](shared_ast.md) for the measurements.
 
 ## Independent measurements
 

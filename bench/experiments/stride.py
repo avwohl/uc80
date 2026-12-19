@@ -9,7 +9,7 @@ from uc_core import ast, ast_legacy as lt
 from uc_core.ast_optimizer import _binop
 from uc_core.volatility import children
 
-from .addrcse import _ident, _int, _tok
+from uc_core.ast_ops import _ident, _int, _tok
 from .byte_loops import _binary, _identifier, _integer, _op
 
 

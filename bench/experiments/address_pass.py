@@ -3,9 +3,11 @@ from copy import deepcopy
 
 from uc_core import ast, ast_legacy as lt
 from uc_core.volatility import children
-from .addrcse import _ident, _int, _tok, _unsafe
+from uc_core.ast_ops import _ident, _int, _tok
+from uc_core.address_reuse import _unsafe
 from .byte_loops import _identifier, _integer, _op
-from .licm import _Fn, _SKIP
+from uc_core.licm import _SKIP
+from .licm import _Fn
 
 
 def walk(node):

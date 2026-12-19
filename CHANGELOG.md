@@ -4,6 +4,14 @@ All notable changes to uc80 are recorded here. Versions follow
 `major.minor.patch`: the minor number is raised when a release changes the
 observable behaviour of a program uc80 compiles.
 
+## 0.14.0 — 2026-12-19
+
+- Use uc_core 0.6.0 or later for [shared AST optimizations](docs/shared_ast.md).
+  Keep the Z80 cost estimates and instruction selection in uc80.
+- Recognize equivalent integer loops that save masked bits before a shift.
+  The speed preset can use a table when the shared analysis proves the update.
+- Count functions with constant arguments only when the pass changes them.
+
 ## 0.13.0 — 2026-12-19
 
 - Fix a loss of the upper 32 bits of some integer literals with

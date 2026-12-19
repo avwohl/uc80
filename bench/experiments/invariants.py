@@ -4,7 +4,7 @@ from copy import deepcopy
 from uc_core import ast
 from uc_core.volatility import children
 from .byte_loops import _op, _binary, _identifier
-from .licm import _ASSIGN, _ARITH
+from uc_core.licm import _ASSIGN, _ARITH
 
 
 def walk(expr):

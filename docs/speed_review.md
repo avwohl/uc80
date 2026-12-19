@@ -72,7 +72,7 @@ stay out of public help.
 
 ### Arguments that all calls share
 
-The [argument analysis](../src/uc80/known_args.py) checks all direct
+The [argument analysis](https://github.com/avwohl/uc_core/blob/main/src/uc_core/known_args.py) checks all direct
 calls to a function. It can replace a parameter with a shared integer,
 a function designator or the address of a static object. The data at a
 known address can change. The compiler keeps the parameter if a
@@ -104,7 +104,7 @@ remains below 1% in the separate count for published methods.
 
 ### String length in a loop
 
-The [string analysis](../src/uc80/string_length.py) applies to the
+The [string analysis](https://github.com/avwohl/uc_core/blob/main/src/uc_core/string_length.py) applies to the
 standard library function `strlen`. The first test of the loop must
 call it. For example, `i < strlen(s) && ready` always reads the length
 first. In `ready && i < strlen(s)`, a false first operand can prevent
@@ -136,7 +136,7 @@ one routine count once.
 ### Consecutive squares
 
 For a step of one, `(i + 1)² = i² + 2i + 1`. For a step of minus one,
-`(i - 1)² = i² - 2i + 1`. The [square calculation](../src/uc80/square_step.py)
+`(i - 1)² = i² - 2i + 1`. The [square calculation](https://github.com/avwohl/uc_core/blob/main/src/uc_core/square_step.py)
 uses unsigned arithmetic for the update. It converts the result back
 to the original type at each use. This avoids signed overflow when the
 loop exits before it needs the next square.
@@ -178,7 +178,7 @@ We count `invariant-load` as a **published general method**.
 The new control isolates the extension for expressions that read an
 array. The compiler already moved some individual loads and products.
 
-The [analysis](../src/uc80/invariant_load.py) checks the initial value
+The [analysis](https://github.com/avwohl/uc_core/blob/main/src/uc_core/invariant_load.py) checks the initial value
 and bound of a counted loop. The body must execute at least once.
 The first expression must read the element. The array and the index
 must remain unchanged. A conditional read, a volatile object, a call
@@ -507,7 +507,7 @@ general array sum.
 
 In `algo-367`, the caller asks whether 12,769 is a perfect square.
 LLVM-Z80 supplies the answer to the output routine directly. uc80
-calculates it at runtime. The [integer evaluator](../src/uc80/loop_eval.py)
+calculates it at runtime. The [integer evaluator](https://github.com/avwohl/uc_core/blob/main/src/uc_core/loop_eval.py)
 does not accept a Boolean return type.
 
 In a copy, we changed the return type of `isPerfectSquare` from

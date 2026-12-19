@@ -55,7 +55,7 @@ for (int r = 1; r < height; ++r)
         a[r][c] = a[r-1][c] + c;
 ```
 
-The [row pass](../src/uc80/row_reuse.py) keeps the addresses of
+The [row pass](https://github.com/avwohl/uc_core/blob/main/src/uc_core/row_reuse.py) keeps the addresses of
 consecutive rows in local words. At each update, it copies the
 addresses that the next iteration can use again. It advances only
 the last address by one row. Reverse loops subtract the row size.

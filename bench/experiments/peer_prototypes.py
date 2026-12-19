@@ -109,6 +109,10 @@ def install(package, trials):
         before=True,
     )
 
+    if "mask" in trials:
+        from experiments import local_invariants
+        local_invariants(package)
+
     # Speed. Hoist a mask from an invariant bit test.
     insert(
         "mask", "licm",

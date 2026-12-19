@@ -1555,7 +1555,7 @@ def main() -> int:
         # one is an error that the code generator reports.
         if (ast_opt is not None and not args.no_empty_call
                 and not args.no_optimize):
-            from . import empty_calls
+            from uc_core import empty_calls
             n_empty = empty_calls.run(
                 merged_ast,
                 keep=set(roots.keep) | set(roots.public) | set(roots.isrs)
@@ -1582,14 +1582,15 @@ def main() -> int:
                 and not args.no_empty_loop_fold):
             skip = set(optnone_names) | {n for n, _, _ in sdcc_found.naked}
             if args.opt_code_speed and args.loop_eval:
-                from . import loop_eval
+                from uc_core import loop_eval
                 loop_eval.run(merged_ast, ast_opt, skip)
             if (not args.no_call_eval and not uses_atomic and type_config.ptr_size == 2
                     and not args.runtime_lib and not args.embed_lib and not args.isr_safe
                     and not sdcc_found.absolute and not sdcc_found.stack_calls):
-                from . import call_eval
+                from uc_core import call_eval
                 call_eval.run(merged_ast, ast_opt, skip | set(roots.keep)
                               | set(roots.public) | set(roots.regcall or ()))
+        specialized = 0
         if (ast_opt is not None and whole_program and (args.opt_code_speed or args.opt_code_size)
                 and enable_const_propagation and type_config.int_size == 2
                 and args.known_args and not args.no_optimize and not rom
@@ -1597,10 +1598,13 @@ def main() -> int:
                          or args.isr_safe or roots.isrs or optnone_all or optnone_names
                          or sdcc_found.absolute or sdcc_found.naked or sdcc_found.stack_calls
                          or args.asm_syntax == "sdas")):
-            from . import known_args
-            known_args.run(merged_ast, set(roots.keep) | set(roots.public) | set(roots.regcall or ()))
+            from uc_core import known_args
+            specialized = known_args.run(merged_ast, set(roots.keep) | set(roots.public) | set(roots.regcall or ()),
+                           type_config, external=lambda n: "_" + n.lower() in regcc.lib_asm_names())
+        # The driver applies the argument pass once, with all external roots.
+        # A second pass after inlining would bypass the checks above.
         gen = CodeGenerator(module_name, enable_shared_storage, enable_dead_elimination,
-                           enable_inlining, enable_const_propagation, whole_program,
+                           enable_inlining, enable_const_propagation=False, whole_program=whole_program,
                            embed_runtime=embed_runtime,
                            printf_features=printf_features,
                            scanf_features=scanf_features,
@@ -1872,8 +1876,8 @@ def main() -> int:
         if args.verbose:
             if gen.inlined_calls > 0:
                 print(f"  Inlined {gen.inlined_calls} call(s)")
-            if gen.constants_propagated > 0:
-                print(f"  Propagated {gen.constants_propagated} constant(s)")
+            if specialized:
+                print(f"  Specialized {specialized} function(s) with constant arguments")
             if gen.dead_functions_removed > 0:
                 print(f"  Eliminated {gen.dead_functions_removed} dead function(s)")
             if gen._regcc:

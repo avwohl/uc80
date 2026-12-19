@@ -61,7 +61,7 @@ types. The existing allocator handles ordinary pairs of 16-bit locals.
 
 ### Known arguments
 
-Before inlining, [call analysis](../src/uc80/known_args.py) checks every
+Before inlining, [call analysis](https://github.com/avwohl/uc_core/blob/main/src/uc_core/known_args.py) checks every
 direct call to a function in the whole program. It removes a parameter
 only if every caller supplies the same supported integer literal,
 compatible object address or function designator and the parameter can

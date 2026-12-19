@@ -274,7 +274,7 @@ The saved-high form is byte-for-byte unchanged at 3,063,253 cycles and
 [loop translator](../src/uc80/ir_loops.py) only admits a local temporary
 initialized by masking with 1, so the value survives conversion to its
 declared type. The `0x80` version falls outside that restriction before
-the [recurrence proof](../src/uc80/_loop_ir.py) runs. A future change
+the [recurrence proof](https://github.com/avwohl/uc_core/blob/main/src/uc_core/loop_ir.py) runs. A future change
 would need to model the conversion and subsequent use of the value,
 including negative cases. No fixture or extra spelling exception was
 added.

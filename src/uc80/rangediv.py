@@ -31,8 +31,9 @@ from uc_core import ast
 from uc_core import ast_legacy as lt
 from uc_core._const import _make_token
 
-from .addrcse import _fields, _is_node, _unsafe
-from .licm import _SKIP
+from uc_core.ast_ops import _fields, _is_node
+from uc_core.address_reuse import _unsafe
+from uc_core.licm import _SKIP
 
 _ASSIGN = ("=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=")
 

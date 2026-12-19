@@ -68,8 +68,8 @@ Code that reads a stream or waits for a sensor still has to do that work
 at runtime. This distinction matters when interpreting a benchmark
 compiled with a constant example input.
 
-The [implementation](../src/uc80/call_eval.py) uses the existing
-[integer loop evaluator](../src/uc80/loop_eval.py). It follows the initial
+The [implementation](https://github.com/avwohl/uc_core/blob/main/src/uc_core/call_eval.py) uses the existing
+[integer loop evaluator](https://github.com/avwohl/uc_core/blob/main/src/uc_core/loop_eval.py). It follows the initial
 declarations and a first statement in a caller. Each direct callee gets
 a private frame. Its integer locals may change, including in loops or
 branches, but array arguments are immutable and every index is checked.

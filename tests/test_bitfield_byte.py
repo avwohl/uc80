@@ -27,7 +27,8 @@ CPMEMU = REPO.parent / "cpmemu" / "src" / "cpmemu"
 def gen(src):
     """Code for ``src`` (which defines f); main calls f so it is kept,
     and the inliner is off so the body stays in _f."""
-    call = "f(1);" if "(int v)" in src else "f();"
+    # A literal argument lets the compiler generate a constant store.
+    call = "volatile int input = 1; f(input);" if "(int v)" in src else "f();"
     src += " int main(void) { %s return 0; }" % call
     return generate(_frontend_parse(src), enable_inlining=False)
 
