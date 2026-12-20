@@ -82,6 +82,11 @@ three steps.
    / ld B,H / ld C,L`` becomes ``inc BC / ld H,B / ld L,C`` (the same for DE
    and for ``dec``): HL holds the new value in both.  22 T-states become 14.
 
+19. Local value numbering. Remove repeated calculations if all live
+    register bytes would keep their values and no flag use can change.
+    A byte in a register can replace a repeated read. The presets use
+    this step unless ``--no-local-values`` is set.
+
 The pass turns off with ``--no-flow-opt``.
 """
 
@@ -98,6 +103,7 @@ except Exception:  # pragma: no cover - the pass is then off
 
 ENABLED = True
 DEAD_SLOT_LOADS = False
+LOCAL_VALUES = False
 STACK_FUNCS: dict = {}   # label -> bytes that a call of the C function reads
 CHAR_L = True       # step 15, --no-char-noext
 CMP_MEM = True      # step 9, --no-cmp-mem
@@ -1280,6 +1286,140 @@ def _flags_dead_after(rs: list[_R], start: int) -> bool:
     return False
 
 
+_INDEX_BYTE = re.compile(r"\(i[xy][+-]\d+\)")
+
+
+def _value_expr(r, args, regs):
+    """Return the destination and a key for a repeatable expression."""
+    def pair(name):
+        h, l = _PAIRS[name]
+        return regs[h], regs[l]
+
+    op = r.op
+    if op == "ld" and len(args) == 2 and (args[0] in _BIT or args[0] in _PAIRS):
+        dst, src = args
+        if _IMM.fullmatch(src):
+            return dst, ("constant", src)
+        if src in ("(hl)", "(de)", "(bc)"):
+            return dst, ("indirect", pair(src[1:-1]))
+        if _INDEX_BYTE.fullmatch(src) or _label_addr(r.ops[1]) is not None:
+            # Keep symbol names case sensitive. Writes to IX or IY end the region.
+            return dst, ("memory", r.ops[1])
+    elif op in ("inc", "dec") and len(args) == 1 and args[0] in _PAIRS:
+        return args[0], (op, pair(args[0]))
+    elif op == "add" and len(args) == 2 and args[0] == "hl" and args[1] in _PAIRS:
+        return "hl", (op, pair("hl"), pair(args[1]))
+    elif op in ("sub", "add", "xor", "and", "or") and r.wr == _BIT["a"]:
+        src = args[-1]
+        if src in _BIT or _IMM.fullmatch(src):
+            return "a", (op, regs["a"], regs.get(src, src))
+    return None
+
+
+def _local_values(rs: list[_R]) -> bool:
+    """Number expressions along a fall-through path in generated C code."""
+    if not STACK_FUNCS:
+        return False
+    # The compiler emits JR cc,$+3 to skip INC L. Both instructions
+    # end the region. Do not change other fixed jump distances.
+    if any(r.kind == "ins" and "$" in r.line and not (
+            r.op == "jr" and r.ops[-1:] == ["$+3"] and i + 1 < len(rs)
+            and _lc(rs[i + 1]) == ("inc", ("l",))) for i, r in enumerate(rs)):
+        return False
+
+    changed = in_function = False
+    inputs = {name: name for name in _REG8}
+    regs = inputs.copy()
+    numbers = {}
+    states = []
+    live, _ = _liveness(rs, track_swaps=True)
+    last_flags = -1
+
+    def reset():
+        regs.update(inputs)
+        numbers.clear()
+        states.clear()
+
+    for i, r in enumerate(rs):
+        if r.kind == "nop":
+            continue
+        if r.kind != "ins":
+            if r.kind == "label" and not r.op.startswith(("@", "??VOL")):
+                in_function = r.op in STACK_FUNCS
+            # This includes both fences around each volatile access.
+            reset()
+            continue
+        if not in_function:
+            continue
+
+        op, args = _lc(r)
+        if (op in ("cp", "bit") or (op in ("and", "or") and args == ("a",))
+                or (op in ("jr", "jp") and r.flow == "branch" and "$" not in r.line)):
+            # Keep the values on fall-through. Never erase a test or jump.
+            states.clear()
+            continue
+
+        before = regs.copy()
+        if op == "ld" and len(args) == 2 and args[0] in _BIT and args[1] in _BIT:
+            regs[args[0]] = regs[args[1]]
+        elif op == "ex" and args == ("de", "hl"):
+            regs["d"], regs["h"] = regs["h"], regs["d"]
+            regs["e"], regs["l"] = regs["l"], regs["e"]
+        elif (value := _value_expr(r, args, regs)) is not None:
+            dst, expr = value
+            targets = _PAIRS.get(dst, (dst,))
+            key = (len(targets), expr)
+            first = key not in numbers
+            number = numbers.setdefault(key, len(numbers))
+            for offset, reg in enumerate(targets):
+                regs[reg] = (number, offset)
+            if first:
+                # Preserve the first computation, including the first read.
+                states.clear()
+                continue
+            if (dst in _BIT and expr[0] in ("memory", "indirect")
+                    and regs[dst] != before[dst]):
+                held = next((k for k, v in before.items() if v == regs[dst]), None)
+                if held is not None and _allow():
+                    r.line = f"\tld\t{dst.upper()},{held.upper()}"
+                    changed = True
+        elif op in _ALU and r.wr == _BIT["a"]:
+            # An untracked input such as carry can differ at each use.
+            regs["a"] = ("unknown", i)
+            states.clear()
+            continue
+        else:
+            # Any store can alias a previous read. Calls, stack operations
+            # and instructions with unknown effects also end the region.
+            reset()
+            continue
+
+        if r.fw:
+            last_flags = i
+        # Limit the search for an equivalent state in long basic blocks.
+        states.append((i, before))
+        if len(states) > 16:
+            states.pop(0)
+        if not r.wr & live[i]:
+            continue
+        for start, old in states:
+            if any(live[i] & _BIT[k] and regs[k] != v for k, v in old.items()):
+                continue
+            if last_flags >= start and not _flags_dead_after(rs, i + 1):
+                continue
+            if _allow():
+                for ins in rs[start:i + 1]:
+                    if ins.kind == "ins":
+                        ins.dead = True
+                changed = True
+                # Restore the actual scratch values too. Only live bytes
+                # had to agree when we removed the instructions.
+                regs.update(old)
+                states.clear()
+            break
+    return changed
+
+
 def _zero_a(rs: list[_R]) -> bool:
     """Step 11: ``ld A,0`` becomes ``xor A`` (one byte less) when no flag
     is read afterwards."""
@@ -1736,6 +1876,9 @@ def _optimize_lines(lines: list[str]) -> str:
                 v = True
                 rs = _drop(rs)
                 rs = _parse(_text(rs))
+        if LOCAL_VALUES and _local_values(rs):
+            v = True
+            rs = _parse(_text(_drop(rs)))
         any_change = any_change or c or d or p or k or m or q or v
         if not (c or d or p or k or m or q or v):
             break

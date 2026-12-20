@@ -5,15 +5,16 @@ the usage synopsis. Use them to reproduce an optimization trial, compare
 generated assembly or narrow down a compiler regression. For normal
 builds see the [public options](compiler_options.md#optimization-presets).
 
-The [parser](../src/uc80/main.py) accepts **105 internal spellings**.
+The [parser](../src/uc80/main.py) accepts **106 internal command-line options**.
 Seven settings have a positive form and a negative form. Five
-switches control runtime or loop choices. The other 86 switches
+switches control runtime or loop choices. The other 87 switches
 disable individual passes or groups of passes.
 
 For a comparison keep all other flags and inputs fixed. See the
-[retention policy](optimization_policy.md), [preset audit](speed_review.md)
-and [review of local loads and table lookups](slot_optimization.md).
-Sixteen switches control decisions in the current audit. For six other
+[retention policy](optimization_policy.md), [preset audit](speed_review.md),
+[local loads and table lookups](slot_optimization.md) and
+[local value numbering](local_values.md).
+Seventeen switches control decisions in the current audit. For six other
 decisions, the test changes a private copy of the compiler.
 
 ## Public controls with related effects
@@ -24,14 +25,14 @@ two can affect compatibility with separately assembled code.
 
 ### Debugging
 
-| Spelling | Reason to use it |
+| Option | Reason to use it |
 |---|---|
 | `-O0`, `--no-optimize` | Two names for one setting. Bypass the final peephole optimizer, the two presets and some other passes. The earlier syntax-tree optimizer, inlining and constant propagation have their own guards and can still run. |
 | `--optnone NAMES` | Isolate particular functions or use `all`. Protects calls, the IX frame and function code when tracking a miscompile or debugging. See [function controls](optnone.md). |
 
 ### Separate compilation and interoperability
 
-| Spelling | Reason to use it |
+| Option | Reason to use it |
 |---|---|
 | `--no-whole-program` | Other objects can reference public functions. Restrict whole-program assumptions and link the runtime and startup separately. |
 | `--no-register-cc` | Use the stack convention for arguments when required by other code. |
@@ -68,7 +69,7 @@ both presets separately.
 
 ## Runtime and loop overrides
 
-| Spelling | Reason it exists |
+| Option | Reason it exists |
 |---|---|
 | `--size-helpers` | Allow smaller, slower multiply and divide routines in more places, including loops. No preset requests this override. |
 | `--fast-bss-clear` | Allow a push-based startup fill for at least 6,000 BSS bytes. The normal embedded startup is small. |
@@ -83,9 +84,9 @@ choices. They can isolate a compiler bug or reproduce a comparison.
 Some also suppress dependent passes. A test of one switch only measures
 an individual rule when the compiler holds the other decisions fixed.
 
-### Fifteen other controls in the current preset audit
+### Sixteen other controls in the current preset audit
 
-| Spelling | What it disables |
+| Option | What it disables |
 |---|---|
 | `--no-small-printf` | The small console formatter for simple literal formats in either preset. |
 | `--no-call-eval` | Compile-time evaluation of direct calls on known integer and array inputs in either preset. |
@@ -96,6 +97,7 @@ an individual rule when the compiler holds the other decisions fixed.
 | `--no-loop-ir` | Speed-mode CRC recurrence analysis for counted inner loops. |
 | `--no-loop-ir-regs` | Register allocation after a table lookup replaces an integer loop. The lookup stays in place. |
 | `--no-dead-slot-loads` | Removal of unused loads from stack slots and shared automatic storage in both presets. |
+| `--no-local-values` | Reuse of register values to avoid repeated reads and calculations in both presets. |
 | `--no-invariant-load` | Movement of a larger expression that includes an unchanged array element out of a loop in speed mode. |
 | `--no-string-length` | Reuse of a string length in a loop when the input cannot change in speed mode. |
 | `--no-square-step` | Addition to calculate the next square of an integer loop counter in speed mode. |
@@ -111,7 +113,7 @@ without adding more user options.
 
 ### Program analysis and control flow
 
-| Spelling | What it keeps or prevents |
+| Option | What it keeps or prevents |
 |---|---|
 | `--no-ast-optimize` | Skip the expression and statement optimizer and passes that depend on it. |
 | `--no-dead-elimination` | Keep functions the compiler believes unreachable. |
@@ -126,7 +128,7 @@ without adding more user options.
 
 ### Loops and memory
 
-| Spelling | What it keeps or prevents |
+| Option | What it keeps or prevents |
 |---|---|
 | `--no-licm` | Recompute loop-invariant integer expressions inside the loop. |
 | `--no-licm-load` | Keep invariant loads and row-address calculations inside loops. |
@@ -147,7 +149,7 @@ without adding more user options.
 
 ### Registers, frames and local instruction selection
 
-| Spelling | What it keeps or prevents |
+| Option | What it keeps or prevents |
 |---|---|
 | `--no-register-locals` | Keep locals in memory. |
 | `--no-byte-regs` | Restrict the registers available for byte locals. |
@@ -175,7 +177,7 @@ without adding more user options.
 
 ### Arithmetic and comparisons
 
-| Spelling | What it keeps or prevents |
+| Option | What it keeps or prevents |
 |---|---|
 | `--no-range-div` | Divide at runtime even when the dividend range determines the result. |
 | `--no-range-byte-cmp` | Compare byte-range loop counters as words. |
@@ -196,7 +198,7 @@ without adding more user options.
 
 ### Library calls
 
-| Spelling | What it keeps or prevents |
+| Option | What it keeps or prevents |
 |---|---|
 | `--no-void-putchar` | Call ordinary putchar when its result is discarded. |
 | `--no-printf-to-putchar` | Keep single-character printf calls. |

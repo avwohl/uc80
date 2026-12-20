@@ -860,6 +860,7 @@ def _add_optimizer_test_options(parser):
         "--no-byte-transfer", "--no-loop-ir", "--no-blockops", "--no-asm-dce",
         "--no-ast-optimize", "--no-row-reuse", "--no-array-sum", "--no-string-length",
         "--no-square-step", "--no-invariant-load", "--no-loop-ir-regs", "--no-dead-slot-loads",
+        "--no-local-values",
     ):
         parser.add_argument(flag, action="store_true", help=argparse.SUPPRESS)
 
@@ -2522,6 +2523,10 @@ def main() -> int:
             peep_flow.DEAD_SLOT_LOADS = (
                 (gen.optimize_code_speed or gen.optimize_code_size)
                 and not (args.no_dead_slot_loads or uses_atomic or uses_bitint))
+            peep_flow.LOCAL_VALUES = (
+                (gen.optimize_code_speed or gen.optimize_code_size)
+                and not (args.no_local_values or uses_atomic or uses_bitint
+                         or roots.isrs or args.isr_safe or sdcc_found.absolute))
             peep_flow.POP_CLEAN = not args.no_pop_cleanup
             peep_flow.GLOBAL_COPY = not args.no_cmp_mem
             peephole = _Peephole(PeepholeOptimizer())

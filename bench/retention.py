@@ -175,12 +175,14 @@ CONTROLS.update({
     "dead-slot-loads": Control("main", "args.no_dead_slot_loads", "True", "general", MODES,
                                "https://llvm.org/doxygen/DeadMachineInstructionElim_8cpp_source.html"),
     "loop-ir-regs": Control("main", "args.no_loop_ir_regs", "True"),
+    "local-values": Control("main", "args.no_local_values", "True", "general", MODES,
+                            "https://www.cs.cornell.edu/courses/cs4120/2021sp/lectures/28cse/lec28-sp19.pdf"),
 })
 SPEED_CONTROLS = ("outline-blocks", "compact-fmul", "fast-fadd", "fast-fdiv", "int-to-float", "fast-fmul",
                  "native-math", "small-printf", "call-eval", "known-args", "literal-output",
                  "byte-transfer", "scan-loops", "loop-ir", "row-reuse", "array-sum", "qsort-wr",
                  "string-length", "square-step", "invariant-load")
-LIVE_CONTROLS = (*SPEED_CONTROLS, "dead-slot-loads", "loop-ir-regs")
+LIVE_CONTROLS = (*SPEED_CONTROLS, "dead-slot-loads", "loop-ir-regs", "local-values")
 
 
 def add_trial_switch(edit, name):
