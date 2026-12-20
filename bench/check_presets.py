@@ -13,17 +13,22 @@ import retention_report as report
 from early_markdown import table
 
 SAVED = early.BENCH / "results/speed_presets.csv.gz"
-CONTROLS = {"on": retention.MODES, **{
-    name: retention.CONTROLS[name].modes for name in retention.LIVE_CONTROLS
-}}
 
 
-def read(records):
+def controls(names):
+    return {"on": retention.MODES, **{name: retention.CONTROLS[name].modes for name in names}}
+
+
+CONTROLS = controls(retention.LIVE_CONTROLS)
+
+
+def read(records, names=None):
     # Validate the same complete program inventory for every enabled and
     # disabled build, including the extra applications used for specializations.
     inventory = corpus.references()
     inventory["modbus"] = report.references()["modbus"]
-    return report.read_rows(records, CONTROLS, inventory=inventory, supplements=True)
+    expected = CONTROLS if names is None else controls(names)
+    return report.read_rows(records, expected, inventory=inventory, supplements=True)
 
 
 def measure(workers):
@@ -37,10 +42,10 @@ def measure(workers):
                 yield dict(row, compiler="policy-" + name)
 
 
-def check(rows):
+def check(rows, names=None):
     # Decide on the pooled pairs. Only specialized reviews may also cite
     # the separately checked non-benchmark applications.
-    reviews = report.results(rows, retention.LIVE_CONTROLS)
+    reviews = report.results(rows, retention.LIVE_CONTROLS if names is None else names)
     for result in reviews:
         if result.problems:
             raise ValueError(f"{result.control}/{result.mode}: {result.problems}")
@@ -85,8 +90,11 @@ def main():
     if args.saved:
         if args.o:
             parser.error("-o requires --check")
+        # The 0.12.0 archive predates the new controls. Never infer the
+        # expected controls from the rows that happen to be present.
+        names = retention.SPEED_CONTROLS if args.saved.resolve() == SAVED.resolve() else None
         with gzip.open(args.saved, "rt", newline="") as f:
-            return check(read(csv.DictReader(f)))
+            return check(read(csv.DictReader(f), names), names)
     if args.j < 1 or os.environ.get("UC80_BENCH_FLAGS") or not early.ticks_path().is_file():
         parser.error("use a positive worker count, check ticks and unset UC80_BENCH_FLAGS")
     before = retention.latest_compiler_change()

@@ -189,7 +189,8 @@ def main():
     action.add_argument("--saved", type=Path, nargs="?", const=CURRENT,
                         help="validate an archive offline (default: current inventory)")
     action.add_argument("--prepare", action="store_true", help="reconstruct C without running it")
-    ap.add_argument("--disable", help="pair with --no-NAME, leaving all other settings fixed")
+    ap.add_argument("--disable", action="append", default=[], metavar="NAME",
+                    help="compare each --no-NAME separately with the same enabled build")
     ap.add_argument("-j", type=int, default=6)
     ap.add_argument("-o", type=Path, help="fresh compressed measurement archive")
     args = ap.parse_args()
@@ -198,10 +199,12 @@ def main():
     if (args.disable and (args.host or args.prepare)) or (args.o and not args.check):
         ap.error("--disable requires --check or --saved, -o requires --check")
     controls = {"on": retention.MODES}
-    if args.disable:
-        if args.disable == "on" or not re.fullmatch("[a-z0-9-]+", args.disable):
+    for name in args.disable:
+        if name == "on" or not re.fullmatch("[a-z0-9-]+", name):
             ap.error("expected an optimization name without the --no- prefix")
-        controls[args.disable] = retention.MODES
+        if name in controls:
+            ap.error(f"duplicate control {name}")
+        controls[name] = retention.MODES
     if args.saved:
         rows = load(args.saved, controls)
     else:
@@ -223,7 +226,7 @@ def main():
         if os.environ.get("UC80_BENCH_FLAGS") or not early.ticks_path().exists():
             ap.error("check ticks path and unset UC80_BENCH_FLAGS")
         rows = read(measure(inputs, controls, args.j), controls)
-        dest = args.o or WORK / ("run-" + (args.disable or "on") + ".csv.gz")
+        dest = args.o or WORK / ("run-" + ("-".join(args.disable) or "on") + ".csv.gz")
         dest.parent.mkdir(parents=True, exist_ok=True)
         temp = dest.with_suffix(".tmp")
         report.save(rows, temp)
@@ -233,8 +236,8 @@ def main():
     if args.disable:
         print(table(["Group", "Off control", "Mode", "Pairs", "Wins", "Losses", "Cycles saved",
                      "Bytes saved", "≥1%", "≥5% cases", "Reviewed ≥5%"],
-                    [[group, *compare(data, args.disable, mode)]
-                     for group, data in cohorts(rows) for mode in retention.MODES],
+                    [[group, *compare(data, name, mode)]
+                     for group, data in cohorts(rows) for name in args.disable for mode in retention.MODES],
                     (3, 4, 5, 6, 7, 9, 10)))
 
 

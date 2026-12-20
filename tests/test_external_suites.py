@@ -88,6 +88,20 @@ def test_bench_version_probe_preserves_virtualenv(tmp_path, peer):
     assert Path(prefix.strip()).samefile(env)
 
 
+def test_bench_control_only_changes_measured_uc80_presets(tmp_path, peer):
+    from check_z80_bench import disable_pass, run_flags
+
+    path = tmp_path / "compilers.toml"
+    block = 'z80.minsize = ["--opt-code-size"]\nz80.speed = ["--opt-code-speed"]\n'
+    path.write_text("[peer]\n" + block + "[uc80]\n" + block + "[other]\n" + block)
+    with pytest.raises(ValueError):
+        disable_pass(path, "one --no-two")
+    disable_pass(path, "loop-ir-regs")
+    assert run_flags(path) == (["--opt-code-size", "--no-loop-ir-regs"],
+                               ["--opt-code-speed", "--no-loop-ir-regs"])
+    assert path.read_text().count(block) == 2
+
+
 def test_sdcc_template_header_and_variants(tmp_path):
     src = tmp_path / "example.c.in"
     src.write_bytes(b"/*\n Z80: bug/description\n type: int, long\n*/\n"

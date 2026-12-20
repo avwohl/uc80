@@ -12,6 +12,45 @@ def test_shared_analysis():
     assert ir_loops.ir is loop_ir
 
 
+@tools_required
+@pytest.mark.parametrize("loop", ["for (i=0; i<8; ++i)", "i=0; while (i<8)"])
+def test_lookup_register_control_keeps_table_and_exit_value(tmp_path, loop):
+    update = "++i;" if "while" in loop else ""
+    source = f"""
+#include <stdio.h>
+unsigned fold(unsigned value, unsigned char byte) {{
+    unsigned i;
+    value ^= byte;
+    {loop} {{
+        unsigned low = value & 1;
+        value >>= 1;
+        if (low) value ^= 0xb79du;
+        {update}
+    }}
+    return value + i;
+}}
+volatile unsigned seed = 485u;
+int main(void) {{
+    unsigned s = seed, k;
+    for (k=0; k<29; k++) s=fold(s,k);
+    printf("%u\\n",s);
+    return 0;
+}}
+"""
+    s = 485
+    for k in range(29):
+        s = (expected(16, 0xb79d, True, 8, s ^ k) + 8) & 65535
+    accesses = {}
+    for name, flags in [("on", ()), ("off", ("--no-loop-ir-regs",))]:
+        opts = ("--opt-code-speed", "--no-inlining", *flags)
+        assert build_and_run(tmp_path, source, opts, name=name) == f"{s}\n"
+        asm = (tmp_path / f"{name}.mac").read_text()
+        body = asm.split("\n_fold:")[1].split("@fold_ret:")[0]
+        assert "CRCREF" in body
+        accesses[name] = body.count("(??AUTO+")
+    assert accesses["on"] < accesses["off"]
+
+
 @pytest.mark.parametrize("right", [True, False])
 def test_byte_schedule_preserves_source(right):
     for width in (1, 2, 4):

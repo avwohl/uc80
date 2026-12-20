@@ -11,11 +11,11 @@ three steps.
 2. Dead register writes.  A backward liveness pass over the bytes A, B, C,
    D, E, H and L (the flags are not tracked) finds ``ld r,s`` and
    ``ld rr,n`` instructions whose result is never read, and deletes them.
-   Only a load from a register or a number goes: a memory read might be
-   volatile, the address of a symbol can be a link hook, and ``ld A,I``
-   sets the flags.  A call reads every register and writes every register, a
-   return reads every register, and a jump to a label outside the run reads
-   every register.  A run with an instruction that the effect tables do
+   The presets also check loads from nonvolatile local slots. Other
+   memory reads can be volatile, the address of a symbol can be a link
+   hook, and ``ld A,I`` sets the flags. The pass assumes that unknown
+   calls, returns and jumps outside the run read every register.
+   A run with an instruction that the effect tables do
    not know is left alone.
 3. Dead code.  An instruction behind an unconditional jump, a return or
    ``jp (HL)`` with no label between is deleted, and so is a jump to the
@@ -97,6 +97,7 @@ except Exception:  # pragma: no cover - the pass is then off
     _effect = None
 
 ENABLED = True
+DEAD_SLOT_LOADS = False
 STACK_FUNCS: dict = {}   # label -> bytes that a call of the C function reads
 CHAR_L = True       # step 15, --no-char-noext
 CMP_MEM = True      # step 9, --no-cmp-mem
@@ -114,6 +115,8 @@ def _allow() -> bool:
     return _COUNT[0] <= _LIMIT
 
 _BIT = {"a": 1, "b": 2, "c": 4, "d": 8, "e": 16, "h": 32, "l": 64}
+_DE = _BIT["d"] | _BIT["e"]
+_HL = _BIT["h"] | _BIT["l"]
 _ALL = 127
 _REG8 = tuple(_BIT)
 _PAIRS = {"bc": ("b", "c"), "de": ("d", "e"), "hl": ("h", "l")}
@@ -223,8 +226,8 @@ def _parse(lines: list[str]) -> list[_R]:
         r.rd = _mask(eff.reads)
         r.wr = _mask(eff.writes)
         if eff.swap_de_hl:
-            r.rd |= 8 | 16 | 32 | 64
-            r.wr |= 8 | 16 | 32 | 64
+            r.rd |= _DE | _HL
+            r.wr |= _DE | _HL
         r.flow = eff.flow
         r.target = eff.target
         r.cond = bool(eff.cond)
@@ -249,7 +252,7 @@ def _parse(lines: list[str]) -> list[_R]:
     return out
 
 
-def _liveness(rs: list[_R]):
+def _liveness(rs: list[_R], *, track_swaps=False):
     """live_out of every record."""
     n = len(rs)
     labels = {r.op: i for i, r in enumerate(rs) if r.kind == "label"}
@@ -303,6 +306,9 @@ def _liveness(rs: list[_R]):
             r = rs[i]
             if r.kind == "ins":
                 new = (out & ~r.wr) | r.rd
+                if track_swaps and r.op == "ex" and r.wr == _DE | _HL:
+                    # EX DE,HL moves D to H and E to L, and vice versa.
+                    new = (out & ~r.wr) | ((out & _DE) << 2) | ((out & _HL) >> 2)
                 if r.flow in ("return", "stop"):
                     new |= r.retmask
             else:
@@ -473,6 +479,35 @@ def _copy_prop(rs: list[_R]) -> bool:
     else:
         eligible = None
     return _cp_walk(rs, eligible, edge, None, True)
+
+
+_SLOT = re.compile(r"\((?:IX[+-]\d+|\?\?AUTO\+\d+)\)", re.I)
+
+
+def _dead_slot_loads(rs: list[_R]) -> bool:
+    """Remove a local load only if every destination byte is dead."""
+    candidates = []
+    in_function = fenced = False
+    for i, r in enumerate(rs):
+        if r.kind == "label":
+            # Each volatile access has its own fence, even across asm regions.
+            fenced = r.op.startswith("??VOL")
+            if not fenced and not r.op.startswith("@"):
+                in_function = r.op in STACK_FUNCS
+        elif r.kind == "ins":
+            if (in_function and not fenced and r.op == "ld" and not r.fw
+                    and r.wr and len(r.ops) == 2 and _SLOT.fullmatch(r.ops[1])):
+                candidates.append(i)
+            fenced = False
+    if not candidates:
+        return False
+    live, _ = _liveness(rs, track_swaps=True)
+    changed = False
+    for i in candidates:
+        if not (rs[i].wr & live[i]) and _allow():
+            rs[i].dead = True
+            changed = True
+    return changed
 
 
 def _dead_writes(rs: list[_R]) -> bool:
@@ -1643,6 +1678,9 @@ def _optimize_lines(lines: list[str]) -> str:
         d = _dead_writes(rs)
         if d:
             rs = _drop(rs)
+        if DEAD_SLOT_LOADS and _dead_slot_loads(rs):
+            rs = _drop(rs)
+            d = True
         k = _dead_code(rs)
         if k:
             rs = _drop(rs)

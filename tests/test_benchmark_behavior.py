@@ -77,7 +77,7 @@ def test_extra_inputs_cover_every_changed_call():
 
 def test_all_changed_calls_in_1000_have_fixed_and_runtime_controls():
     with gzip.open(check_presets.SAVED, "rt", newline="") as f:
-        rows = check_presets.read(csv.DictReader(f))
+        rows = check_presets.read(csv.DictReader(f), retention.SPEED_CONTROLS)
     for mode in retention.MODES:
         result = corpus.report.evaluate(rows, "call-eval", mode)
         assert {r[2] for r in result.changed} == calls.NAMES.keys()

@@ -2803,6 +2803,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         self.scan_loops = False
         self.byte_transfer = False
         self.loop_ir = False
+        self.loop_ir_regs = False
         self.enable_small_printf = False
         self._small_printf = None
         self.fast_embedded_runtime = False
@@ -6765,6 +6766,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             else None)
         self._byte_loop_return = None
         self._byte_loop_lowered = False
+        self._lookup_lowered = False
         self._size_slot_words = (set() if self.optimize_code_size and
                                  self._byte_loop_address_taken is not None else None)
         storage = decl_storage_class(func.decl_specs)
@@ -7014,7 +7016,8 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             self.ctx.emit_instr("ld", "HL,0")
             if self.type_config.int_size == 4:
                 self.ctx.emit_instr("ld", "DE,0")
-        if fwd_slots and (not self._byte_loop_lowered or self._byte_loop_return is not None):
+        lowered = self._byte_loop_lowered or self._lookup_lowered
+        if fwd_slots and (not lowered or self._byte_loop_return is not None):
             void_ret = (isinstance(return_type, lt.BasicType)
                         and return_type.name == "void") or (
                 _is_resolved_type(return_type) and return_type.kind == "basic"
@@ -7022,7 +7025,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             with self.dbg_clean(fwd_start):
                 regcc.forward_slots(self.ctx.lines, fwd_start, fwd_slots,
                                     fwd_init, end_dead=void_ret)
-                if use_shared_storage and not self._byte_loop_lowered:
+                if use_shared_storage and not lowered:
                     regcc.push_pop_slots(
                         self.ctx.lines, fwd_start,
                         [k[1] for k in fwd_slots if k[0] == "a"])
@@ -7037,7 +7040,9 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                         if kept:
                             self._rl_vars = [v for v in self._rl_vars
                                              if v.name not in kept]
-        if not self._byte_loop_lowered:
+        # A table lookup has no back edge. The allocator can see all its
+        # register uses. Other byte loops can carry private state across a jump.
+        if not self._byte_loop_lowered and (not self._lookup_lowered or self.loop_ir_regs):
             self._rl_finish(name, fwd_start, rl_entry_idx, not use_shared_storage)
         if self._size_slot_words and not any("$" in line.split(";", 1)[0]
                                              for line in self.ctx.lines[fwd_start:]):
@@ -7364,7 +7369,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                     and self._byte_loop_address_taken is not None
                     and isinstance(items[i+1], ast.WhileStmt)
                     and ir_loops.try_emit(self, items[i+1], items[i])):
-                self._byte_loop_lowered = True
+                self._lookup_lowered = True
                 i += 2
                 continue
             pair = (self._dm_pair(items[i], items[i + 1])
@@ -9999,7 +10004,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             return
         if (self.optimize_code_speed and self._byte_loop_address_taken is not None
                 and ir_loops.try_emit(self, stmt)):
-            self._byte_loop_lowered = True
+            self._lookup_lowered = True
             return
         if (self.enable_byte_stores and self._byte_loop_address_taken is not None
                 and byte_loops.try_emit_store(self, stmt)):

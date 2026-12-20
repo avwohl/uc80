@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import re
 import shlex
 import shutil
 import subprocess
@@ -34,6 +35,27 @@ def run_flags(path):
     return config["minsize"], config["speed"]
 
 
+def disable_pass(path, name):
+    """Add one control to the two measured presets in the temporary copy."""
+    if not re.fullmatch("[a-z0-9-]+", name):
+        raise ValueError("expected an optimization name without the --no- prefix")
+    text = path.read_text()
+    before = tomllib.loads(text)
+    flags = before["uc80"]["z80"]
+    for preset in ("minsize", "speed"):
+        flags[preset].append("--no-" + name)
+    # Check the complete result so a different compiler cannot change by accident.
+    start = text.index("[uc80]")
+    end = text.find("\n[", start)
+    end = len(text) if end < 0 else end
+    section = re.sub(r"(?m)^z80\.(minsize|speed)\s*=.*$",
+                     lambda m: f"z80.{m[1]} = {json.dumps(flags[m[1]])}", text[start:end])
+    changed = text[:start] + section + text[end:]
+    if tomllib.loads(changed) != before:
+        raise ValueError("review the upstream uc80 configuration")
+    path.write_text(changed)
+
+
 def python_launcher(bindir, executable):
     # The upstream version probe runs bin/python. A symlink here makes
     # Python look for pyvenv.cfg in the temporary benchmark directory.
@@ -46,6 +68,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("-j", "--jobs", type=int, default=4)
     ap.add_argument("-o", "--output", type=Path, help="save the upstream JSON results")
+    ap.add_argument("--disable", metavar="NAME", help="add --no-NAME to both uc80 presets")
     source_option(ap)
     args = ap.parse_args()
     root = import_suite("z80-bench", args.source)
@@ -63,6 +86,11 @@ def main():
             flags = run_flags(work / "compilers.toml")
         if flags != (["--opt-code-size"], ["--opt-code-speed"]):
             ap.error(f"review upstream uc80 preset flags {flags}")
+        if args.disable is not None:
+            try:
+                disable_pass(work / "compilers.toml", args.disable)
+            except ValueError as exc:
+                ap.error(str(exc))
         bindir = work / "bin"
         bindir.mkdir()
         python_launcher(bindir, sys.executable)

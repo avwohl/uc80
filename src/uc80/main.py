@@ -859,7 +859,7 @@ def _add_optimizer_test_options(parser):
         "--no-dead-store", "--no-call-eval", "--no-native-math", "--no-scan-loops",
         "--no-byte-transfer", "--no-loop-ir", "--no-blockops", "--no-asm-dce",
         "--no-ast-optimize", "--no-row-reuse", "--no-array-sum", "--no-string-length",
-        "--no-square-step", "--no-invariant-load",
+        "--no-square-step", "--no-invariant-load", "--no-loop-ir-regs", "--no-dead-slot-loads",
     ):
         parser.add_argument(flag, action="store_true", help=argparse.SUPPRESS)
 
@@ -1350,7 +1350,7 @@ def main() -> int:
             sdcc_compat.rewrite_sfr(ast, sdcc_found.sfrs, str(input_path))
             file_bitint = bool(bitint.SPELLING.search(source))
             uses_bitint |= file_bitint
-            if "_Atomic" in source and args.opt_code_speed:
+            if "_Atomic" in source and (args.opt_code_speed or args.opt_code_size):
                 from . import scan
                 uses_atomic |= scan.has_atomic(ast)
             sem_errors, sem_warnings = semcheck.check(
@@ -1714,6 +1714,7 @@ def main() -> int:
         gen.scan_loops = gen.optimize_code_speed and not (args.no_scan_loops or uses_atomic)
         gen.byte_transfer = gen.optimize_code_speed and not args.no_byte_transfer
         gen.loop_ir = gen.optimize_code_speed and not args.no_loop_ir
+        gen.loop_ir_regs = not (args.no_loop_ir_regs or uses_atomic or uses_bitint)
         gen.enable_byte_extract = (
             (gen.optimize_code_speed or gen.optimize_code_size)
             and args.byte_extract and not uses_atomic)
@@ -2518,6 +2519,9 @@ def main() -> int:
             peep_flow.BE16 = not args.no_be16
             peep_flow.EX_LOAD = not args.no_ex_load
             peep_flow.DEAD_ALU = not args.no_dead_alu
+            peep_flow.DEAD_SLOT_LOADS = (
+                (gen.optimize_code_speed or gen.optimize_code_size)
+                and not (args.no_dead_slot_loads or uses_atomic or uses_bitint))
             peep_flow.POP_CLEAN = not args.no_pop_cleanup
             peep_flow.GLOBAL_COPY = not args.no_cmp_mem
             peephole = _Peephole(PeepholeOptimizer())

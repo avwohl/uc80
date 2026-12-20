@@ -184,16 +184,36 @@ def test_retired_controls_are_only_for_recorded_studies(monkeypatch):
 
 def test_audited_presets_meet_policy_on_the_complete_inventory(capsys):
     with gzip.open(presets.SAVED, "rt", newline="") as f:
-        rows = presets.read(csv.DictReader(f))
-    assert presets.check(rows) == 0
+        rows = presets.read(csv.DictReader(f), run.SPEED_CONTROLS)
+    assert presets.check(rows, run.SPEED_CONTROLS) == 0
     assert capsys.readouterr().out.strip() in (BENCH.parent / "docs/speed_review.md").read_text()
-    for result in report.results(rows, run.LIVE_CONTROLS):
+    for result in report.results(rows, run.SPEED_CONTROLS):
         assert result.excluded == ["exp"]
         assert len(result.unix) == len(presets.corpus.references()) - 1
         assert set(result.pairs) >= report.SUPPLEMENTS
         assert result.accepted
         if result.decision == "Published":
             assert result.publication and not report.general_pass(result.unix)
+
+
+def test_slot_controls_keep_applications_out_of_the_corpus_means():
+    names = ("dead-slot-loads", "loop-ir-regs")
+    controls = dict.fromkeys(("on", *names), run.MODES)
+    rows = presets.corpus.load(BENCH / "results/slot_controls.csv.gz", controls)
+    with gzip.open(BENCH / "results/slot_applications.csv.gz", "rt", newline="") as f:
+        apps = report.read_rows(csv.DictReader(f), controls, supplements=True,
+                                inventory={"modbus": report.references()["modbus"]})
+    assert all(row["status"] == "PASS" for row in apps.values())
+    assert presets.check(rows | apps, names) == 0
+    for result in report.results(rows | apps, names):
+        assert len(result.unix) == 1000
+        assert result.excluded == ["exp"]
+        if result.control == "dead-slot-loads":
+            assert result.publication
+        else:
+            assert result.independent == {"ir-sensor", "ir-flight", "modbus"}
+    for mode in run.MODES:
+        assert not report.evaluate(rows, "loop-ir-regs", mode).changed
 
 
 def test_publication_is_separate_from_the_threshold_and_never_excuses_errors(monkeypatch, capsys):

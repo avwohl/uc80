@@ -5,16 +5,16 @@ the usage synopsis. Use them to reproduce an optimization trial, compare
 generated assembly or narrow down a compiler regression. For normal
 builds see the [public options](compiler_options.md#optimization-presets).
 
-The [parser](../src/uc80/main.py) accepts **103 internal spellings**.
+The [parser](../src/uc80/main.py) accepts **105 internal spellings**.
 Seven settings have a positive form and a negative form. Five
-switches control runtime or loop choices. The other 84 switches
+switches control runtime or loop choices. The other 86 switches
 disable individual passes or groups of passes.
 
 For a comparison keep all other flags and inputs fixed. See the
-[retention policy](optimization_policy.md) and [preset audit](speed_review.md).
-Fourteen switches control decisions in the preset audit. For six other
+[retention policy](optimization_policy.md), [preset audit](speed_review.md)
+and [review of local loads and table lookups](slot_optimization.md).
+Sixteen switches control decisions in the current audit. For six other
 decisions, the test changes a private copy of the compiler.
-Measure each optimization with all other settings fixed.
 
 ## Public controls with related effects
 
@@ -83,7 +83,7 @@ choices. They can isolate a compiler bug or reproduce a comparison.
 Some also suppress dependent passes. A test of one switch only measures
 an individual rule when the compiler holds the other decisions fixed.
 
-### Thirteen other controls in the current preset audit
+### Fifteen other controls in the current preset audit
 
 | Spelling | What it disables |
 |---|---|
@@ -94,6 +94,8 @@ an individual rule when the compiler holds the other decisions fixed.
 | `--no-scan-loops` | Speed-mode byte searches using register state or block scans. |
 | `--no-byte-transfer` | Speed-mode block copies and fills controlled by pre-decremented counters. |
 | `--no-loop-ir` | Speed-mode CRC recurrence analysis for counted inner loops. |
+| `--no-loop-ir-regs` | Register allocation after a table lookup replaces an integer loop. The lookup stays in place. |
+| `--no-dead-slot-loads` | Removal of unused loads from stack slots and shared automatic storage in both presets. |
 | `--no-invariant-load` | Movement of a larger expression that includes an unchanged array element out of a loop in speed mode. |
 | `--no-string-length` | Reuse of a string length in a loop when the input cannot change in speed mode. |
 | `--no-square-step` | Addition to calculate the next square of an integer loop counter in speed mode. |

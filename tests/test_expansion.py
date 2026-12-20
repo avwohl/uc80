@@ -106,7 +106,7 @@ def test_saved_1000_have_distinct_programs_and_match_every_enabled_build():
 
     baseline = corpus.load(corpus.CURRENT, {"on": corpus.retention.MODES})
     with gzip.open(check_presets.SAVED, "rt", newline="") as f:
-        audit = check_presets.read(csv.DictReader(f))
+        audit = check_presets.read(csv.DictReader(f), corpus.retention.SPEED_CONTROLS)
     assert len(baseline) == 2002
     assert all(audit[key] == row for key, row in baseline.items())
     for mode in corpus.retention.MODES:

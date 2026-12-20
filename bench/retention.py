@@ -172,11 +172,15 @@ CONTROLS.update({
     "row-reuse": Control("main", "args.no_row_reuse", "True"),
     "array-sum": Control("main", "args.no_array_sum", "True"),
     "qsort-wr": Control("main", "args.no_qsort_wr", "True", modes=MODES),
+    "dead-slot-loads": Control("main", "args.no_dead_slot_loads", "True", "general", MODES,
+                               "https://llvm.org/doxygen/DeadMachineInstructionElim_8cpp_source.html"),
+    "loop-ir-regs": Control("main", "args.no_loop_ir_regs", "True"),
 })
-LIVE_CONTROLS = ("outline-blocks", "compact-fmul", "fast-fadd", "fast-fdiv", "int-to-float", "fast-fmul",
+SPEED_CONTROLS = ("outline-blocks", "compact-fmul", "fast-fadd", "fast-fdiv", "int-to-float", "fast-fmul",
                  "native-math", "small-printf", "call-eval", "known-args", "literal-output",
                  "byte-transfer", "scan-loops", "loop-ir", "row-reuse", "array-sum", "qsort-wr",
                  "string-length", "square-step", "invariant-load")
+LIVE_CONTROLS = (*SPEED_CONTROLS, "dead-slot-loads", "loop-ir-regs")
 
 
 def add_trial_switch(edit, name):

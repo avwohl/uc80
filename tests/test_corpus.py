@@ -65,3 +65,29 @@ def test_assertions_cannot_embed_control_or_checkout_paths(monkeypatch, tmp_path
         folder = tmp_path / key
         names = corpus.Compiler(key).build([folder / "unix.c"], [], [], folder, "speed")
         assert names == [Path("unix.c")]
+
+
+def test_multiple_controls_are_independent(monkeypatch, capsys):
+    controls = ["dead-slot-loads", "loop-ir-regs"]
+    monkeypatch.delenv("UC80_BENCH_FLAGS", raising=False)
+    for name in controls:
+        for mode in MODES:
+            assert corpus.Compiler(name)._flags(mode) == ["--opt-code-" + mode, "--no-" + name]
+
+    def load(path, expected):
+        assert expected == dict.fromkeys(["on", *controls], MODES)
+        return {(name, mode, "abs"): dict(status="PASS", cycles="100", image="10", bss="2", binary="same")
+                for name in expected for mode in MODES}
+
+    monkeypatch.setattr(corpus, "load", load)
+    args = ["corpus.py", "--saved", "--disable", controls[0], "--disable", controls[1]]
+    monkeypatch.setattr(sys, "argv", args)
+    corpus.main()
+    text = capsys.readouterr().out
+    for name in controls:
+        for mode in MODES:
+            assert f"| {name} | {mode} | 1 |" in text
+    monkeypatch.setattr(sys, "argv", [*args, "--disable", controls[0]])
+    with pytest.raises(SystemExit) as exc:
+        corpus.main()
+    assert exc.value.code == 2
