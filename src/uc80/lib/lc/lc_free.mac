@@ -18,11 +18,13 @@ PRTSTR	EQU	9
 ; the free blocks next to it.
 ; ============================================================
 	PUBLIC	_free
+	PUBLIC	__free_reg
 _free:
 	POP	DE		; return address
 	POP	HL		; payload
 	PUSH	HL
 	PUSH	DE
+__free_reg:		; HL = payload. Save IX before the call to __free_hl.
 	PUSH	IX
 	CALL	__free_hl
 	POP	IX

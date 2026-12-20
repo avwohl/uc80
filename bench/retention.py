@@ -177,12 +177,14 @@ CONTROLS.update({
     "loop-ir-regs": Control("main", "args.no_loop_ir_regs", "True"),
     "local-values": Control("main", "args.no_local_values", "True", "general", MODES,
                             "https://www.cs.cornell.edu/courses/cs4120/2021sp/lectures/28cse/lec28-sp19.pdf"),
+    "libc-regs": Control("main", "args.no_libc_regs", "True", "general", MODES,
+                         "https://llvm.org/docs/LangRef.html#calling-conventions"),
 })
 SPEED_CONTROLS = ("outline-blocks", "compact-fmul", "fast-fadd", "fast-fdiv", "int-to-float", "fast-fmul",
                  "native-math", "small-printf", "call-eval", "known-args", "literal-output",
                  "byte-transfer", "scan-loops", "loop-ir", "row-reuse", "array-sum", "qsort-wr",
                  "string-length", "square-step", "invariant-load")
-LIVE_CONTROLS = (*SPEED_CONTROLS, "dead-slot-loads", "loop-ir-regs", "local-values")
+LIVE_CONTROLS = (*SPEED_CONTROLS, "dead-slot-loads", "loop-ir-regs", "local-values", "libc-regs")
 
 
 def add_trial_switch(edit, name):

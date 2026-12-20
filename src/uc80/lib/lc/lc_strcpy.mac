@@ -14,6 +14,7 @@ PRTSTR	EQU	9
 ; Returns: dest
 ; ============================================================
 	PUBLIC	_strcpy
+	PUBLIC	__strcpy_reg
 _strcpy:
 	POP	BC		; return address
 	POP	DE		; DE = dest
@@ -21,6 +22,7 @@ _strcpy:
 	PUSH	HL
 	PUSH	DE
 	PUSH	BC
+__strcpy_reg:		; DE = destination, HL = source
 	PUSH	DE		; return value
 	XOR	A
 _strcpy_loop:

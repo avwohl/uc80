@@ -5,16 +5,16 @@ the usage synopsis. Use them to reproduce an optimization trial, compare
 generated assembly or narrow down a compiler regression. For normal
 builds see the [public options](compiler_options.md#optimization-presets).
 
-The [parser](../src/uc80/main.py) accepts **106 internal command-line options**.
+The [parser](../src/uc80/main.py) accepts **107 internal command-line options**.
 Seven settings have a positive form and a negative form. Five
-switches control runtime or loop choices. The other 87 switches
+switches control runtime or loop choices. The other 88 switches
 disable individual passes or groups of passes.
 
 For a comparison keep all other flags and inputs fixed. See the
 [retention policy](optimization_policy.md), [preset audit](speed_review.md),
-[local loads and table lookups](slot_optimization.md) and
-[local value numbering](local_values.md).
-Seventeen switches control decisions in the current audit. For six other
+[local loads and table lookups](slot_optimization.md),
+[local value reuse](local_values.md) and [library calls](libc_registers.md).
+Eighteen switches control decisions in the current audit. For six other
 decisions, the test changes a private copy of the compiler.
 
 ## Public controls with related effects
@@ -84,7 +84,7 @@ choices. They can isolate a compiler bug or reproduce a comparison.
 Some also suppress dependent passes. A test of one switch only measures
 an individual rule when the compiler holds the other decisions fixed.
 
-### Sixteen other controls in the current preset audit
+### Seventeen other controls in the current preset audit
 
 | Option | What it disables |
 |---|---|
@@ -98,6 +98,7 @@ an individual rule when the compiler holds the other decisions fixed.
 | `--no-loop-ir-regs` | Register allocation after a table lookup replaces an integer loop. The lookup stays in place. |
 | `--no-dead-slot-loads` | Removal of unused loads from stack slots and shared automatic storage in both presets. |
 | `--no-local-values` | Reuse of register values to avoid repeated reads and calculations in both presets. |
+| `--no-libc-regs` | Register arguments for direct calls to CP/M library routines in both presets. |
 | `--no-invariant-load` | Movement of a larger expression that includes an unchanged array element out of a loop in speed mode. |
 | `--no-string-length` | Reuse of a string length in a loop when the input cannot change in speed mode. |
 | `--no-square-step` | Addition to calculate the next square of an integer loop counter in speed mode. |

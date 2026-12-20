@@ -16,6 +16,7 @@
 ; Returns: 0
 ; ============================================================
 	PUBLIC	__puts_s
+	PUBLIC	__puts_s_hl
 __puts_s:
 	LD	HL,2
 	ADD	HL,SP
@@ -23,6 +24,7 @@ __puts_s:
 	INC	HL
 	LD	H,(HL)
 	LD	L,E
+__puts_s_hl:		; HL = string
 __puts_s_loop:
 	LD	A,(HL)
 	OR	A

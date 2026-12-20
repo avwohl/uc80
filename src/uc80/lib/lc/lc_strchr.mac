@@ -14,6 +14,7 @@ PRTSTR	EQU	9
 ; Returns: pointer to char, or NULL if not found
 ; ============================================================
 	PUBLIC	_strchr
+	PUBLIC	__strchr_reg
 _strchr:
 	POP	BC		; return address
 	POP	HL		; HL = s
@@ -21,6 +22,7 @@ _strchr:
 	PUSH	DE
 	PUSH	HL
 	PUSH	BC
+__strchr_reg:		; HL = string, E = character
 _strchr_loop:
 	LD	A,(HL)
 	CP	E

@@ -860,7 +860,7 @@ def _add_optimizer_test_options(parser):
         "--no-byte-transfer", "--no-loop-ir", "--no-blockops", "--no-asm-dce",
         "--no-ast-optimize", "--no-row-reuse", "--no-array-sum", "--no-string-length",
         "--no-square-step", "--no-invariant-load", "--no-loop-ir-regs", "--no-dead-slot-loads",
-        "--no-local-values",
+        "--no-local-values", "--no-libc-regs",
     ):
         parser.add_argument(flag, action="store_true", help=argparse.SUPPRESS)
 
@@ -1686,6 +1686,14 @@ def main() -> int:
         gen.enable_rl_addr_taken = not args.no_rl_addr_taken
         gen.enable_range_div = not args.no_range_div
         gen.optimize_code_speed = args.opt_code_speed and not args.no_optimize
+        gen.libc_regs = (
+            (gen.optimize_code_speed or gen.optimize_code_size)
+            and whole_program and embed_runtime and embed_startup
+            and gen.register_cc and type_config == Z80_CPM
+            and not (args.no_libc_regs or args.startup_lib or args.runtime_lib
+                     or args.embed_lib or mac_files or rom or args.asm_syntax == "sdas"
+                     or roots.isrs or args.isr_safe or sdcc_found.naked
+                     or sdcc_found.absolute or sdcc_found.stack_calls or uses_atomic or uses_bitint))
         gen.invariant_load = (gen.optimize_code_speed and not args.no_invariant_load
                               and type_config.int_size == type_config.ptr_size == 2
                               and not (uses_atomic or uses_bitint or roots.isrs or args.isr_safe

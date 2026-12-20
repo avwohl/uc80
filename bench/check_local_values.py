@@ -1,4 +1,4 @@
-"""Measure how reuse of register values affects complete upstream programs."""
+"""Compare register optimizations on complete upstream programs."""
 
 import argparse
 import os
@@ -31,15 +31,18 @@ static size_t read_input(char *buf, size_t count) {
 """
 
 
+def archive_input(root, project, path):
+    # sources() has verified the complete archive, including its data files.
+    with tarfile.open(root / (project + ".tar.gz")) as archive:
+        member, = [m for m in archive if m.name.partition("/")[2] == path]
+        return archive.extractfile(member).read().decode("ascii")
+
+
 def programs():
     root = corpus.WORK / "archives"
     js = expansion.sources(root, "jsmn")
-    # sources() has verified the complete archive, including the manifest.
-    with tarfile.open(root / "jsmn.tar.gz") as archive:
-        member, = [m for m in archive if m.name.partition("/")[2] == "library.json"]
-        manifest = archive.extractfile(member).read().decode("ascii")
     yield js, ["example/jsondump.c"], {
-        "jsondump, manifest": manifest,
+        "jsondump, manifest": archive_input(root, "jsmn", "library.json"),
         "jsondump, nested array": "[[]]\n",
         "jsondump, order": ('{"id":184,"items":[{"sku":"A1","qty":5},{"sku":"B2","qty":0}],'
                             '"tax":null,"paid":true}\n'),
@@ -54,6 +57,11 @@ def programs():
         "Partcl, procedure": "proc square {x} {return [* $x $x]}\nputs [square 9]\n",
     }
     yield expansion.sources(root, "regex"), ["re.c", "tests/test1.c"], {"tiny-regex-c": ""}
+    ini = expansion.sources(root, "inih")
+    yield ini, ["ini.c", "examples/ini_example.c"], {
+        "inih, test.ini": archive_input(root, "inih", "examples/test.ini"),
+    }
+    yield ini, ["ini.c", "tests/unittest_string.c"], {"inih, strings": ""}
 
 
 def prepare(work, files, sources, inputs):
@@ -65,6 +73,8 @@ def prepare(work, files, sources, inputs):
                    check=True, capture_output=True)
     expected = {}
     for name, stdin in inputs.items():
+        if sources[-1] == "examples/ini_example.c":
+            (work / "test.ini").write_text(stdin)
         host = subprocess.run(["./host"], input=stdin, cwd=work, text=True,
                               capture_output=True, check=True, timeout=10)
         if not host.stdout or host.stderr or "?!" in host.stdout:
@@ -79,10 +89,25 @@ def prepare(work, files, sources, inputs):
     if sources[-1] == "tests/test1.c":
         # size_t is unsigned int on this target. The host uses unsigned long.
         (work / sources[-1]).write_text(files[sources[-1]].replace("%lu", "%u"))
+    if sources[0] == "ini.c":
+        # The CP/M isspace macro can evaluate *--end more than once.
+        # Use the function, as in the corpus driver.
+        text = files["ini.c"].replace("#include <ctype.h>", "#include <ctype.h>\n#undef isspace")
+        (work / "ini.c").write_text(text)
+    if sources[-1] == "examples/ini_example.c":
+        # Send the same file through the console to the string parser.
+        text = files[sources[-1]].replace("int main(int argc, char* argv[])", READER + "\nint main(void)")
+        text = text.replace("configuration config;", """configuration config;
+    static char input[1024];
+    read_input(input, sizeof(input)-1);""")
+        text = text.replace('ini_parse("test.ini",', 'ini_parse_string(input,')
+        if "ini_parse_string(input," not in text or any(len(s) >= 1024 for s in inputs.values()):
+            raise ValueError("review the console port of ini_example")
+        (work / sources[-1]).write_text(text)
     return expected
 
 
-def check(program):
+def check(program, control):
     files, sources, inputs = program
     rows = []
     with tempfile.TemporaryDirectory(dir=corpus.WORK) as tmp:
@@ -91,7 +116,7 @@ def check(program):
         code = [work / path for path in sources]
         for mode in retention.MODES:
             data = {name: [] for name in inputs}
-            for key in ("local-values", "on"):
+            for key in (control, "on"):
                 build = corpus.Compiler(key).build(code, [], ["."], work, mode)
                 if not build.ok:
                     raise ValueError(build.log)
@@ -111,10 +136,12 @@ def check(program):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-j", type=int, default=3)
+    parser.add_argument("--disable", choices=("local-values", "libc-regs"), default="local-values")
     args = parser.parse_args()
     if args.j < 1 or os.environ.get("UC80_BENCH_FLAGS") or not early.ticks_path().is_file():
         parser.error("use a positive worker count, check ticks and unset UC80_BENCH_FLAGS")
     with ThreadPoolExecutor(args.j) as pool:
-        rows = [row for group in pool.map(check, programs()) for row in group]
+        groups = pool.map(lambda program: check(program, args.disable), programs())
+        rows = [row for group in groups for row in group]
     print(table(["Program", "Preset", "Cycles off", "Cycles on", "Bytes off", "Bytes on"],
                 rows, range(2, 6)))

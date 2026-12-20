@@ -14,6 +14,7 @@ PRTSTR	EQU	9
 ; Returns: dest
 ; ============================================================
 	PUBLIC	_memmove
+	PUBLIC	__memmove_reg
 _memmove:
 	POP	AF		; return address
 	POP	DE		; DE = dest
@@ -23,6 +24,7 @@ _memmove:
 	PUSH	HL
 	PUSH	DE
 	PUSH	AF
+__memmove_reg:		; DE = destination, HL = source, BC = count
 	PUSH	DE		; return value
 	LD	A,B
 	OR	C

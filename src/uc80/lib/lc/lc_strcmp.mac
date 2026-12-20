@@ -14,6 +14,7 @@ PRTSTR	EQU	9
 ; Returns: <0 if s1<s2, 0 if s1==s2, >0 if s1>s2
 ; ============================================================
 	PUBLIC	_strcmp
+	PUBLIC	__strcmp_reg
 _strcmp:
 	POP	BC		; return address
 	POP	DE		; DE = s1
@@ -21,6 +22,7 @@ _strcmp:
 	PUSH	HL
 	PUSH	DE
 	PUSH	BC
+__strcmp_reg:		; DE = first string, HL = second string
 _strcmp_loop:
 	LD	A,(DE)
 	CP	(HL)

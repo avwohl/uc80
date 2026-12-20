@@ -14,6 +14,7 @@ PRTSTR	EQU	9
 ; Returns: <0 if s1<s2, 0 if s1==s2, >0 if s1>s2
 ; ============================================================
 	PUBLIC	_memcmp
+	PUBLIC	__memcmp_reg
 _memcmp:
 	POP	AF		; return address
 	POP	DE		; DE = s1
@@ -23,6 +24,7 @@ _memcmp:
 	PUSH	HL
 	PUSH	DE
 	PUSH	AF
+__memcmp_reg:		; DE = first buffer, HL = second buffer, BC = count
 	LD	A,B
 	OR	C
 	JR	Z,_memcmp_equal

@@ -12,11 +12,13 @@ PRTSTR	EQU	9
 ; size_t strlen(const char *s)
 ; ============================================================
 	PUBLIC	_strlen
+	PUBLIC	__strlen_hl
 _strlen:
 	POP	DE		; return address
 	POP	HL		; HL = s
 	PUSH	HL
 	PUSH	DE
+__strlen_hl:		; HL = string
 	XOR	A
 	LD	B,A
 	LD	C,A

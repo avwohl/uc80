@@ -51,6 +51,32 @@ class RegPlan:
 # Names that library and hand-written assembly use
 # ---------------------------------------------------------------------------
 
+@dataclass(frozen=True)
+class LibraryEntry:
+    """Register entry after the stack argument loads in a CP/M routine."""
+    label: str
+    result: str
+    params: tuple[str, ...]
+    registers: tuple[str, ...]
+
+
+LIB_REGS = {
+    "malloc": LibraryEntry("__malloc_de", "ptr", ("int",), ("DE",)),
+    "free": LibraryEntry("__free_reg", "void", ("ptr",), ("HL",)),
+    "puts": LibraryEntry("__puts_s_hl", "int", ("ptr",), ("HL",)),
+    "strlen": LibraryEntry("__strlen_hl", "int", ("ptr",), ("HL",)),
+    "strchr": LibraryEntry("__strchr_reg", "ptr", ("ptr", "int"), ("HL", "DE")),
+    "strcmp": LibraryEntry("__strcmp_reg", "int", ("ptr", "ptr"), ("DE", "HL")),
+    "strcpy": LibraryEntry("__strcpy_reg", "ptr", ("ptr", "ptr"), ("DE", "HL")),
+    "strcat": LibraryEntry("__strcat_reg", "ptr", ("ptr", "ptr"), ("DE", "HL")),
+    "memchr": LibraryEntry("__memchr_reg", "ptr", ("ptr", "char", "int"), ("HL", "E", "BC")),
+    "memset": LibraryEntry("__memset_reg", "ptr", ("ptr", "char", "int"), ("HL", "E", "BC")),
+    "memcmp": LibraryEntry("__memcmp_reg", "int", ("ptr", "ptr", "int"), ("DE", "HL", "BC")),
+    "memcpy": LibraryEntry("__memcpy_reg", "ptr", ("ptr", "ptr", "int"), ("DE", "HL", "BC")),
+    "memmove": LibraryEntry("__memmove_reg", "ptr", ("ptr", "ptr", "int"), ("DE", "HL", "BC")),
+}
+
+
 _DIRECTIVE = re.compile(
     r"^[ \t]*(?:public|extrn|ext|extern|global|entry)[ \t]+([^;\n]*)",
     re.IGNORECASE | re.MULTILINE)

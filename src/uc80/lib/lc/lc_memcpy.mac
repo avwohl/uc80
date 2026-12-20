@@ -14,6 +14,7 @@ PRTSTR	EQU	9
 ; Returns: dest
 ; ============================================================
 	PUBLIC	_memcpy
+	PUBLIC	__memcpy_reg
 _memcpy:
 	POP	AF		; return address
 	POP	DE		; DE = dest
@@ -23,6 +24,7 @@ _memcpy:
 	PUSH	HL
 	PUSH	DE
 	PUSH	AF
+__memcpy_reg:		; DE = destination, HL = source, BC = count
 	PUSH	DE		; return value
 	LD	A,B
 	OR	C

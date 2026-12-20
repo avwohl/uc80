@@ -39,11 +39,13 @@ int main(void) {
 """.replace("HEADER", header).replace("STEP", "++i;" if "while" in header else "")
     expected, got, text = run_both(tmp_path, source, SPEED)
     assert got == expected
-    assert text.count("call\t_strlen") == 1
+    assert text.count("call\t__strlen_hl") == 1
+    assert "call\t_strlen" not in text
     for flags in ((SPEED, "--no-string-length"), (SIZE,), (SPEED, "--optnone", "visit")):
         got, other = uc80_output(tmp_path, source, *flags)
         assert got == expected
-        assert other.count("call\t_strlen") == 2
+        entry = "_strlen" if "--optnone" in flags else "__strlen_hl"
+        assert other.count("call\t" + entry) == 2
 
 
 @needs_toolchain

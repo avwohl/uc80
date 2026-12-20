@@ -9305,11 +9305,13 @@ _fread_cnt:	DS	2	; fread byte counter temp
 ; the free blocks next to it.
 ; ============================================================
 	PUBLIC	_free
+	PUBLIC	__free_reg
 _free:
 	POP	DE		; return address
 	POP	HL		; payload
 	PUSH	HL
 	PUSH	DE
+__free_reg:		; HL = payload. Save IX before the call to __free_hl.
 	PUSH	IX
 	CALL	__free_hl
 	POP	IX
@@ -13996,6 +13998,7 @@ _mbtowc_err:
 ; Returns: pointer to byte, or NULL if not found
 ; ============================================================
 	PUBLIC	_memchr
+	PUBLIC	__memchr_reg
 _memchr:
 	POP	AF		; return address
 	POP	HL		; HL = s
@@ -14005,6 +14008,7 @@ _memchr:
 	PUSH	DE
 	PUSH	HL
 	PUSH	AF
+__memchr_reg:		; HL = buffer, E = character, BC = count
 	LD	A,B
 	OR	C
 	JR	Z,_memchr_notfound
@@ -14039,6 +14043,7 @@ _memchr_notfound:
 ; Returns: <0 if s1<s2, 0 if s1==s2, >0 if s1>s2
 ; ============================================================
 	PUBLIC	_memcmp
+	PUBLIC	__memcmp_reg
 _memcmp:
 	POP	AF		; return address
 	POP	DE		; DE = s1
@@ -14048,6 +14053,7 @@ _memcmp:
 	PUSH	HL
 	PUSH	DE
 	PUSH	AF
+__memcmp_reg:		; DE = first buffer, HL = second buffer, BC = count
 	LD	A,B
 	OR	C
 	JR	Z,_memcmp_equal
@@ -14092,6 +14098,7 @@ _memcmp_diff:
 ; Returns: dest
 ; ============================================================
 	PUBLIC	_memcpy
+	PUBLIC	__memcpy_reg
 _memcpy:
 	POP	AF		; return address
 	POP	DE		; DE = dest
@@ -14101,6 +14108,7 @@ _memcpy:
 	PUSH	HL
 	PUSH	DE
 	PUSH	AF
+__memcpy_reg:		; DE = destination, HL = source, BC = count
 	PUSH	DE		; return value
 	LD	A,B
 	OR	C
@@ -14126,6 +14134,7 @@ _memcpy_done:
 ; Returns: dest
 ; ============================================================
 	PUBLIC	_memmove
+	PUBLIC	__memmove_reg
 _memmove:
 	POP	AF		; return address
 	POP	DE		; DE = dest
@@ -14135,6 +14144,7 @@ _memmove:
 	PUSH	HL
 	PUSH	DE
 	PUSH	AF
+__memmove_reg:		; DE = destination, HL = source, BC = count
 	PUSH	DE		; return value
 	LD	A,B
 	OR	C
@@ -14208,6 +14218,7 @@ _mempcpy_done:
 ; Returns: s
 ; ============================================================
 	PUBLIC	_memset
+	PUBLIC	__memset_reg
 _memset:
 	POP	AF		; return address
 	POP	HL		; HL = s
@@ -14217,6 +14228,7 @@ _memset:
 	PUSH	DE
 	PUSH	HL
 	PUSH	AF
+__memset_reg:		; HL = buffer, E = fill byte, BC = count
 	LD	A,B
 	OR	C
 	RET	Z		; HL = s
@@ -19471,6 +19483,7 @@ _puts_newline:
 ; Returns: 0
 ; ============================================================
 	PUBLIC	__puts_s
+	PUBLIC	__puts_s_hl
 __puts_s:
 	LD	HL,2
 	ADD	HL,SP
@@ -19478,6 +19491,7 @@ __puts_s:
 	INC	HL
 	LD	H,(HL)
 	LD	L,E
+__puts_s_hl:		; HL = string
 __puts_s_loop:
 	LD	A,(HL)
 	OR	A
@@ -25490,6 +25504,7 @@ _sscanf:
 ; Returns: dest
 ; ============================================================
 	PUBLIC	_strcat
+	PUBLIC	__strcat_reg
 _strcat:
 	POP	BC		; return address
 	POP	DE		; DE = dest
@@ -25497,6 +25512,7 @@ _strcat:
 	PUSH	HL
 	PUSH	DE
 	PUSH	BC
+__strcat_reg:		; DE = destination, HL = source
 	PUSH	DE		; return value
 	EX	DE,HL		; HL = dest, DE = src
 	XOR	A
@@ -25528,6 +25544,7 @@ _strcat_loop:
 ; Returns: pointer to char, or NULL if not found
 ; ============================================================
 	PUBLIC	_strchr
+	PUBLIC	__strchr_reg
 _strchr:
 	POP	BC		; return address
 	POP	HL		; HL = s
@@ -25535,6 +25552,7 @@ _strchr:
 	PUSH	DE
 	PUSH	HL
 	PUSH	BC
+__strchr_reg:		; HL = string, E = character
 _strchr_loop:
 	LD	A,(HL)
 	CP	E
@@ -25566,6 +25584,7 @@ _strchr_loop:
 ; Returns: <0 if s1<s2, 0 if s1==s2, >0 if s1>s2
 ; ============================================================
 	PUBLIC	_strcmp
+	PUBLIC	__strcmp_reg
 _strcmp:
 	POP	BC		; return address
 	POP	DE		; DE = s1
@@ -25573,6 +25592,7 @@ _strcmp:
 	PUSH	HL
 	PUSH	DE
 	PUSH	BC
+__strcmp_reg:		; DE = first string, HL = second string
 _strcmp_loop:
 	LD	A,(DE)
 	CP	(HL)
@@ -25618,6 +25638,7 @@ _strcoll:
 ; Returns: dest
 ; ============================================================
 	PUBLIC	_strcpy
+	PUBLIC	__strcpy_reg
 _strcpy:
 	POP	BC		; return address
 	POP	DE		; DE = dest
@@ -25625,6 +25646,7 @@ _strcpy:
 	PUSH	HL
 	PUSH	DE
 	PUSH	BC
+__strcpy_reg:		; DE = destination, HL = source
 	PUSH	DE		; return value
 	XOR	A
 _strcpy_loop:
@@ -26691,11 +26713,13 @@ _cal_months:
 ; size_t strlen(const char *s)
 ; ============================================================
 	PUBLIC	_strlen
+	PUBLIC	__strlen_hl
 _strlen:
 	POP	DE		; return address
 	POP	HL		; HL = s
 	PUSH	HL
 	PUSH	DE
+__strlen_hl:		; HL = string
 	XOR	A
 	LD	B,A
 	LD	C,A

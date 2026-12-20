@@ -37,6 +37,8 @@ import re
 from dataclasses import dataclass
 from typing import Callable, Optional
 
+from .regcc import LIB_REGS
+
 try:  # the register effects of one instruction
     from upeepz80.z80 import effect as _effect, split_operands as _split_ops
     from upeepz80.z80 import strip_comment as _strip_comment
@@ -3161,6 +3163,10 @@ def _routine_reads(sums: _Summaries, label: str, _busy=None) -> int:
 _LIB_READS = {"__putchar_v": E,
               # stack-argument routines of libc: no register is read
               "__puts_s": 0, "__qsort_s": 0}
+_LIB_READS.update({
+    entry.label: sum(BYTE_BIT[b] for pair in entry.registers for b in pair.lower())
+    for entry in LIB_REGS.values()
+})
 
 
 def helper_reads(label: str) -> int:

@@ -2656,6 +2656,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         self.enable_sdivmod_merge = True
         self.enable_for_entry = True
         self.enable_puts_small = True
+        self.libc_regs = False
         self.enable_literal_output = False
         self._literal_output = {}
         self.enable_compact_div16 = True
@@ -14374,7 +14375,8 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
 
     # -- register arguments ------------------------------------------------
 
-    _REGCC_REGS = {"A": {"a"}, "HL": {"h", "l"}, "E": {"e"}, "DE": {"d", "e"}}
+    _REGCC_REGS = {"A": {"a"}, "HL": {"h", "l"}, "E": {"e"}, "DE": {"d", "e"},
+                   "BC": {"b", "c"}}
 
     def _gen_small_arg_hl(self, arg, ptype) -> None:
         """Evaluate ``arg`` converted to the one- or two-byte parameter
@@ -14445,7 +14447,7 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         if size == 1:
             return [("ld", f"{reg},({lo})")], regs
         hi = ix_off(sym.offset + 1)
-        lo_r, hi_r = ("L", "H") if reg == "HL" else ("E", "D")
+        lo_r, hi_r = reg[1], reg[0]
         return [("ld", f"{lo_r},({lo})"), ("ld", f"{hi_r},({hi})")], regs
 
     def _emit_direct(self, d) -> None:
@@ -14514,6 +14516,68 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             return
         self.ctx.lines.insert(mark, "\tpush\tDE")
         self.ctx.emit_instr("pop", "DE")
+
+    def _libc_reg_call(self, expr) -> bool:
+        """Pass arguments directly to a matching entry in the bundled library."""
+        if self._optnone_now or not isinstance(expr.func, ast.Identifier):
+            return False
+        name = expr.func.name.text
+        entry = regcc.LIB_REGS.get(name)
+        args = expr.args or []
+        if (not entry or len(args) != len(entry.params)
+                or name in self.ctx.locals or name in self._regcc
+                or self._regcc_scan.asm_tokens or name in self.absolute
+                or (name == "puts" and not self._puts_small_ok(expr))):
+            return False
+        # The assembler ignores case. A C definition can supply either entry.
+        if any(n and n.lower() in (name, entry.label[1:])
+               for n in self._defined_function_names):
+            return False
+        sym = self.ctx.lookup(name)
+        if not sym or not sym.is_global or sym.label_override:
+            return False
+        ft = _to_legacy(sym.sym_type)
+
+        def kind(t):
+            if isinstance(t, lt.PointerType):
+                return "ptr"
+            if isinstance(t, lt.BasicType):
+                return t.name
+            return None
+
+        if (not isinstance(ft, lt.FunctionType) or ft.is_variadic
+                or kind(ft.return_type) != entry.result
+                or tuple(map(kind, ft.param_types or [])) != entry.params):
+            return False
+        for arg in args:
+            if isinstance(arg, list) and arg and all(isinstance(p, ast.StringLiteral) for p in arg):
+                continue
+            if self._bo_volatile(arg):
+                return False
+
+        emit = self.ctx.emit_instr
+        regs = entry.registers
+        count = None
+        if len(args) == 3:
+            # Load BC last if possible. Otherwise save the count while
+            # the first two arguments use the scratch registers.
+            count = self._regcc_direct(args[2], ft.param_types[2], "BC")
+            if count is None:
+                self._gen_small_arg_hl(args[2], ft.param_types[2])
+                emit("push", "HL")
+        # The normal two-argument loader protects DE while it computes HL.
+        swap = regs[:2] == ("DE", "HL")
+        loc = ["HL", "DE"] if swap else list(regs[:2])
+        self._gen_reg_args(regcc.RegPlan(types=ft.param_types[:2], loc=loc), args[:2])
+        if swap:
+            emit("ex", "DE,HL")
+        if count is not None:
+            self._emit_direct(count)
+        elif len(args) == 3:
+            emit("pop", "BC")
+        self.ctx.implicit_externs.add(entry.label)
+        emit("call", entry.label)
+        return True
 
     def gen_call(self, expr: ast.Call) -> None:
         """Generate code for function call.  The result is in HL (DEHL);
@@ -14894,6 +14958,9 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             from . import literal_output
             if literal_output.emit(self, expr, self._literal_output[id(expr)]):
                 return
+
+        if self.libc_regs and self._libc_reg_call(expr):
+            return
 
         # Get function parameter types if available
         param_types: list = []

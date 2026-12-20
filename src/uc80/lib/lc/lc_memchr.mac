@@ -14,6 +14,7 @@ PRTSTR	EQU	9
 ; Returns: pointer to byte, or NULL if not found
 ; ============================================================
 	PUBLIC	_memchr
+	PUBLIC	__memchr_reg
 _memchr:
 	POP	AF		; return address
 	POP	HL		; HL = s
@@ -23,6 +24,7 @@ _memchr:
 	PUSH	DE
 	PUSH	HL
 	PUSH	AF
+__memchr_reg:		; HL = buffer, E = character, BC = count
 	LD	A,B
 	OR	C
 	JR	Z,_memchr_notfound

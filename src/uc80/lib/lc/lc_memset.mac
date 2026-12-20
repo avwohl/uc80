@@ -14,6 +14,7 @@ PRTSTR	EQU	9
 ; Returns: s
 ; ============================================================
 	PUBLIC	_memset
+	PUBLIC	__memset_reg
 _memset:
 	POP	AF		; return address
 	POP	HL		; HL = s
@@ -23,6 +24,7 @@ _memset:
 	PUSH	DE
 	PUSH	HL
 	PUSH	AF
+__memset_reg:		; HL = buffer, E = fill byte, BC = count
 	LD	A,B
 	OR	C
 	RET	Z		; HL = s
