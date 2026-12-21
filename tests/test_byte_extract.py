@@ -11,7 +11,7 @@ OFF = "--no-byte-extract"
 
 
 @pytest.mark.parametrize("preset", [SPEED, SIZE])
-def test_extraction_requires_opt_in(tmp_path, preset):
+def test_extraction_enabled_by_default(tmp_path, preset):
     src = r"""
 #include <stdio.h>
 unsigned long a;
@@ -24,9 +24,9 @@ int main(void) {
 }
 """
     default = assembly(tmp_path, src, preset)
-    assert default == assembly(tmp_path, src, preset, OFF)
-    assert default != assembly(tmp_path, src, preset, ON)
-    assert default == assembly(tmp_path, src, preset, ON, OFF)
+    assert default != assembly(tmp_path, src, preset, OFF)
+    assert default == assembly(tmp_path, src, preset, ON)
+    assert default != assembly(tmp_path, src, preset, ON, OFF)
 
 
 @pytest.mark.parametrize("preset", [SPEED, SIZE])

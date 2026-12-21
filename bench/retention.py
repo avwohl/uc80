@@ -2,19 +2,21 @@
 
 import argparse
 import csv
+import hashlib
+import importlib.util
+import io
+import json
+import os
+import subprocess
+import tarfile
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
-import hashlib
-import importlib.util
-import json
-import os
 from pathlib import Path
-import subprocess
-import tempfile
 
-import check_modbus
 import check_loop_ir
+import check_modbus
 import early
 from early_unix.ports import Case, sources
 
@@ -196,9 +198,36 @@ SPEED_CONTROLS = ("outline-blocks", "compact-fmul", "fast-fadd", "fast-fdiv", "i
                  "native-math", "small-printf", "call-eval", "known-args", "literal-output",
                  "byte-transfer", "scan-loops", "loop-ir", "row-reuse", "array-sum", "qsort-wr",
                  "string-length", "square-step", "invariant-load")
-LIVE_CONTROLS = (*SPEED_CONTROLS, "dead-slot-loads", "loop-ir-regs", "local-values", "libc-regs",
+PREVIOUS_CONTROLS = (*SPEED_CONTROLS, "dead-slot-loads", "loop-ir-regs", "local-values", "libc-regs",
                  "stack-exchange", "outline-merge", "constant-reuse", "branch-fold", "pair-copy",
                  "byte-forward")
+
+
+# The original audits used the size preset only for literal output.
+# Keep their inventories separate from the current compiler.
+RESTORED = {
+    "speed-unroll": general("main", "args.no_speed_unroll", "True"),
+    "byte-extract": Control("main", "args.byte_extract", "False", "general", MODES),
+    "resident-loops": general("main", "args.resident_loops", "False"),
+    "loop-eval": general("main", "args.loop_eval", "False"),
+    "fast-pairs": general("main", "args.no_fast_pairs", "True"),
+    "unroll-copy": Control("main", "args.no_unroll_copy", "True"),
+    "rotate-speed": general("main", "args.no_rotate_speed", "True"),
+    "avoid-rotation": general("main", "args.no_avoid_rotation", "True", "size"),
+    "size-helpers": general("main", "optimize_code_size if args.size_helpers is None",
+                            "False if args.size_helpers is None", "size"),
+    "fast-div16": general("main", "args.no_fast_div16", "True"),
+    "fast-unpack": general("main", "args.no_fast_unpack", "True"),
+    "fast-fsub": general("main", "args.no_fast_fsub", "True"),
+    "float-compare": Control("main", "args.no_float_compare", "True"),
+    "compact-fcmp": general("main", "args.no_compact_fcmp", "True", "size"),
+    "joint-ir": Control("main", "args.no_joint_ir", "True", "general", MODES),
+    "partial-ir": Control("main", "args.no_partial_ir", "True", "general", MODES),
+    "index": Control("main", "args.no_index", "True", "general", MODES),
+}
+LIVE_CONTROLS = (*PREVIOUS_CONTROLS, *RESTORED)
+LIVE_SPECS = {name: CONTROLS[name] for name in PREVIOUS_CONTROLS} | RESTORED
+LIVE_SPECS["literal-output"] = Control("main", "args.no_literal_output", "True", "general", MODES)
 
 
 def add_trial_switch(edit, name):
@@ -208,16 +237,27 @@ def add_trial_switch(edit, name):
          'help=argparse.SUPPRESS)')
 
 
-def variant(root, control):
+def trial_sources():
+    """Use the pre-adoption source for patch-based experiments on retired passes."""
+    revision = "7e1e021e8ffdc13489d9aeed0a46d566ca64a86d"
+    archive = subprocess.check_output(
+        ["git", "archive", revision, "src/uc80/*.py"], cwd=SOURCE.parents[1])
+    with tarfile.open(fileobj=io.BytesIO(archive)) as files:
+        for entry in files:
+            if entry.isfile() and Path(entry.name).parent == Path("src/uc80"):
+                yield Path(entry.name).name, files.extractfile(entry).read().decode()
+
+
+def variant(root, control, *, historical=False):
     """Copy Python modules only. Both sides use the same library tree."""
     dest = root / "uc80"
     dest.mkdir()
     (dest / "lib").symlink_to(SOURCE / "lib", target_is_directory=True)
-    for path in SOURCE.glob("*.py"):
-        text = path.read_text()
-        if control and path.stem == control.module:
+    sources = trial_sources() if historical else ((p.name, p.read_text()) for p in SOURCE.glob("*.py"))
+    for name, text in sources:
+        if control and name == control.module + ".py":
             text = control.edit(text)
-        (dest / path.name).write_text(text)
+        (dest / name).write_text(text)
     if control and not (dest / (control.module + ".py")).is_file():
         raise ValueError(f"missing control module {control.module}")
 
@@ -261,10 +301,10 @@ def measure(job, *, stdin=""):
 
 
 @contextmanager
-def isolated(control):
+def isolated(control, *, historical=False):
     """Run child tools against the selected modules and restore the original path."""
     with tempfile.TemporaryDirectory() as temp:
-        variant(Path(temp), control)
+        variant(Path(temp), control, historical=historical)
         previous = os.environ.get("PYTHONPATH")
         os.environ["PYTHONPATH"] = temp
         try:
@@ -280,7 +320,7 @@ def isolated(control):
 
 
 def run(name, inputs, workers):
-    control = None if name == "on" else CONTROLS[name]
+    control = None if name == "on" else LIVE_SPECS[name]
     modes = control.modes if control else MODES
     with isolated(control):
         compiler = early.LocalUc80()

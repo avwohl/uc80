@@ -20,7 +20,7 @@ CONTROLS = {**ACTIVE, **EXPERIMENTS}
 
 def prototypes(inputs, workers):
     for name, modes in EXPERIMENTS.items():
-        with retention.isolated(None):
+        with retention.isolated(None, historical=True):
             general.install(Path(os.environ["PYTHONPATH"]) / "uc80", name)
             for row in corpus.measure(inputs, {"call-eval": modes}, workers, label=name):
                 yield dict(row, compiler="policy-" + name)
@@ -28,7 +28,7 @@ def prototypes(inputs, workers):
 
 def measure(workers):
     inputs = corpus.verified()
-    with retention.isolated(None):
+    with retention.isolated(None, historical=True):
         yield from corpus.measure(inputs, ACTIVE, workers)
     yield from prototypes(inputs, workers)
 

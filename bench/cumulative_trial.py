@@ -86,7 +86,7 @@ def install(package, bundle):
 
 
 def combined(inputs, bundle, workers):
-    with retention.isolated(None):
+    with retention.isolated(None, historical=True):
         install(Path(os.environ["PYTHONPATH"]) / "uc80", bundle)
         print(f"Checking {bundle}", flush=True)
         for row in corpus.measure(inputs, {"on": BUNDLES[bundle]}, workers,
@@ -96,7 +96,7 @@ def combined(inputs, bundle, workers):
 
 def measure(workers):
     inputs = corpus.verified()
-    with retention.isolated(None):
+    with retention.isolated(None, historical=True):
         yield from corpus.measure(inputs, {"on": retention.MODES}, workers, label="cumulative")
     for bundle in BUNDLES:
         yield from combined(inputs, bundle, workers)

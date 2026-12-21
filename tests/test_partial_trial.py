@@ -1,5 +1,4 @@
 """Control-flow, execution and reproducibility checks for the private allocator."""
-import importlib.util
 from itertools import combinations
 from pathlib import Path
 from random import Random
@@ -23,11 +22,8 @@ finally:
 
 @pytest.fixture(scope="module")
 def ir():
-    spec = importlib.util.spec_from_file_location(
-        "uc80.trial_partial_ir", BENCH / "experiments/partial_ir.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    from uc80 import partial_ir
+    return partial_ir
 
 
 def test_private_copy(tmp_path, monkeypatch):
@@ -35,7 +31,7 @@ def test_private_copy(tmp_path, monkeypatch):
         env.setattr(retention, "SOURCE", tmp_path)
         with pytest.raises(ValueError, match="fresh compiler"):
             partial_trial.install(tmp_path)
-    retention.variant(tmp_path, None)
+    retention.variant(tmp_path, None, historical=True)
     package = tmp_path / "uc80"
     partial_trial.install(package)
     for name in ("main", "codegen", "reglocals_gen", "partial_ir"):
@@ -184,7 +180,6 @@ int main(void) {
 @pytest.mark.parametrize("frame", [False, True])
 def test_runtime_branches_calls_and_long_carry(tmp_path, monkeypatch, mode, frame):
     retention.variant(tmp_path, None)
-    partial_trial.install(tmp_path / "uc80")
     monkeypatch.setenv("PYTHONPATH", str(tmp_path))
     src = tmp_path / "test.c"
     src.write_text(PROGRAM)

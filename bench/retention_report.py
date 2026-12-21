@@ -2,20 +2,31 @@
 
 import argparse
 import csv
-from dataclasses import dataclass
 import gzip
 import io
 import json
-from math import prod
 import re
+from dataclasses import dataclass
 from statistics import geometric_mean
 
+import check_loop_ir
 import early
 import early_report
-import check_loop_ir
 from early_markdown import table
-from retention import (CONTROLS, FIELDS, LIVE_CONTROLS, MODES, PASS_CONTROLS, PEER_CONTROLS, RELEASE_CONTROLS,
-                       WORK, checksum, latest_compiler_change)
+from retention import (
+    CONTROLS,
+    FIELDS,
+    LIVE_CONTROLS,
+    LIVE_SPECS,
+    MODES,
+    PASS_CONTROLS,
+    PEER_CONTROLS,
+    RELEASE_CONTROLS,
+    WORK,
+    checksum,
+    latest_compiler_change,
+)
+from retention_policy import general_pass
 
 SAVED = early.BENCH / "results/retention.csv.gz"
 LOOP_SAVED = early.BENCH / "results/loop_ir.csv.gz"
@@ -103,7 +114,8 @@ def read_rows(records, controls, *, supplements=False, inventory=None, prefix="p
 
 
 def load(names, saved=False):
-    controls = {"on": MODES, **{n: CONTROLS[n].modes for n in names}}
+    specs = CONTROLS if saved else LIVE_SPECS
+    controls = {"on": MODES, **{n: specs[n].modes for n in names}}
     if saved:
         for group, path, _ in SNAPSHOTS:
             if not names or not set(names) <= group.keys():
@@ -138,13 +150,6 @@ def save(rows, path):
     path.write_bytes(gzip.compress(buf.getvalue().encode(), mtime=0))
 
 
-def general_pass(pairs):
-    """Check the exact inclusive 1% boundary without rounding a displayed mean."""
-    n = len(pairs)
-    return bool(n) and (100**n * prod(a for a, _ in pairs)
-                        <= 99**n * prod(b for _, b in pairs))
-
-
 @dataclass
 class Result:
     control: str
@@ -154,6 +159,11 @@ class Result:
     problems: list
     excluded: list
     publication: str = ""
+
+    @property
+    def category(self):
+        spec = CONTROLS.get(self.control) or LIVE_SPECS[self.control]
+        return spec.category
 
     @property
     def unix(self):
@@ -171,7 +181,7 @@ class Result:
     def decision(self):
         if self.problems or not self.unix:
             return "Invalid"
-        if CONTROLS[self.control].category == "general":
+        if self.category == "general":
             if general_pass(self.unix):
                 return "Meets"
             return "Published" if self.publication else "Below"
@@ -186,18 +196,18 @@ class Result:
     def summary(self):
         pairs = self.unix
         reduction = 1 - geometric_mean(a/b for a, b in pairs) if pairs else None
-        return [f"`{self.control}`", self.mode, CONTROLS[self.control].category,
+        return [f"`{self.control}`", self.mode, self.category,
                 len(pairs), sum(a < b for a, b in pairs), sum(a > b for a, b in pairs),
                 f"{reduction:.3%}" if reduction is not None else "—",
                 len(self.qualifying), self.decision]
 
 
-def evaluate(rows, control, mode, *, controls=CONTROLS):
+def evaluate(rows, control, mode, *, controls=CONTROLS, enabled="on"):
     spec = controls.get(control)
     publication = spec.publication if spec and spec.category == "general" else ""
     result = Result(control, mode, {}, [], [], [], publication)
-    for name in sorted(n for c, m, n in rows if c == "on" and m == mode):
-        a, b = (rows[c, mode, name] for c in ("on", control))
+    for name in sorted(n for c, m, n in rows if c == enabled and m == mode):
+        a, b = (rows[c, mode, name] for c in (enabled, control))
         if a["status"] != "PASS" or b["status"] != "PASS":
             if (name == "exp" and a["status"] == b["status"] == "WRONG"
                     and a["output"] == b["output"] == checksum(early.KNOWN / "exp.txt")):
@@ -381,7 +391,7 @@ def main():
     rows = load(names, args.saved)
     # The historical peer trial measured known arguments in both presets.
     checks = (results(rows, names, snapshot[0]) if args.saved and snapshot
-              else results(rows, names))
+              else results(rows, names, CONTROLS if args.saved else LIVE_SPECS))
     if args.write:
         # Never overwrite the historical comparison with results for a different compiler.
         if snapshot:

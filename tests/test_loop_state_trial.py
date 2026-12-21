@@ -26,7 +26,7 @@ def ls():
     with pytest.MonkeyPatch.context() as patch:
         for name in ("joint_ir", "loop_state"):
             spec = importlib.util.spec_from_file_location(
-                "uc80." + name, BENCH / "experiments" / (name + ".py"))
+                "uc80." + name, (retention.SOURCE if name == "joint_ir" else BENCH / "experiments") / (name + ".py"))
             module = importlib.util.module_from_spec(spec)
             patch.setitem(sys.modules, spec.name, module)
             patch.setattr(uc80, name, module, raising=False)
@@ -37,7 +37,7 @@ def ls():
 def test_isolated_install(tmp_path):
     with pytest.raises(ValueError, match="fresh compiler"):
         trial.install(retention.SOURCE)
-    retention.variant(tmp_path, None)
+    retention.variant(tmp_path, None, historical=True)
     package = tmp_path / "uc80"
     trial.install(package)
     for name in ("main", "codegen", "reglocals_gen", "joint_ir", "loop_state"):

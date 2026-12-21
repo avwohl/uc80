@@ -174,6 +174,7 @@ class RegLocalsMixin:
 
     def _rl_begin(self, name: str, func) -> None:
         self._rl_vars = []
+        self._partial_vars = []
         self._rl_final = {}         # -g: slot key -> register of a local
         self._rl_fn_ok = False
         if not self._rl_on or name in self._rl_skip:
@@ -184,7 +185,7 @@ class RegLocalsMixin:
         self._rl_vol = self._vol_names
         self._rl_fn_ok = True
 
-    def _rl_note(self, sym, loc=None, hint: bool = False) -> None:
+    def _rl_note(self, sym, loc=None, hint: bool = False, partial_only=False) -> None:
         """A local or a parameter slot was handed out."""
         if not self._rl_fn_ok or sym is None or not sym.name:
             return
@@ -203,6 +204,10 @@ class RegLocalsMixin:
         except Exception:
             return
         is_ptr = isinstance(t, cg.lt.PointerType)
+        if getattr(self, "partial_ir", False) and size in (4, 8):
+            kind = "a" if sym.uses_shared_storage else "x"
+            offset = sym.shared_offset if sym.uses_shared_storage else sym.offset
+            self._partial_vars.append(reglocals.Var(sym.name, kind, offset, size, size))
         if size not in (1, 2):
             return
         if sym.uses_shared_storage:
@@ -211,14 +216,16 @@ class RegLocalsMixin:
         else:
             kind, base = "x", sym.offset
             nbytes = size
-        self._rl_vars.append(reglocals.Var(
+        dest = self._partial_vars if partial_only else self._rl_vars
+        dest.append(reglocals.Var(
             sym.name, kind, base, size, nbytes, is_param=loc is not None,
             param_loc=loc, hint=hint, is_ptr=is_ptr))
 
     def _rl_finish(self, name: str, region_start: int, entry_idx: int,
                    frame_mode: bool) -> None:
         """The body is generated: let the pass move locals into BC and DE."""
-        if not self._rl_fn_ok or not self._rl_vars or self._stmt_expr_seen:
+        if (not self._rl_fn_ok or self._stmt_expr_seen
+                or not (self._rl_vars or self._partial_vars)):
             return
         lines = self.ctx.lines
         region = lines[region_start:]
@@ -256,8 +263,13 @@ class RegLocalsMixin:
             base_lines, base_pro = lines_n, pro_n
             assigned = [ivar] + assigned_n
             gain = igain
-        elif res is None:
+        elif res is None and not getattr(self, "partial_ir", False):
             return
+        if (getattr(self, "partial_ir", False) and not self._has_vla
+                and self._byte_loop_address_taken is not None):
+            from . import partial_ir
+            free = self._partial_vars + [v for v in self._rl_vars if v not in assigned]
+            base_lines = partial_ir.allocate(base_lines, free, env, self.optimize_code_size)
         if self.debug_info:
             self._rl_final = {(v.kind, v.base): v.reg for v in assigned
                               if v.reg and v.reg != "?"}

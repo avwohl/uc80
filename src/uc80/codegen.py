@@ -6970,6 +6970,8 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                 )
                 if size == 4 and self.optimize_code_speed:
                     self._rl_note(self.ctx.locals[p_name])
+                elif getattr(self, "partial_ir", False) and not fn_type.is_variadic:
+                    self._rl_note(self.ctx.locals[p_name], partial_only=True)
                 self.dbgv_param(p_name, p_dbg_type,
                                 self.ctx.locals[p_name], False, p)
                 if any(vla.bounds(p_array, through_pointers=True)):
@@ -12308,6 +12310,29 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         self.ctx.emit_instr("ld", "HL,1")
         self.ctx.emit_label(end_label)
 
+    def _gen_float_compare_constant(self, expr, op, branch):
+        lhs, rhs = expr.left, expr.right
+        value = self._normal_float_literal(rhs)
+        if (self._is_zero_operand(rhs)
+                or isinstance(rhs, ast.FloatLiteral) and float_value(rhs) == 0):
+            bits = 0
+        elif value is not None and value > 0:
+            bits = float_to_ieee754(value)
+            if bits & 0x7fffff:
+                return False
+        else:
+            return False
+        self._gen_float_operand(lhs)
+        runtime = "__fcmp_zero"
+        if bits:
+            self.ctx.emit_instr("ld", f"BC,{bits >> 16}")
+            runtime = "__fcmp_positive_pow2"
+        if branch is None:
+            self._gen_comparison_float(op, runtime=runtime)
+        else:
+            self._gen_float_cmp_branch(op, *branch, runtime=runtime)
+        return True
+
     def _normal_float_literal(self, expr):
         """Return a literal rounded to the target format, for normal inputs."""
         negative = isinstance(expr, ast.UnaryOp) and expr.op == "-"
@@ -12336,6 +12361,9 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
             if isinstance(expr.right, ast.FloatLiteral) and float_value(expr.right) == 2.0:
                 self._gen_float_double(expr.left)
                 return
+        if (getattr(self, "float_compare", False) and not self._optnone_now and op in self._SWAP_CMP
+                and self._gen_float_compare_constant(expr, op, branch)):
+            return
         # Float operations: right operand to __tmp32, left in DEHL, call float runtime
 
         left_is_complex = self._uses_tmp32(expr.left)
@@ -12362,6 +12390,8 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
         # Left in DEHL, right in __tmp32.
         if op in ("+", "-", "*", "/"):
             runtime = {"+": "__fadd", "-": "__fsub", "*": "__fmul", "/": "__fdiv"}[op]
+            if op == "-" and getattr(self, "fast_fsub", False) and not self._optnone_now:
+                runtime = "__fsub_fast"
             self._call_runtime(runtime)
         elif op in self._SWAP_CMP:
             if branch is None:
@@ -18008,6 +18038,13 @@ class CodeGenerator(Z80IntrinsicsMixin, RegLocalsMixin, AddrCseMixin, LicmMixin,
                 return v
             if isinstance(e, ast.BinaryOp):
                 op = e.op.text if hasattr(e.op, "text") else e.op
+                if getattr(self, "fold_size_ratio", False) and not self._has_vla and op in ("/", "%") and all(
+                    isinstance(operand, (ast.SizeofType, ast.SizeofExpr)) for operand in (e.left, e.right)
+                ):
+                    a, b = val(e.left), val(e.right)
+                    if a is not None and b is not None and 0 <= a <= 65535 and 0 < b <= 65535:
+                        return a // b if op == "/" else a % b
+                    return None
                 if op not in ("+", "-", "*", "&", "|", "^"):
                     return None
                 a, b = val(e.left), val(e.right)

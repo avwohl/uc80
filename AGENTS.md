@@ -37,14 +37,15 @@ optimization individually. Compare enabled and disabled builds of every
 program with everything else fixed. For speed measure cycles. For size
 measure image bytes.
 
-- Record established, published general methods separately. Cite the
-  method and check that the code implements it. Show the 1% result
-  for each preset. A published method can stay below 1%.
-- Other general optimizations need at least a 1% geometric mean reduction.
-- Specialized optimizations need at least a 5% reduction on each of at
-  least three independent non-benchmark programs.
-- Accept no correctness regressions. Reject benchmark-specific shortcuts
-  regardless of their measured performance.
+- Reject correctness regressions and benchmark-specific shortcuts.
+- For a published general method, cite the method and verify the
+  implementation. Record the results separately.
+- Otherwise require a positive geometric mean reduction. If Z80 Bench
+  has a large advantage, require strict improvements in at least 1%
+  of the suite (10 of 1,000 programs). See the policy for the thresholds.
+- Keep the exception for specialized passes with at least 5% savings
+  on each of three reviewed, independent non-benchmark programs.
+- Show both 1% tests for each preset. Investigate individual losses.
 
 Record the classification, control, evidence and tradeoffs in Markdown.
 Use `bench/corpus.py --check --disable NAME` for an enabled versus

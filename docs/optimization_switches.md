@@ -1,27 +1,24 @@
 # Internal optimization switches for compiler tests
 
-These switches are accepted by uc80 and omitted from ordinary help and
+uc80 accepts these switches but omits them from ordinary help and
 the usage synopsis. Use them to reproduce an optimization trial, compare
 generated assembly or narrow down a compiler regression. For normal
 builds see the [public options](compiler_options.md#optimization-presets).
 
-The [parser](../src/uc80/main.py) accepts **113 internal command-line options**.
-Seven settings have a positive form and a negative form. Five
-switches control runtime or loop choices. The other 94 switches
-disable individual passes or groups of passes.
+The [parser](../src/uc80/main.py) keeps the test options out of public
+help. The [adoption review](adoption.md) covers the restored controls.
 
 For a comparison keep all other flags and inputs fixed. See the
-[retention policy](optimization_policy.md), [preset audit](speed_review.md),
-[local loads and table lookups](slot_optimization.md),
-[local value reuse](local_values.md), [library calls](libc_registers.md),
+[retention policy](optimization_policy.md), [preset audit](speed_review.md) and
+[local loads and table lookups](slot_optimization.md).
+Other examples include [local value reuse](local_values.md), [library calls](libc_registers.md),
 [register exchanges](stack_exchange.md),
 [shared instruction sequences](outline_merge.md),
 [constant operands](constant_reuse.md),
 [branch folding](branch_folding.md),
 [register pairs](pair_copy.md) and
 [byte loads](byte_forward.md).
-Twenty-four switches control decisions in the current audit. For six other
-decisions, the test changes a private copy of the compiler.
+The [audit](../bench/retention.py) changes one decision per compiler copy.
 
 ## Public controls with related effects
 
@@ -51,14 +48,13 @@ interrupt safety or available library features and are outside the count.
 
 ## Opt-in experiments
 
-All six start **off**. For each pair, the last option takes precedence.
-The first three fell below the general threshold. The last three did
-not change a scored binary in the [earlier review](benchmark_behavior.md).
-Use them to reproduce old results, test variants or find regressions.
+Both presets enable byte extraction. Speed mode also enables loop
+evaluation and resident loops. The three experiments at the end of
+the table start off. For each pair, the last option takes precedence.
 
 | Enable | Disable | What the experiment tries to do |
 |---|---|---|
-| `--byte-extract` | `--no-byte-extract` | Load one byte of a larger integer for constant shifts and masks. Missed 1% in both presets on 1,000 programs. |
+| `--byte-extract` | `--no-byte-extract` | Load one byte of a larger integer for constant shifts and masks. |
 | `--loop-eval` | `--no-loop-eval` | Evaluate bounded standalone loops at compile time in speed mode. Direct call evaluation is separate. |
 | `--resident-loops` | `--no-resident-loops` | Keep a complete small loop in registers in speed mode. |
 | `--crc-stream` | `--no-crc-stream` | Combine an outer byte loop and CRC feedback. The inner loop analysis has its own control. |
@@ -77,7 +73,7 @@ both presets separately.
 
 | Option | Reason it exists |
 |---|---|
-| `--size-helpers` | Allow smaller, slower multiply and divide routines in more places, including loops. No preset requests this override. |
+| `--size-helpers` | Allow smaller, slower multiply and divide routines in more places, including loops. Size mode enables this by default. Use `--no-size-helpers` to disable it. |
 | `--fast-bss-clear` | Allow a push-based startup fill for at least 6,000 BSS bytes. The normal embedded startup is small. |
 | `--no-fast-bss-clear` | Select the legacy slow startup and clear shared automatic storage. This differs from simply omitting the positive flag. |
 | `--empty-loop-fold` | Let ROM and freestanding builds replace empty counted loops with their final counter values. These builds normally preserve possible timing delays. |
@@ -90,13 +86,31 @@ choices. They can isolate a compiler bug or reproduce a comparison.
 Some also suppress dependent passes. A test of one switch only measures
 an individual rule when the compiler holds the other decisions fixed.
 
-### Twenty-three other controls in the current preset audit
+### Controls for restored passes
+
+| Disable | Preset | Effect of the switch |
+|---|---|---|
+| `--no-joint-ir` | Both | Skip the search for cheaper instruction operands and registers. |
+| `--no-partial-ir` | Both | Skip register allocation for part of a local variable's lifetime. |
+| `--no-index` | Both | Skip division and remainder folding for constant sizes in indices. |
+| `--no-fast-pairs` | Speed | Skip the extra register pair rewrites. |
+| `--no-unroll-copy` | Speed | Keep repeated block copies as LDIR. |
+| `--no-speed-unroll` | Speed | Restore the ordinary trip count and code growth limits for loops. |
+| `--no-rotate-speed` | Speed | Use the usual loop rotation limits. |
+| `--no-avoid-rotation` | Size | Allow ordinary loop rotation. |
+| `--no-fast-div16` | Speed | Use the ordinary 16-bit divider. |
+| `--no-fast-unpack` | Speed | Use the ordinary floating-point unpack routine. |
+| `--no-fast-fsub` | Speed | Restore the temporary operand after subtraction. |
+| `--no-float-compare` | Speed | Compare zero and positive powers of two with the general routine. |
+| `--no-compact-fcmp` | Size | Use the ordinary floating-point comparison routine. |
+
+### Other controls in the preset audit
 
 | Option | What it disables |
 |---|---|
 | `--no-small-printf` | The small console formatter for simple literal formats in either preset. |
 | `--no-call-eval` | Compile-time evaluation of direct calls on known integer and array inputs in either preset. |
-| `--no-literal-output` | Size-mode replacement of short string calls with character writes. |
+| `--no-literal-output` | Replacement of short string calls in both presets with character writes. |
 | `--no-native-math` | Speed-mode translation of math bytecode into native Z80 code. |
 | `--no-scan-loops` | Speed-mode byte searches using register state or block scans. |
 | `--no-byte-transfer` | Speed-mode block copies and fills controlled by pre-decremented counters. |

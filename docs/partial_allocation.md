@@ -2,6 +2,9 @@
 
 17 December 2026 · [Per-program results](partial_results.md) · [Build records](../bench/results/partial_ir.csv.gz) · [Optimization policy](optimization_policy.md)
 
+> This trial used the earlier rule. The [1,000-program review](adoption.md)
+> explains why both presets now enable this pass.
+
 The [follow-up experiment](joint_selection.md) chooses instruction forms and register assignments together after loop rotation and instruction sharing.
 
 **Keep the prototype out of both presets.** It saved 0.382% in cycles and 0.493% in linked image bytes across 500 correct pairs per preset. Both fall short of the 1% rule. Even choosing the better of the two binaries separately for every program after measuring them would save only 0.436% and 0.506%, respectively. Improving the selection rule alone cannot get this set of alternatives over the threshold.
@@ -26,7 +29,7 @@ Among executables that changed, median improvements were 0.31% for speed and 0.6
 
 ## What the trial measures
 
-The [whole-loop attempt](region_allocation.md) could only handle an entire loop or leave it alone. This [prototype](../bench/experiments/partial_ir.py) can keep a single value in a register over part of a function. It starts with the machine operations left by the existing local allocator. Ordinary code generation still chooses instructions and emits loop labels. The peephole optimizer and loop rotation still run afterwards.
+The [whole-loop attempt](region_allocation.md) could only handle an entire loop or leave it alone. This [prototype](../src/uc80/partial_ir.py) can keep a single value in a register over part of a function. It starts with the machine operations left by the existing local allocator. Ordinary code generation still chooses instructions and emits loop labels. The peephole optimizer and loop rotation still run afterwards.
 
 I classified this as one **general optimization** before scoring. The [installer](../bench/partial_trial.py) makes a private compiler copy from uc80 0.10.5 at `1ae1ec0`. Both builds use that copy and the same libraries. The control adds just `--no-partial-ir`. No input, profile, test name or peer result influences allocation. The [policy](optimization_policy.md) requires a 1% geometric mean saving in speed cycles or size image bytes for the corresponding preset, with no correctness regressions. The comparisons include the twelve programs without a passing peer.
 

@@ -141,7 +141,7 @@ def test_loop_switch_does_not_disable_call_evaluation(tmp_path, flags):
     assert on != assembly(tmp_path, src, *flags, "--no-loop-eval", OFF)
 
 
-def test_standalone_loop_is_opt_in_and_speed_only(tmp_path):
+def test_standalone_loop_enabled_only_for_speed(tmp_path):
     src = """
 int main(void) {
     unsigned long x=27UL;
@@ -151,6 +151,6 @@ int main(void) {
 """
     for mode in (SIZE, SPEED):
         off = assembly(tmp_path, src, mode, "--no-loop-eval")
-        assert off == assembly(tmp_path, src, mode)
         on = assembly(tmp_path, src, mode, "--loop-eval")
+        assert on == assembly(tmp_path, src, mode)
         assert (off != on) == (mode == SPEED)

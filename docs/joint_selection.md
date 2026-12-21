@@ -2,6 +2,9 @@
 
 17 December 2026 · [Detailed results](joint_results.md) · [Build records](../bench/results/joint_ir.csv.gz) · [Policy](optimization_policy.md)
 
+> This trial used the earlier rule. The [1,000-program review](adoption.md)
+> explains why both presets now enable this pass.
+
 The [combined trial](cumulative.md) measures this size optimization alongside the other rejected changes.
 
 **Leave this prototype disabled.** More than three quarters of the programs improved under each preset. The savings were generally small, with a geometric mean reduction of **0.402% in cycles** and **0.573% in image bytes**. The general optimization threshold is 1% on the corresponding metric.
@@ -28,7 +31,7 @@ The median speed loss needed a 15.90% cut to tie. The median saving among those 
 
 ## What the trial changes
 
-I classified this as **one general optimization**. The [trial driver](../bench/joint_trial.py) installs the [selector](../bench/experiments/joint_ir.py) only in a disposable copy of uc80 0.10.5 at `1ae1ec0`. Both sides run that compiler with identical libraries. The control adds only `--no-joint-ir`. The previous [partial allocator](partial_allocation.md) stays off on both sides. Neither profiles nor program names enter the selector.
+I classified this as **one general optimization**. The [trial driver](../bench/joint_trial.py) installs the [selector](../src/uc80/joint_ir.py) only in a disposable copy of uc80 0.10.5 at `1ae1ec0`. Both sides run that compiler with identical libraries. The control adds only `--no-joint-ir`. The previous [partial allocator](partial_allocation.md) stays off on both sides. Neither profiles nor program names enter the selector.
 
 The existing backend generates code as usual, including loop rotation for speed and sharing repeated instruction sequences for size. The selector then reconsiders complete straight-line regions of the generated functions. This allows it to compare the final instructions without changing which loops get rotated or which sequences are shared. It cannot reverse decisions already made about the expressions to compute, which locals live in memory or where to branch.
 

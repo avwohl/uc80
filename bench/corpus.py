@@ -234,11 +234,16 @@ def main():
     print(f"{sum(r['status'] == 'PASS' for r in rows.values())}/{len(rows)} correct,"
           " known V7 exp differences excluded from scoring")
     if args.disable:
+        lines = []
+        for group, data in cohorts(rows):
+            for name in args.disable:
+                for mode in retention.MODES:
+                    row = compare(data, name, mode)
+                    reach = "Yes" if row[3] * 100 >= row[2] else "No"
+                    lines.append([group, *row[:8], reach, *row[8:]])
         print(table(["Group", "Off control", "Mode", "Pairs", "Wins", "Losses", "Cycles saved",
-                     "Bytes saved", "≥1%", "≥5% cases", "Reviewed ≥5%"],
-                    [[group, *compare(data, name, mode)]
-                     for group, data in cohorts(rows) for name in args.disable for mode in retention.MODES],
-                    (3, 4, 5, 6, 7, 9, 10)))
+                     "Bytes saved", "Mean ≥1%", "Wins ≥1%", "≥5% cases", "Reviewed ≥5%"],
+                    lines, (3, 4, 5, 6, 7, 10, 11)))
 
 
 if __name__ == "__main__":

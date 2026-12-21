@@ -42,7 +42,7 @@ def test_trial_inventory_baseline_and_decisions():
 
 @pytest.mark.parametrize("name", general.TRIALS)
 def test_trial_installation(tmp_path, name):
-    retention.variant(tmp_path, None)
+    retention.variant(tmp_path, None, historical=True)
     package = tmp_path / "uc80"
     general.install(package, name)
     for path in package.glob("*.py"):

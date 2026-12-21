@@ -1,5 +1,4 @@
 """Validate the joint selector on machine operations and assembled programs."""
-import importlib.util
 from pathlib import Path
 from random import Random
 import shutil
@@ -23,11 +22,8 @@ finally:
 
 @pytest.fixture(scope="module")
 def ir():
-    spec = importlib.util.spec_from_file_location(
-        "uc80.trial_joint_ir", BENCH / "experiments/joint_ir.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    from uc80 import joint_ir
+    return joint_ir
 
 
 def test_private_copy(tmp_path, monkeypatch):
@@ -35,7 +31,7 @@ def test_private_copy(tmp_path, monkeypatch):
         env.setattr(retention, "SOURCE", tmp_path)
         with pytest.raises(ValueError, match="fresh compiler"):
             joint_trial.install(tmp_path)
-    retention.variant(tmp_path, None)
+    retention.variant(tmp_path, None, historical=True)
     package = tmp_path / "uc80"
     joint_trial.install(package)
     for name in ("main", "joint_ir"):
@@ -296,7 +292,6 @@ int main(void) {
 @pytest.mark.parametrize("frame", [False, True])
 def test_runtime_pointers_carry_and_volatile(tmp_path, monkeypatch, mode, frame):
     retention.variant(tmp_path, None)
-    joint_trial.install(tmp_path / "uc80")
     monkeypatch.setenv("PYTHONPATH", str(tmp_path))
     src = tmp_path / "test.c"
     src.write_text(PROGRAM)

@@ -73,10 +73,12 @@ All six compilers gave correct output in both presets for 376 programs.
 In that group, uc80 won 315 speed comparisons and 321 size comparisons.
 See the [earlier comparison](docs/corpus_peers.md) and the
 [byte extraction study](docs/byte_extract.md) for the original set.
-The [1,000-program check](docs/retention_1000.md) led us to make
-byte extraction experimental and limit short string replacement to size mode.
-The [current review](docs/speed_review.md) explains why both
-presets use shared arguments again.
+After the [1,000-program check](docs/retention_1000.md), we
+[reviewed the rejected passes](docs/reconsider.md). Both presets now
+use byte extraction, short string replacement and
+[shared arguments](docs/speed_review.md). Together, the
+[restored optimizations](docs/adoption.md) saved 4.56% of cycles in
+speed mode and 2.22% of linked bytes in size mode on those 1,000 programs.
 See the [optimization survey](docs/optimization_survey.md),
 [retention rules](docs/optimization_policy.md) and [required checks](AGENTS.md).
 

@@ -846,7 +846,7 @@ def _add_optimizer_test_options(parser):
         "--no-drop-printf-tables", "--no-small-printf", "--no-printf-literal-union",
         "--no-div32w", "--no-qsort-small", "--no-divmod-pair", "--no-ptr-const", "--no-qsort-wr",
         "--no-const-store", "--no-literal-output", "--no-puts-small", "--no-div16-compact",
-        "--no-branch-merge", "--no-for-entry", "--no-sign-one", "--size-helpers",
+        "--no-branch-merge", "--no-for-entry", "--no-sign-one",
         "--no-sdivmod-merge", "--no-flow-opt", "--no-cmp-mem", "--no-mul8x16", "--no-byte-shl",
         "--no-a-mem", "--no-byte-tern", "--no-zero-xor", "--no-hl-reuse", "--no-dead-alu",
         "--no-pop-cleanup", "--no-char-noext", "--no-be16", "--no-ex-load", "--no-call-reads",
@@ -861,18 +861,20 @@ def _add_optimizer_test_options(parser):
         "--no-ast-optimize", "--no-row-reuse", "--no-array-sum", "--no-string-length",
         "--no-square-step", "--no-invariant-load", "--no-loop-ir-regs", "--no-dead-slot-loads",
         "--no-local-values", "--no-libc-regs", "--no-stack-exchange", "--no-outline-merge",
+        "--no-fast-div16", "--no-fast-unpack", "--no-fast-fsub", "--no-compact-fcmp",
+        "--no-rotate-speed", "--no-avoid-rotation", "--no-unroll-copy", "--no-speed-unroll", "--no-fast-pairs",
+        "--no-partial-ir", "--no-joint-ir", "--no-index", "--no-float-compare",
         "--no-constant-reuse", "--no-branch-fold", "--no-pair-copy", "--no-byte-forward",
     ):
         parser.add_argument(flag, action="store_true", help=argparse.SUPPRESS)
 
-    # Both presets use known arguments. The last explicit option wins.
-    parser.add_argument("--known-args", action=argparse.BooleanOptionalAction,
-                        default=True, help=argparse.SUPPRESS)
-    # Each opt-in experiment also accepts --no-NAME. Last occurrence wins.
-    for flag in (
-        "--byte-extract", "--loop-eval", "--resident-loops", "--crc-stream",
-        "--byte-shift-xor", "--byte-stores",
-    ):
+    # Preserve explicit overrides. The last option wins.
+    for flag in ("--known-args", "--byte-extract", "--loop-eval", "--resident-loops"):
+        parser.add_argument(flag, action=argparse.BooleanOptionalAction,
+                            default=True, help=argparse.SUPPRESS)
+    parser.add_argument("--size-helpers", action=argparse.BooleanOptionalAction,
+                        default=None, help=argparse.SUPPRESS)
+    for flag in ("--crc-stream", "--byte-shift-xor", "--byte-stores"):
         parser.add_argument(flag, action=argparse.BooleanOptionalAction,
                             default=False, help=argparse.SUPPRESS)
 
@@ -1459,6 +1461,16 @@ def main() -> int:
             ast_opt.dead_test = (not args.no_dead_test
                                  and not args.no_optimize)
             ast_opt.loop_unroll = not args.no_loop_unroll
+            ast_opt.speed_unroll = (
+                args.opt_code_speed and ast_opt.loop_unroll
+                and type_config == Z80_CPM
+                and not (args.no_speed_unroll or args.no_optimize or args.no_whole_program
+                         or rom or uses_atomic or uses_bitint or args.isr_safe or sdcc_found.isrs
+                         or any(p[0] in ("interrupt", "nmi", "vector", "rst", "im2")
+                                for p in target_pragmas)
+                         or args.debug_info or mac_files or args.runtime_lib or args.startup_lib
+                         or args.asm_syntax == "sdas")
+                and not large_program(merged_ast))
             # a ROM program uses an empty counted loop as a delay
             ast_opt.empty_loop_fold = (
                 not args.no_empty_loop_fold
@@ -1583,7 +1595,9 @@ def main() -> int:
                 and not args.startup_lib and not roots.isrs and not optnone_all
                 and not args.no_empty_loop_fold):
             skip = set(optnone_names) | {n for n, _, _ in sdcc_found.naked}
-            if args.opt_code_speed and args.loop_eval:
+            if (args.opt_code_speed and args.loop_eval
+                    and not (uses_atomic or uses_bitint or args.isr_safe or args.runtime_lib
+                             or args.embed_lib or sdcc_found.absolute or sdcc_found.stack_calls)):
                 from uc_core import loop_eval
                 loop_eval.run(merged_ast, ast_opt, skip)
             if (not args.no_call_eval and not uses_atomic and type_config.ptr_size == 2
@@ -1665,7 +1679,7 @@ def main() -> int:
         gen.enable_call_reads = not args.no_call_reads
         gen.enable_char_ranges = not args.no_char_noext
         gen.enable_mul16c_loop = not args.no_mul16c_loop
-        gen.size_helpers = args.size_helpers
+        gen.size_helpers = optimize_code_size if args.size_helpers is None else args.size_helpers
         gen.optimize_code_size = optimize_code_size
         gen.enable_sdivmod_merge = not args.no_sdivmod_merge
         gen.enable_for_entry = not args.no_for_entry
@@ -1713,17 +1727,25 @@ def main() -> int:
                 and not (uses_atomic or uses_bitint or roots.isrs or args.isr_safe)):
             gen.row_reuse = vla_names
         gen.enable_literal_output = (
-            gen.optimize_code_size
+            (gen.optimize_code_speed or gen.optimize_code_size)
             and gen.enable_void_putchar and gen.enable_puts_small
             and embed_runtime and embed_startup and not rom and type_config == Z80_CPM
             and not (args.no_literal_output or args.runtime_lib or args.startup_lib
                      or args.embed_lib or args.asm_syntax == "sdas" or roots.isrs
                      or sdcc_found.naked or optnone_all))
-        gen.resident_loops = gen.optimize_code_speed and args.resident_loops
+        gen.resident_loops = (gen.optimize_code_speed and args.resident_loops
+                              and not (uses_atomic or uses_bitint or roots.isrs or args.isr_safe))
         gen.array_sum = gen.optimize_code_speed and not (args.no_array_sum or uses_atomic or uses_bitint)
         gen.scan_loops = gen.optimize_code_speed and not (args.no_scan_loops or uses_atomic)
         gen.byte_transfer = gen.optimize_code_speed and not args.no_byte_transfer
         gen.loop_ir = gen.optimize_code_speed and not args.no_loop_ir
+        machine_passes = (
+            (gen.optimize_code_speed or gen.optimize_code_size)
+            and whole_program and type_config == Z80_CPM
+            and not (uses_atomic or uses_bitint or args.debug_info or roots.isrs
+                     or args.isr_safe or sdcc_found.stack_calls or sdcc_found.absolute
+                     or rom or mac_files or args.asm_syntax == "sdas"))
+        gen.partial_ir = machine_passes and not args.no_partial_ir
         gen.loop_ir_regs = not (args.no_loop_ir_regs or uses_atomic or uses_bitint)
         gen.enable_byte_extract = (
             (gen.optimize_code_speed or gen.optimize_code_size)
@@ -1740,6 +1762,10 @@ def main() -> int:
         gen.fast_embedded_runtime = (gen.optimize_code_speed and embed_runtime
                                      and not args.runtime_lib and not rom
                                      and args.asm_syntax != "sdas")
+        gen.fast_fsub = gen.fast_embedded_runtime and not args.no_fast_fsub
+        gen.float_compare = gen.fast_embedded_runtime and not args.no_float_compare
+        gen.fold_size_ratio = ((gen.optimize_code_speed or gen.optimize_code_size)
+                               and not args.no_index and not uses_bitint)
         # The start-up code of a whole-program CP/M build skips the shared
         # automatic storage when it clears the BSS (a sdas, ROM or
         # separate build keeps the plain layout).
@@ -2061,7 +2087,11 @@ def main() -> int:
                                    and not args.no_div16_compact),
                     compact_arithmetic=optimize_code_size,
                     fast_arithmetic=gen.fast_embedded_runtime,
-                    fast_div16=False)
+                    fast_div16=not (args.no_fast_div16 or args.no_div16_compact),
+                    fast_unpack=not args.no_fast_unpack,
+                    fast_fsub=gen.fast_fsub,
+                    float_compare=gen.float_compare,
+                    compact_fcmp=not args.no_compact_fcmp)
 
             # Get required functions from codegen AND from EXTRN references
             needed = set(gen.ctx.runtime_used)
@@ -2552,6 +2582,11 @@ def main() -> int:
                 (gen.optimize_code_speed or gen.optimize_code_size)
                 and not (args.no_byte_forward or uses_atomic or uses_bitint
                          or roots.isrs or args.isr_safe or sdcc_found.absolute))
+            speed_flow_enabled = (
+                peep_flow.SPEED_ANALYSIS and not (uses_atomic or uses_bitint or roots.isrs
+                                                 or args.isr_safe or sdcc_found.absolute or rom))
+            peep_flow.FAST_PAIRS = speed_flow_enabled and not args.no_fast_pairs
+            peep_flow.UNROLL_COPY = speed_flow_enabled and not args.no_unroll_copy
             peep_flow.POP_CLEAN = not args.no_pop_cleanup
             peep_flow.GLOBAL_COPY = not args.no_cmp_mem
             peephole = _Peephole(PeepholeOptimizer())
@@ -2571,6 +2606,12 @@ def main() -> int:
                         print(f"    {pattern}: {count} applied")
                 print(f"  Optimized to {len(code.splitlines())} lines of assembly")
 
+        if machine_passes and not args.no_joint_ir:
+            from . import joint_ir
+            skip_functions = joint_ir.excluded(code)
+            code = optnone_module.guard(
+                lambda c: joint_ir.optimize(c, gen.optimize_code_size, skip_functions), code)
+
         # The register-locals wraps that protect nothing (the peephole
         # pass has run: the callees are final).
         code = optnone_module.guard(reglocals.prune, code)
@@ -2587,8 +2628,10 @@ def main() -> int:
         if BARRIER_BEGIN in code:
             code = "\n".join(ln for ln in code.split("\n")
                              if ln.strip() not in (BARRIER_BEGIN, BARRIER_END))
-        if not args.no_loop_rotate and not args.no_optimize:
-            code = optnone_module.guard(looprot.rotate, code)
+        if (not args.no_loop_rotate and not args.no_optimize
+                and (not optimize_code_size or args.no_avoid_rotation)):
+            speed = gen.optimize_code_speed and not args.runtime_lib and not args.no_rotate_speed
+            code = optnone_module.guard(lambda c: looprot.rotate(c, speed=speed), code)
         if ((gen.optimize_code_speed or gen.optimize_code_size)
                 and not (args.no_optimize or args.no_branch_fold or uses_atomic or uses_bitint
                          or roots.isrs or args.isr_safe or sdcc_found.absolute)):

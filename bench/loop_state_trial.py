@@ -27,7 +27,8 @@ def install(package):
         path.write_text(retention.Control(module, before, after).edit(path.read_text()))
 
     for module in ("loop_state.py", "joint_ir.py"):
-        shutil.copyfile(Path(__file__).with_name("experiments") / module, package / module)
+        source = retention.SOURCE if module == "joint_ir.py" else Path(__file__).with_name("experiments")
+        shutil.copyfile(source / module, package / module)
     retention.add_trial_switch(edit, "loop-state")
     line = "        gen.loop_ir = gen.optimize_code_speed and not args.no_loop_ir"
     edit("main", line, line + """
@@ -85,7 +86,7 @@ def main():
     parser.add_argument("-j", type=int, default=4)
     args = parser.parse_args()
     if not args.saved:
-        with retention.isolated(None):
+        with retention.isolated(None, historical=True):
             install(Path(os.environ["PYTHONPATH"]) / "uc80")
             subprocess.run([sys.executable, str(Path(corpus.__file__)), "--check",
                             "--disable", "loop-state", "-j", str(args.j), "-o", str(SAVED)],

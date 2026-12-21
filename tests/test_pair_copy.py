@@ -95,6 +95,9 @@ int main(void) {
     return 0;
 }
 """
-    old, new = compare(tmp_path, source, "--no-pair-copy", (mode,), "195 121\n")
+    compare(tmp_path, source, "--no-pair-copy", (mode,), "195 121\n")
+    # Joint selection can also remove the copy. Isolate the pair pass.
+    old, new = compare(tmp_path, source, "--no-pair-copy",
+                       (mode, "--no-joint-ir"), "195 121\n")
     assert "\tld\tH,B\n\tld\tL,C\n\tld\tA,(HL)" in old
     assert "\tld\tA,(BC)" in new

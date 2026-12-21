@@ -10,6 +10,7 @@ try:
     import reconsider as study
     import reconsider_trials as trials
     import retention
+    import retention_policy
 finally:
     sys.path.pop(0)
 
@@ -31,12 +32,12 @@ def test_nine_large_wins_can_pass_only_the_mean_test():
 
 def test_flag_large_gains_only_when_they_exceed_the_program_mean():
     isolated = [(95, 100)] + [(10, 10)] * 12
-    assert study.benchmark_advantage(isolated, 0)
-    assert not study.benchmark_advantage(isolated, 0.05)
-    assert not study.benchmark_advantage([(96, 100), *isolated[1:]], 0)
+    assert study.benchmark_advantage(isolated, [(1, 1)])
+    assert not study.benchmark_advantage(isolated, [(95, 100)] * 1000)
+    assert not study.benchmark_advantage([(96, 100), *isolated[1:]], [(1, 1)])
     group = [(99, 100)] * 13
-    assert study.benchmark_advantage(group, 0)
-    assert not study.benchmark_advantage(group, study.compare(group).saving)
+    assert study.benchmark_advantage(group, [(1, 1)])
+    assert not study.benchmark_advantage(group, [(99, 100)] * 1000)
 
 
 def test_cannot_drop_or_duplicate_a_benchmark():
@@ -51,7 +52,7 @@ def test_cannot_drop_or_duplicate_a_benchmark():
             "image": "3",
             "adjusted": "1",
         }
-        for k in study.CORE + study.EXTRA
+        for k in study.CORE + retention_policy.EXTRA
     ]
     expected = [("on", "speed")]
     assert len(study.read_z80(rows, expected)) == 17

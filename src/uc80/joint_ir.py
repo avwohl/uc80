@@ -1,9 +1,9 @@
 """Choose Z80 operands and physical homes together in a straight-line region.
 
-The ordinary compiler has already rotated loops and shared repeated code.
-Value numbers describe the original computation. Search keeps several possible
-physical layouts, then independently interprets the chosen instructions and
-compares all observable effects before replacing a region.
+The compiler checks register saves after this pass.
+Value numbers describe the original computation. The search keeps several
+register layouts. A second pass interprets the chosen instructions and
+checks the observable effects before it replaces a region.
 """
 from dataclasses import dataclass
 from functools import lru_cache

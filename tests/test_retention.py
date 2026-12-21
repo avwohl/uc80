@@ -72,7 +72,7 @@ def test_specialized_threshold_counts_distinct_reviewed_programs(monkeypatch):
 def test_control_edits_are_unique_and_compile():
     assert len(run.LIVE_CONTROLS) == len(set(run.LIVE_CONTROLS))
     for name in run.LIVE_CONTROLS:
-        c = run.CONTROLS[name]
+        c = run.LIVE_SPECS[name]
         assert c.category in ("general", "specialized")
         assert set(c.modes) <= set(run.MODES)
         text = (run.SOURCE / (c.module + ".py")).read_text()
@@ -173,8 +173,9 @@ def test_check_exit_status(monkeypatch):
 def test_retired_controls_are_only_for_recorded_studies(monkeypatch):
     assert presets.CONTROLS["known-args"] == run.MODES
     assert presets.CONTROLS["invariant-load"] == ("speed",)
-    assert not {"loop-eval", "resident-loops", "fast-pairs",
-                "early-return", "byte-copy", "reader-copy"} & presets.CONTROLS.keys()
+    assert {"loop-eval", "resident-loops", "fast-pairs"} <= presets.CONTROLS.keys()
+    assert presets.CONTROLS["literal-output"] == run.MODES
+    assert not {"early-return", "byte-copy", "reader-copy"} & presets.CONTROLS.keys()
     for module in (run, report):
         monkeypatch.setattr(sys, "argv", [module.__file__, "early-return"])
         with pytest.raises(SystemExit) as exc:
@@ -228,6 +229,8 @@ def test_publication_is_separate_from_the_threshold_and_never_excuses_errors(mon
     assert "invariant-load" not in ordinary and "fast-fadd" in ordinary
     assert "invariant-load" in published and "No" in published
     rows["fast-fadd", "speed", "input"]["cycles"] = "1005"
+    assert presets.check(rows) == 0
+    rows["fast-fadd", "speed", "input"]["cycles"] = "1000"
     assert presets.check(rows) == 1
     rows["invariant-load", "speed", "input"]["status"] = "WRONG"
     with pytest.raises(ValueError, match="WRONG"):
@@ -383,3 +386,52 @@ def test_recorded_seed_probe_keeps_volatile_input_dynamic():
     assert dynamic["source"] != by_label["eval-fixed-on"]["source"]
     for field in ("source", "cycles", "image", "bss", "binary"):
         assert dynamic[field] == by_label["eval-volatile-off"][field]
+
+
+def test_program_reach_matters_only_for_a_large_benchmark_advantage():
+    policy = presets.policy
+    scored = [(95, 100)] + [(100, 100)] * 12
+    cases = {str(i): (999 if i < 9 else 1000, 1000) for i in range(1000)}
+    result = report.Result("fast-div16", "speed", cases, [], [], [])
+    assert policy.decision(result) == "Need Z80"
+    assert policy.decision(result, scored) == "Below reach"
+    assert policy.decision(result, [(99, 100)] * 13) == "Below reach"
+    assert policy.decision(result, [(96, 100), *scored[1:]]) == "Meets"
+    with pytest.raises(ValueError, match="incomplete"):
+        policy.decision(result, scored[:-1])
+    cases["9"] = (999, 1000)
+    assert policy.decision(result, scored) == "Meets"
+    cases["10"] = (1100, 1000)
+    assert policy.decision(result, scored) == "No gain"
+    result.publication = "reference"
+    assert policy.decision(result, scored) == "Published"
+    result.problems.append("wrong output")
+    assert policy.decision(result, scored) == "Invalid"
+
+
+def test_exact_positive_mean_and_reviewed_application_exception():
+    policy = presets.policy
+    cases = {"one": (1, 2), "two": (2, 1)}
+    result = report.Result("loop-ir-regs", "speed", cases, [], [], [])
+    assert policy.decision(result) == "No gain"
+    cases["two"] = (2 * 10**18 - 1, 10**18)
+    assert policy.decision(result) == "Meets"
+    cases["two"] = (2, 1)
+    for app in ("ir-sensor", "ir-flight", "modbus"):
+        cases[app] = (95, 100)
+    assert policy.decision(result) == "Applications"
+
+
+def test_preset_archives_must_match(tmp_path, monkeypatch):
+    policy = presets.policy
+    monkeypatch.setattr(presets, "CONTROLS", {"on": ("speed",)})
+    records = [dict(trial="on", mode="speed", program=name, status="ok", cycles=12, image=8,
+                    tier="core" if name in policy.CORE else "extended", adjusted=5)
+               for name in policy.CORE + policy.EXTRA]
+    path = tmp_path / "programs.csv.gz"
+    path.write_bytes(b"first")
+    presets.save_scores(path, records)
+    assert len(presets.load_scores(path)) == 17
+    path.write_bytes(b"second")
+    with pytest.raises(ValueError, match="different program archive"):
+        presets.load_scores(path)

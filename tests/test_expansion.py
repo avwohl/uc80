@@ -182,9 +182,11 @@ def test_retired_defaults_fell_short_only_after_pooling():
     rows = corpus.load(BENCH / "results/expansion_trials.csv.gz", controls)
     assert len(rows) == 5005
     groups = dict(corpus.cohorts(rows))
+    previous = check_presets.controls(corpus.retention.PREVIOUS_CONTROLS)
     for name in ("literal-output", "byte-extract"):
         for mode in controls[name]:
-            assert mode not in check_presets.CONTROLS.get(name, ())
+            assert mode not in previous.get(name, ())
+            assert mode in check_presets.CONTROLS[name]
             for label, group in groups.items():
                 result = corpus.report.evaluate(group, name, mode)
                 assert result.excluded == ([] if label == "Added" else ["exp"])
@@ -217,5 +219,5 @@ def test_previous_1000_program_audit_remains_reproducible(
         audit = check_presets.read(csv.DictReader(f))
     original = corpus.load(BENCH / f"results/{baseline}.csv.gz", {"on": modes})
     assert all(audit[key] == row for key, row in original.items())
-    assert check_presets.check(audit) == 0
+    assert check_presets.check(audit, names) == 0
     assert capsys.readouterr().out.strip() in (BENCH.parent / f"docs/{review}.md").read_text()

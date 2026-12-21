@@ -1,7 +1,7 @@
 """Partial register allocation over a control-flow graph of machine operations.
 
 Instructions keep their explicit byte-register, flag and control effects. A
-direct move involving an eligible local gets a virtual operand. Other uses of
+direct move to or from an eligible local gets a virtual operand. Other uses of
 that slot require an up-to-date memory copy. A minimum cut places transfers
 for one virtual operand and one physical register at a time.
 """

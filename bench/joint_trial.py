@@ -21,7 +21,7 @@ def install(package):
         path = package / (module + ".py")
         path.write_text(retention.Control(module, before, after).edit(path.read_text()))
 
-    shutil.copyfile(Path(__file__).with_name("experiments") / "joint_ir.py",
+    shutil.copyfile(retention.SOURCE / "joint_ir.py",
                     package / "joint_ir.py")
     retention.add_trial_switch(edit, "joint-ir")
     line = "        # The volatile markers and fence labels are for the passes above only."
@@ -44,7 +44,7 @@ def install(package):
 
 
 def measure(workers):
-    with retention.isolated(None):
+    with retention.isolated(None, historical=True):
         install(Path(os.environ["PYTHONPATH"]) / "uc80")
         yield from corpus.measure(corpus.verified(), CONTROLS, workers)
 

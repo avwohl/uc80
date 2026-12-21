@@ -41,7 +41,7 @@ int main(void) {
     old, new = compare(tmp_path, src, "--no-resident-loops", (SPEED, "--resident-loops", *extra),
                        "2 2 2\n3 3 -1\n0 0 -1\n3 0\n0 4\n29 4\n")
     assert "@REGLOOP" in new and "@REGLOOP" not in old
-    assert "@REGLOOP" not in assembly(tmp_path, src, SPEED, *extra)
+    assert "@REGLOOP" in assembly(tmp_path, src, SPEED, *extra)
 
 
 def test_word_stream_short_circuit_and_signed_shift(tmp_path):

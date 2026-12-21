@@ -31,8 +31,9 @@ evidence from independent applications when the suite misses a use
 case. Check the source of the wins. Ten programs that share one
 driver can all benefit from the same change.
 
-I kept the compiler defaults and the [current release policy](optimization_policy.md)
-unchanged during the study.
+This study kept the compiler defaults and the original policy unchanged.
+The [follow-up review](adoption.md) records the new defaults and
+the results under the [revised policy](optimization_policy.md).
 
 ## Combined builds on 1,000 paired programs
 

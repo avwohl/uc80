@@ -1,67 +1,55 @@
 # Which optimizations may uc80 keep?
 
-Adopted 16 December 2026. Updated 18 December 2026.
+Updated 21 December 2026 after the [review of rejected optimizations](reconsider.md).
+Use the [adoption review](adoption.md) for the new defaults. The earlier
+[release audit](early_unix/retention.md) and [preset review](speed_review.md)
+use the rules in effect at the time.
 
-Apply these rules to one optimization at a time. They also apply to
-code already in the compiler. The
-[0.10.4 audit](early_unix/retention.md) records where the release falls
-short. Its [release comparison](early_unix/audit.md) measures the
-combined effect of many changes and cannot qualify individual rules.
-The [six-compiler follow-up](peer_passes.md) records both accepted and
-rejected changes with [individual controls](early_unix/peer_passes.md).
+Apply the rules to each pass and each preset. Measure cycles for speed
+and linked image bytes for size. Include all ties and losses.
 
-| Rule | Evidence required |
+| Condition | Decision |
 |---|---|
-| Established, published general method | Cite the method, check the implementation and report the measured gain separately. The 1% test is informative. |
-| Other general-purpose optimization | At least **1%** reduction in the geometric mean across the full program suite |
-| Specialized optimization | At least **5%** reduction on **each of three or more independent non-benchmark programs** |
-| Correctness | **Zero** correctness regressions |
-| Benchmark-specific shortcut | **Always reject**, regardless of the measured gain |
+| Incorrect result or a shortcut that recognizes a benchmark | Always reject. |
+| Established, published general method | Cite the method. Verify the implementation and record both 1% tests separately. |
+| Three independent applications each save at least 5% | A documented source review can qualify a specialized pass separately. |
+| Other passes | Require a positive geometric mean reduction across the full program suite. If the benchmark advantage is large, also require improvements in at least 1% of the programs. |
 
-The 1% rule helps detect changes that benefit only a few benchmarks.
-For an established general method, record the publication and explain
-how the code implements the method. Measure every program with the
-change on and off.
+A **large benchmark advantage** occurs when either of these reductions
+exceeds the reduction on the full program suite.
 
-Count these comparisons in a separate table. Show how many reach 1%.
-The compiler can keep a published method below 1%.
-The stored reference applies only to the reviewed decision.
+- The geometric mean reduction on the 13 scored Z80 Bench programs is at least 1%.
+- The reduction on any one of those 13 programs is at least 5%.
 
-For example, [LLVM describes loop-invariant code motion](https://llvm.org/docs/Passes.html#licm-loop-invariant-code-motion).
-The compiler must prove that it can move the operation. A citation
-cannot justify a read that the program could skip, or a rule that
-recognizes a benchmark. The [current review](speed_review.md) also
-covers [interprocedural constant propagation](https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html#index-fipa-cp).
+The four extended workloads and the C probes check correctness only.
+Use linked bytes for both suites. A tie between the benchmark gain
+and the suite gain does not trigger the additional test.
 
-All other general changes must reach 1%. The independent 5% tests
-still apply to specialized rules. A change that fails its required
-test must stay off until the evidence supports it. A small gain alone
-does not show that the compiler recognizes a benchmark. All changes
-must pass the correctness and source checks.
+**Reach** counts strict improvements. Ten wins among 1,000 pairs meet
+the test. Measure the 1% geometric mean threshold as well. It gives
+the scale of the gain, but it does not decide admission. A positive
+mean can hide large individual losses. Inspect those programs and
+the source of the wins before you enable a pass.
 
-The [internal test switches](optimization_switches.md) remain available
-to compare compiler passes. The public help lists the speed and size
-presets along with ordinary build and debug settings.
-
-The [review of rejected optimizations](reconsider.md) compares two
-proposed 1% tests. It also measures the combined effect on applications.
-The current rules still apply to release decisions.
+For a published method, explain how the implementation applies the
+method. For example, [LLVM describes loop-invariant code motion](https://llvm.org/docs/Passes.html#licm-loop-invariant-code-motion).
+The compiler must still prove that it can move an operation safely.
+See the [review of published methods](speed_review.md) for examples.
 
 ## Checking the audited presets
 
-Run `python3 bench/check_presets.py --check` to measure each
-[audited default](speed_review.md) on the current compiler. Add
-`-o bench/_work/presets.csv.gz` to keep the rows. Use
-`python3 bench/check_presets.py --saved` to verify the recorded study.
-Both commands fail on missing or unexpected results, an unreviewed
-specialization or a missed required threshold. The smaller historical studies
-keep their original program counts.
+Run `python3 bench/check_presets.py --check` to measure the
+[active controls](../bench/retention.py). Each comparison uses a
+private compiler copy. The same copy runs the program suite and
+Z80 Bench. Add `-o bench/_work/presets.csv.gz` to save both sets of
+measurements. Keep the adjacent `.z80.csv.gz` file with the archive.
+The checker verifies the archive checksum and the full inventory
+when you use `--saved bench/_work/presets.csv.gz`.
 
-The check covers the decisions listed in `LIVE_CONTROLS` in
-[retention.py](../bench/retention.py). Add the control and its intended
-presets when proposing a new default. The check cannot discover a
-transformation missing from the list or judge whether it matches a
-benchmark. Those steps require source review.
+Run `python3 bench/check_presets.py --saved` without a path to verify
+the historical preset audit under its original rules. Add new passes
+and their presets to `LIVE_SPECS` and `LIVE_CONTROLS`. Source review
+must check for missing controls and benchmark shortcuts.
 
 ## What counts as benchmark-specific?
 
@@ -190,7 +178,8 @@ python3 bench/corpus.py --saved bench/_work/search.csv.gz --disable scan-loops
 ```
 
 The runner checks coverage, output, memory and both metrics in both
-presets. The first percentage test is for general changes. For a
+presets. Check both the mean and the fraction of programs that
+improve. Use the full preset check for the Z80 comparison. For a
 specialized result with three qualifying candidates, record the
 independence review and list the distinct implementations in
 `INDEPENDENT` in [the checker](../bench/retention_report.py). Only
@@ -203,9 +192,10 @@ a driver. Report the common code and its contribution to the score.
 
 ## Reproducing earlier Unix studies
 
-The commands below retain the historical inventory and supplemental
-checks. Use them for comparison with the old reports. They cover only
-part of today's suite.
+The commands below use the historical Unix inventory and supplemental
+checks. The report applies the previous thresholds. Use it to compare
+results with the old reports. For a decision about a current preset,
+run `python3 bench/check_presets.py --check` on the full inventory.
 
 ```sh
 python3 bench/retention.py -j 6

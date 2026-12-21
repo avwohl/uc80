@@ -18,10 +18,10 @@ CONTROLS = {**general_trials.ACTIVE, **EXPERIMENTS}
 
 def measure(workers):
     inputs = corpus.verified()
-    with retention.isolated(None):
+    with retention.isolated(None, historical=True):
         yield from corpus.measure(inputs, general_trials.ACTIVE, workers)
     for name, modes in EXPERIMENTS.items():
-        with retention.isolated(None):
+        with retention.isolated(None, historical=True):
             runtime.install(Path(os.environ["PYTHONPATH"]) / "uc80", name)
             for row in corpus.measure(inputs, {"on": modes}, workers, label=name):
                 yield dict(row, compiler="policy-" + name)

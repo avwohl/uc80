@@ -622,7 +622,11 @@ def load_runtime_library(shortcuts: bool = True,
                          compact_div16: bool = True,
                          compact_arithmetic: bool = False,
                          fast_arithmetic: bool = False,
-                         fast_div16: bool = True) -> RuntimeLibrary:
+                         fast_div16: bool = True,
+                         fast_unpack: bool = False,
+                         fast_fsub: bool = False,
+                         float_compare: bool = False,
+                         compact_fcmp: bool = False) -> RuntimeLibrary:
     """Load the default runtime library.  Without ``shortcuts`` the lines
     tagged ``;@rt-shortcut`` are left out.  Without ``compact_div16`` the
     functions of lib/rt_alt/*.mac (the older __div16, with __dv8w for a
@@ -636,11 +640,19 @@ def load_runtime_library(shortcuts: bool = True,
         lib.load_file(runtime_path,
                       None if shortcuts else RT_SHORTCUT_TAG)
         alternatives = []
+        if compact_arithmetic and compact_fcmp:
+            alternatives.append("rt_fcmp.mac")
         if fast_arithmetic and fast_div16:
             alternatives.append("rt_div16_fast.mac")
         elif not compact_div16:
             alternatives.append("rt_div16.mac")
         if fast_arithmetic:
+            if fast_unpack:
+                alternatives.append("rt_funpack.mac")
+            if fast_fsub:
+                alternatives.append("rt_fsub_fast.mac")
+            if float_compare:
+                alternatives.append("rt_fcmp_constant.mac")
             alternatives.append("rt_int_to_float.mac")
             fdiv = lib.get_function("__fdiv")
             if fdiv:

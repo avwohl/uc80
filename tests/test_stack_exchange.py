@@ -89,6 +89,10 @@ int main(void) {
 """
     off, on = compare(tmp_path, source, "--no-stack-exchange",
                       (mode, "--no-inlining"), "30 41 15000 4 ok\n")
+    # The speed preset can remove the same push and pop in the pair pass.
+    if mode == SPEED:
+        off, on = compare(tmp_path, source, "--no-stack-exchange",
+                          (mode, "--no-inlining", "--no-fast-pairs"), "30 41 15000 4 ok\n")
     before, after = [s.split("\n_pick:")[1].split("@pick_ret:")[0] for s in (off, on)]
     assert "push\tHL" in before and "pop\tDE" in before
     assert "push\tHL" not in after and "pop\tDE" not in after

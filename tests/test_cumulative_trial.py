@@ -22,7 +22,7 @@ finally:
 def test_combined_installation(tmp_path, name):
     with pytest.raises(ValueError, match="fresh compiler"):
         study.install(retention.SOURCE, name)
-    retention.variant(tmp_path, None)
+    retention.variant(tmp_path, None, historical=True)
     package = tmp_path / "uc80"
     study.install(package, name)
     assert not (package / "trial.py").exists()
@@ -65,7 +65,7 @@ def test_size_without_path_rewrites(tmp_path, monkeypatch, case):
     for name in ("on", "index", "index-plus"):
         work = tmp_path / name
         work.mkdir()
-        retention.variant(work, None)
+        retention.variant(work, None, historical=True)
         if name != "on":
             study.install(work / "uc80", name)
         monkeypatch.setenv("PYTHONPATH", str(work))

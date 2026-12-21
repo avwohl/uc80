@@ -26,7 +26,7 @@ finally:
 
 @pytest.mark.parametrize("name", runtime.TRIALS)
 def test_private_trial_copy(tmp_path, name):
-    retention.variant(tmp_path, None)
+    retention.variant(tmp_path, None, historical=True)
     package = tmp_path / "uc80"
     runtime.install(package, name)
     for module in ("main", "trial", "reglocals_gen", "codegen"):
@@ -38,7 +38,7 @@ def test_private_trial_copy(tmp_path, name):
 
 @pytest.fixture
 def local_pass(tmp_path):
-    retention.variant(tmp_path, None)
+    retention.variant(tmp_path, None, historical=True)
     path = tmp_path / "uc80"
     runtime.install(path, "reload")
     spec = importlib.util.spec_from_file_location("uc80.trial", path / "trial.py")
@@ -83,7 +83,7 @@ def test_split_spills_only_if_live_after_the_call(local_pass):
 
 
 def test_bounds_keep_a_wide_fallback(tmp_path):
-    retention.variant(tmp_path, None)
+    retention.variant(tmp_path, None, historical=True)
     runtime.install(tmp_path / "uc80", "bounds")
     src = tmp_path / "check.c"
     out = tmp_path / "out.mac"

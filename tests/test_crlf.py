@@ -340,17 +340,18 @@ class TestOnEmulator:
 
     @pytest.mark.parametrize("mode", ["--opt-code-size", "--opt-code-speed"])
     @pytest.mark.parametrize("flags,lf", [((), b"\r\n"), (("--no-crlf",), b"\n")])
-    def test_literal_output_shares_cr_state(self, tmp_path, mode, flags, lf):
+    @pytest.mark.parametrize("override", [(), ("--no-literal-output",)])
+    def test_literal_output_shares_cr_state(self, tmp_path, mode, flags, lf, override):
         out = self.build_and_run(tmp_path, r'''
             puts("x\r");
             puts("y");
             putchar('\r');
             puts("");
             puts("z");
-        ''', mode, *flags)
+        ''', mode, *flags, *override)
         assert out == b"x\r\ny" + lf + b"\r\nz" + lf
         asm = (tmp_path / "prog.mac").read_text()
-        assert ("__puts_s" in asm) == (mode == "--opt-code-speed")
+        assert ("__puts_s" in asm) == bool(override)
 
     def test_no_crlf_restores_bare_lf_everywhere(self, tmp_path):
         out = self.build_and_run(tmp_path, r'''

@@ -3,7 +3,7 @@
 import os
 
 from uc_core import ast
-from uc_core.ast_ops import _fields, _is_node
+from uc_core.ast_ops import _binary, _body, _expression, _fields, _identifier, _is_node
 from uc_core.ast_optimizer import ASTOptimizer, _op
 
 
@@ -81,8 +81,25 @@ class Uc80ASTOptimizer(ASTOptimizer):
 
     unroll_cost = staticmethod(_cost)
     unroll_slack = 4
-    speed_unroll_slack = 1300
+    # Limit expansion per loop. A large body can cost more than the back edge.
+    speed_unroll_slack = 256
     debug_unroll = bool(os.environ.get("UC80_UNROLL_DEBUG"))
     unroll_declarations = False
     reduce_multiply = False
     fold_variable_zero = False
+
+    def _try_loop_unroll(self, stmt, *, scoped_counter=False):
+        # Leave conditional updates for the recurrence selector when
+        # substituting the counter cannot simplify a test of the state.
+        if self.speed_unroll and isinstance(stmt.condition, ast.BinaryOp):
+            counter = _identifier(stmt.condition.left)
+            for item in _body(stmt.body) or ():
+                update = _expression(item)
+                if not _binary(update, "=") or not isinstance(update.right, ast.TernaryOp):
+                    continue
+                state = _identifier(update.left)
+                test = update.right.condition
+                if (state and counter and self._expr_references_var(test, state)
+                        and not self._expr_references_var(test, counter)):
+                    return None
+        return super()._try_loop_unroll(stmt, scoped_counter=scoped_counter)

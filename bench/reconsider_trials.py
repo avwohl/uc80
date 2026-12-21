@@ -6,7 +6,7 @@ from pathlib import Path
 import retention
 from experiments import restore
 
-ACTIVE = {name: retention.CONTROLS[name].modes for name in retention.LIVE_CONTROLS}
+ACTIVE = {name: retention.CONTROLS[name].modes for name in retention.PREVIOUS_CONTROLS}
 SINGLES = {
     "speed": (
         "bank-saves",
@@ -177,14 +177,14 @@ TRIALS.update({name: tuple(spec) for name, spec in BUNDLES.items()})
 def build(root, name, mode):
     """Make a private compiler for one comparison. Leave the library unchanged."""
     if name.startswith("off-") and mode in ACTIVE.get(name[4:], ()):
-        retention.variant(root, retention.CONTROLS[name[4:]])
+        retention.variant(root, retention.CONTROLS[name[4:]], historical=True)
         return
     if mode not in TRIALS.get(name, ()):
         raise ValueError(f"unknown trial {name}/{mode}")
     changes = BUNDLES[name][mode] if name in BUNDLES else (name,)
     if set(changes).difference(SINGLES[mode]):
         raise ValueError(f"unmeasured component in {name}/{mode}")
-    retention.variant(root, None)
+    retention.variant(root, None, historical=True)
     restore.install(root / "uc80", changes, mode)
 
 

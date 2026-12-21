@@ -21,7 +21,7 @@ def install(package):
         path = package / (module + ".py")
         path.write_text(retention.Control(module, before, after).edit(path.read_text()))
 
-    shutil.copyfile(Path(__file__).with_name("experiments") / "partial_ir.py",
+    shutil.copyfile(retention.SOURCE / "partial_ir.py",
                     package / "partial_ir.py")
     retention.add_trial_switch(edit, "partial-ir")
     line = "        gen.loop_ir = gen.optimize_code_speed and not args.no_loop_ir"
@@ -64,7 +64,7 @@ def install(package):
 
 
 def measure(workers):
-    with retention.isolated(None):
+    with retention.isolated(None, historical=True):
         install(Path(os.environ["PYTHONPATH"]) / "uc80")
         yield from corpus.measure(corpus.verified(), CONTROLS, workers)
 

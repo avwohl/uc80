@@ -14,7 +14,7 @@ def records(*lines):
 
 def rewritten(*lines):
     rs = records(*lines)
-    speed_pairs._fast_pairs(rs)
+    flow._fast_pairs(rs)
     return [r.line.strip().lower().replace("\t", " ") for r in rs if not r.dead]
 
 
@@ -72,7 +72,8 @@ def test_saved_byte_does_not_trigger_carry_rewrite():
 
 
 @needs_toolchain
-@pytest.mark.parametrize("flags", [("--opt-code-speed",), ("--opt-code-size",)])
+@pytest.mark.parametrize("flags", [("--opt-code-speed",), ("--opt-code-size",),
+                                   ("--opt-code-speed", "--no-unroll-copy")])
 def test_copy_remainder_and_counter(tmp_path, flags):
     source = r"""
 #include <stdio.h>
@@ -97,7 +98,7 @@ int main(void) {
 """
     want, got, code = run_both(tmp_path, source, *flags)
     assert got == want
-    assert "@LDILOOP" not in code
+    assert ("@LDILOOP" in code) == (flags == ("--opt-code-speed",))
 
 
 @needs_toolchain
