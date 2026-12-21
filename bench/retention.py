@@ -187,13 +187,15 @@ CONTROLS.update({
                               "https://codebrowser.dev/gcc/gcc/postreload.cc.html#458"),
     "branch-fold": Control("main", "args.no_branch_fold", "True", "general", MODES,
                            "https://llvm.org/doxygen/BranchFolding_8cpp_source.html#l01559"),
+    "pair-copy": Control("main", "args.no_pair_copy", "True", "general", MODES,
+                         "https://llvm.org/doxygen/MachineCopyPropagation_8cpp_source.html#l00009"),
 })
 SPEED_CONTROLS = ("outline-blocks", "compact-fmul", "fast-fadd", "fast-fdiv", "int-to-float", "fast-fmul",
                  "native-math", "small-printf", "call-eval", "known-args", "literal-output",
                  "byte-transfer", "scan-loops", "loop-ir", "row-reuse", "array-sum", "qsort-wr",
                  "string-length", "square-step", "invariant-load")
 LIVE_CONTROLS = (*SPEED_CONTROLS, "dead-slot-loads", "loop-ir-regs", "local-values", "libc-regs",
-                 "stack-exchange", "outline-merge", "constant-reuse", "branch-fold")
+                 "stack-exchange", "outline-merge", "constant-reuse", "branch-fold", "pair-copy")
 
 
 def add_trial_switch(edit, name):

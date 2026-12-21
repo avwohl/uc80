@@ -5,9 +5,9 @@ the usage synopsis. Use them to reproduce an optimization trial, compare
 generated assembly or narrow down a compiler regression. For normal
 builds see the [public options](compiler_options.md#optimization-presets).
 
-The [parser](../src/uc80/main.py) accepts **111 internal command-line options**.
+The [parser](../src/uc80/main.py) accepts **112 internal command-line options**.
 Seven settings have a positive form and a negative form. Five
-switches control runtime or loop choices. The other 92 switches
+switches control runtime or loop choices. The other 93 switches
 disable individual passes or groups of passes.
 
 For a comparison keep all other flags and inputs fixed. See the
@@ -16,9 +16,10 @@ For a comparison keep all other flags and inputs fixed. See the
 [local value reuse](local_values.md), [library calls](libc_registers.md),
 [register exchanges](stack_exchange.md),
 [shared instruction sequences](outline_merge.md),
-[constant operands](constant_reuse.md) and
-[branch folding](branch_folding.md).
-Twenty-two switches control decisions in the current audit. For six other
+[constant operands](constant_reuse.md),
+[branch folding](branch_folding.md) and
+[register pairs](pair_copy.md).
+Twenty-three switches control decisions in the current audit. For six other
 decisions, the test changes a private copy of the compiler.
 
 ## Public controls with related effects
@@ -88,7 +89,7 @@ choices. They can isolate a compiler bug or reproduce a comparison.
 Some also suppress dependent passes. A test of one switch only measures
 an individual rule when the compiler holds the other decisions fixed.
 
-### Twenty-one other controls in the current preset audit
+### Twenty-two other controls in the current preset audit
 
 | Option | What it disables |
 |---|---|
@@ -107,6 +108,7 @@ an individual rule when the compiler holds the other decisions fixed.
 | `--no-outline-merge` | Selection of longer or overlapping sequences to replace existing calls in size mode. The initial search still runs. |
 | `--no-constant-reuse` | Use of known register bytes in place of immediate operands in both presets. The compiler can still remove redundant loads. |
 | `--no-branch-fold` | Reversal of a condition that skips a jump or return in both presets. Loop rotation still runs. |
+| `--no-pair-copy` | Direct use of the source register pair in place of two byte copies in both presets. Byte copy propagation still runs. |
 | `--no-invariant-load` | Movement of a larger expression that includes an unchanged array element out of a loop in speed mode. |
 | `--no-string-length` | Reuse of a string length in a loop when the input cannot change in speed mode. |
 | `--no-square-step` | Addition to calculate the next square of an integer loop counter in speed mode. |

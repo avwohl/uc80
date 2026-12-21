@@ -861,7 +861,7 @@ def _add_optimizer_test_options(parser):
         "--no-ast-optimize", "--no-row-reuse", "--no-array-sum", "--no-string-length",
         "--no-square-step", "--no-invariant-load", "--no-loop-ir-regs", "--no-dead-slot-loads",
         "--no-local-values", "--no-libc-regs", "--no-stack-exchange", "--no-outline-merge",
-        "--no-constant-reuse", "--no-branch-fold",
+        "--no-constant-reuse", "--no-branch-fold", "--no-pair-copy",
     ):
         parser.add_argument(flag, action="store_true", help=argparse.SUPPRESS)
 
@@ -2543,6 +2543,10 @@ def main() -> int:
             peep_flow.CONSTANT_REUSE = (
                 (gen.optimize_code_speed or gen.optimize_code_size)
                 and not (args.no_constant_reuse or uses_atomic or uses_bitint
+                         or roots.isrs or args.isr_safe or sdcc_found.absolute))
+            peep_flow.PAIR_COPY = (
+                (gen.optimize_code_speed or gen.optimize_code_size)
+                and not (args.no_pair_copy or uses_atomic or uses_bitint
                          or roots.isrs or args.isr_safe or sdcc_found.absolute))
             peep_flow.POP_CLEAN = not args.no_pop_cleanup
             peep_flow.GLOBAL_COPY = not args.no_cmp_mem

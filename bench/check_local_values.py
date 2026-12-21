@@ -114,6 +114,41 @@ int main(void) {
     }
 
 
+def document_inputs():
+    """Read complete V7 files at runtime with the original command options."""
+    names = ("checkeq", "awk-fields", "expand", "head", "sum", "uniq")
+    cases = {case.name: case for case in early.cases() if case.name in names}
+    eqn = "v7/usr/doc/eqn/"
+    makefile = "v7/usr/src/cmd/awk/makefile"
+    manual = "v7/usr/man/man1/awk.1"
+    paths = {eqn + "e0", eqn + "e1", makefile, manual}
+    files = early.sources(early.ROOT, paths | {case.path for case in cases.values()})
+    # The port reads an in-memory file. Fill it before the first read.
+    reader = """
+#undef getchar
+static char text[6144];
+int main(void) {
+    int c, n = 0;
+    while (n < 6143 && (c = getchar()) > 0)
+        text[n++] = c;
+    input_one.p = text;
+"""
+    for name in names:
+        case = cases[name]
+        if name == "checkeq":
+            start = files[eqn + "e0"]
+            inputs = {"eqn": start, "eqn-intro": start + files[eqn + "e1"]}
+        else:
+            inputs = {"makefile": files[makefile], "awk": files[manual]}
+        entry = "int main(void) {"
+        if case.driver.count(entry) != 1 or any(
+                len(s) >= 6144 or "\0" in s or not s.isascii() for s in inputs.values()):
+            raise ValueError(f"review the console input for {name}")
+        driver = case.driver.replace(entry, reader)
+        src = replace(case, stream="", driver=driver).render(files)
+        yield {"unix.c": src}, ["unix.c"], {f"{name}, {k}": s for k, s in inputs.items()}
+
+
 def programs():
     root = corpus.WORK / "archives"
     js = expansion.sources(root, "jsmn")
@@ -140,6 +175,7 @@ def programs():
     yield ini, ["ini.c", "tests/unittest_string.c"], {"inih, strings": ""}
     yield from unix_inputs()
     yield from stream_inputs()
+    yield from document_inputs()
 
 
 def prepare(work, files, sources, inputs):
@@ -215,7 +251,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-j", type=int, default=3)
     parser.add_argument("--disable", choices=("local-values", "libc-regs", "stack-exchange",
-                                             "outline-merge", "constant-reuse", "branch-fold"),
+                                             "outline-merge", "constant-reuse", "branch-fold",
+                                             "pair-copy"),
                         default="local-values")
     args = parser.parse_args()
     if args.j < 1 or os.environ.get("UC80_BENCH_FLAGS") or not early.ticks_path().is_file():

@@ -90,6 +90,8 @@ three steps.
     the intervening code can run without that pair. See ``--no-stack-exchange``.
 21. Use known register bytes in place of immediate operands. The
     switch ``--no-constant-reuse`` keeps the original constant loads.
+22. Use the source pair directly when both byte copies can go.
+    The switch ``--no-pair-copy`` keeps the original pair operand.
 
 The pass turns off with ``--no-flow-opt``.
 """
@@ -110,6 +112,7 @@ DEAD_SLOT_LOADS = False
 LOCAL_VALUES = False
 STACK_EXCHANGE = False
 CONSTANT_REUSE = False
+PAIR_COPY = False
 STACK_FUNCS: dict = {}   # label -> bytes that a call of the C function reads
 CHAR_L = True       # step 15, --no-char-noext
 CMP_MEM = True      # step 9, --no-cmp-mem
@@ -1389,6 +1392,80 @@ def _fixed_offsets(rs: list[_R]) -> bool:
         and _lc(rs[i + 1]) == ("inc", ("l",))) for i, r in enumerate(rs))
 
 
+def _pair_operand(r: _R):
+    """Return the operand that can read any of BC, DE and HL."""
+    op, args = _lc(r)
+    # reglocals.prune can remove a tagged save and its matching restore.
+    if op == "push" and args[0] in _PAIRS and ";" not in r.line:
+        return 0, args[0]
+    if op in ("add", "adc", "sbc") and args in (("hl", "bc"), ("hl", "de")):
+        return 1, args[1]
+    if op == "ld" and len(args) == 2:
+        if args[1] in _PAIRS and _label_addr(r.ops[0]) is not None:
+            return 1, args[1]
+        for i in (0, 1):
+            if args[1 - i] == "a" and args[i] in ("(hl)", "(bc)", "(de)"):
+                return i, args[i][1:-1]
+    return None
+
+
+def _copied_pair(r: _R, copies):
+    """Match both halves in their original order and keep symbol case."""
+    operand = _pair_operand(r)
+    if not operand:
+        return None
+    index, pair = operand
+    hi, lo = _PAIRS[pair]
+    if hi not in copies or lo not in copies:
+        return None
+    high, first = copies[hi]
+    low, second = copies[lo]
+    source = high + low
+    if source not in _PAIRS or source == pair:
+        return None
+    args = r.ops.copy()
+    name = source.upper()
+    args[index] = f"({name})" if args[index].startswith("(") else name
+    return _mask(_PAIRS[pair]), first, second, f"\t{r.op}\t{','.join(args)}"
+
+
+def _pair_copies(rs: list[_R]) -> bool:
+    """Forward two byte copies to a single use of the register pair."""
+    if not STACK_FUNCS or _fixed_offsets(rs) or any(
+            "@" in r.line and re.search(r"@\w+\s*[+-]", r.line) for r in rs):
+        return False
+    copies = {}
+    changed = in_function = False
+    live = None
+    for i, r in enumerate(rs):
+        if r.kind == "nop":
+            continue
+        if r.kind != "ins" or r.flow != "next":
+            if r.kind == "label" and not r.op.startswith(("@", "??VOL")):
+                in_function = r.op in STACK_FUNCS
+            copies.clear()
+            continue
+        if not in_function:
+            continue
+        if len(copies) >= 2 and (match := _copied_pair(r, copies)):
+            pair, first, second, replacement = match
+            if live is None:
+                live, _ = _liveness(rs, track_swaps=True)
+            if not live[i] & pair and _allow():
+                r.line = replacement
+                first.dead = second.dead = True
+                changed = True
+        # Keep each source unchanged and each destination unused.
+        for dst, (src, _) in list(copies.items()):
+            if (r.rd | r.wr) & _BIT[dst] or r.wr & _BIT[src]:
+                del copies[dst]
+        if r.op == "ld" and len(r.ops) == 2:
+            dst, src = (s.lower() for s in r.ops)
+            if dst in _BIT and src in _BIT and dst != src:
+                copies[dst] = src, r
+    return changed
+
+
 def _stack_exchange(rs: list[_R]) -> bool:
     """Replace a PUSH and POP with one or two register exchanges."""
     if not STACK_FUNCS or _fixed_offsets(rs):
@@ -2025,6 +2102,9 @@ def _optimize_lines(lines: list[str]) -> str:
         any_change = any_change or c or d or p or k or m or q or v
         if not (c or d or p or k or m or q or v):
             break
+    if PAIR_COPY and _pair_copies(rs):
+        rs = _parse(_text(_drop(rs)))
+        any_change = True
     # Give offset folding and local value numbering the whole word first.
     if CONSTANT_REUSE and _const_forward(rs, reuse=True):
         rs = _drop(rs)
