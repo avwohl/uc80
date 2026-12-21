@@ -88,6 +88,8 @@ three steps.
     this step unless ``--no-local-values`` is set.
 20. Keep a saved word in the other register pair with EX DE,HL when
     the intervening code can run without that pair. See ``--no-stack-exchange``.
+21. Use known register bytes in place of immediate operands. The
+    switch ``--no-constant-reuse`` keeps the original constant loads.
 
 The pass turns off with ``--no-flow-opt``.
 """
@@ -107,6 +109,7 @@ ENABLED = True
 DEAD_SLOT_LOADS = False
 LOCAL_VALUES = False
 STACK_EXCHANGE = False
+CONSTANT_REUSE = False
 STACK_FUNCS: dict = {}   # label -> bytes that a call of the C function reads
 CHAR_L = True       # step 15, --no-char-noext
 CMP_MEM = True      # step 9, --no-cmp-mem
@@ -778,18 +781,77 @@ def _int_of(op: str):
         return None
 
 
-def _const_forward(rs: list[_R]) -> bool:
-    """Step 6."""
+def _constant_operand(r: _R, known: dict[str, int]):
+    """Use a register in place of an immediate operand when that costs less."""
+    if not known or not r.ops or (r.op != "ld" and r.op not in _ALU):
+        return None
+    value = _int_of(r.ops[-1])
+    if value is None:
+        return None
+    dst = r.ops[0].lower() if len(r.ops) == 2 else ""
+    if r.op == "ld" and dst in _PAIRS:
+        # One immediate byte or two register moves beat a word load.
+        # Never read the high byte after the first move has replaced it.
+        moves = []
+        written = None
+        for reg, byte in zip(_PAIRS[dst], ((value >> 8) & 255, value & 255)):
+            if known.get(reg) == byte:
+                continue
+            src = next((k for k in known if k != written and known[k] == byte), None)
+            moves.append((reg, src, byte))
+            written = reg
+        if not moves or (len(moves) == 2 and not all(src for _, src, _ in moves)):
+            return None
+        return "\n".join(f"\tld\t{reg.upper()},{src.upper() if src else byte}"
+                         for reg, src, byte in moves)
+
+    if r.op == "ld":
+        if dst not in _BIT and dst != "(hl)" and not _INDEX_BYTE.fullmatch(dst):
+            return None
+        if known.get(dst) == (value & 255):
+            return None  # The original pass removes this load.
+    elif len(r.ops) != 1 and dst != "a":
+        return None
+    src = next((k for k in known if known[k] == (value & 255)), None)
+    if src is None:
+        return None
+    return f"\t{r.op}\t" + ",".join([*r.ops[:-1], src.upper()])
+
+
+def _const_forward(rs: list[_R], *, reuse=False) -> bool:
+    """Remove redundant loads. In the final pass, also reuse known bytes."""
+    if reuse and (not STACK_FUNCS or _fixed_offsets(rs)):
+        return False
     changed = False
     known: dict[str, int] = {}
+    in_function = False
     for r in rs:
         if r.kind == "label":
+            if reuse and not r.op.startswith(("@", "??VOL")):
+                in_function = r.op in STACK_FUNCS
             known.clear()
             continue
         if r.kind != "ins" or r.dead:
+            if reuse and r.kind == "other":
+                known.clear()
             continue
         ops = r.ops
         low = [o.lower() for o in ops]
+        if reuse and not in_function:
+            continue
+        if reuse:
+            # A replacement has the same effect as the original instruction.
+            if r.op == "ex" and low == ["de", "hl"]:
+                swap = {"h": "d", "l": "e", "d": "h", "e": "l"}
+                known = {swap.get(k, k): v for k, v in known.items()}
+                continue
+            line = _constant_operand(r, known)
+            if line is not None and _allow():
+                r.line = line
+                changed = True
+            if r.op in ("xor", "sub") and low == ["a"]:
+                known["a"] = 0
+                continue
         if r.op == "ld" and len(ops) == 2:
             dst = low[0]
             v = _int_of(ops[1])
@@ -1963,6 +2025,10 @@ def _optimize_lines(lines: list[str]) -> str:
         any_change = any_change or c or d or p or k or m or q or v
         if not (c or d or p or k or m or q or v):
             break
+    # Give offset folding and local value numbering the whole word first.
+    if CONSTANT_REUSE and _const_forward(rs, reuse=True):
+        rs = _drop(rs)
+        any_change = True
     if not any_change:
         return "\n".join(lines)
     return "\n".join(r.line for r in rs)

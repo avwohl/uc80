@@ -65,6 +65,55 @@ int main(void) {
         yield {"unix.c": src}, ["unix.c"], samples
 
 
+def stream_inputs():
+    """Run a Unix command and a library parser on console input."""
+    names = ("tsort", "inet_addr")
+    cases = {case.name: case for case in early.cases() if case.name in names}
+    files = early.sources(early.ROOT, {case.path for case in cases.values()})
+    # The tsort port reads pairs from an in-memory file. Fill it at runtime.
+    driver = r"""
+#undef getchar
+static char text[512];
+int main(void) {
+    int c, n = 0;
+    static char arg0[] = "tsort";
+    static char *args[] = {arg0, 0};
+    while (n < 511 && (c = getchar()) > 0)
+        text[n++] = c;
+    input_one.p = text;
+    unix_main(1, args);
+    return 0;
+}
+"""
+    src = replace(cases["tsort"], stream="", driver=driver).render(files)
+    yield {"unix.c": src}, ["unix.c"], {
+        "tsort, chain": "build test\ntest install\n",
+        "tsort, shared": "a b\na c\nb d\nc d\nd e\na b\n",
+        "tsort, long": "".join(f"step{i} step{i+1}\n" for i in range(24)),
+    }
+    driver = r"""
+int main(void) {
+    int c, n = 0;
+    char text[49];
+    unsigned long value;
+    while (n < 48 && (c = getchar()) > 0 && c != '\n')
+        text[n++] = c;
+    text[n] = 0;
+    value = unix_inet_addr(text);
+    printf("%u %u\n", (unsigned)(value >> 16) & 65535U, (unsigned)value & 65535U);
+    return 0;
+}
+"""
+    src = replace(cases["inet_addr"], driver=driver,
+                  prefix="typedef unsigned long u_long;\n#define htonl(x) (x)\n").render(files)
+    yield {"unix.c": src}, ["unix.c"], {
+        "inet_addr, decimal": "192.0.2.37\n",
+        "inet_addr, mixed": "0xc0.0.02.0x25\n",
+        "inet_addr, short": "127.1\n",
+        "inet_addr, invalid": "1.2.bad\n",
+    }
+
+
 def programs():
     root = corpus.WORK / "archives"
     js = expansion.sources(root, "jsmn")
@@ -90,6 +139,7 @@ def programs():
     }
     yield ini, ["ini.c", "tests/unittest_string.c"], {"inih, strings": ""}
     yield from unix_inputs()
+    yield from stream_inputs()
 
 
 def prepare(work, files, sources, inputs):
@@ -165,7 +215,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-j", type=int, default=3)
     parser.add_argument("--disable", choices=("local-values", "libc-regs", "stack-exchange",
-                                             "outline-merge"),
+                                             "outline-merge", "constant-reuse"),
                         default="local-values")
     args = parser.parse_args()
     if args.j < 1 or os.environ.get("UC80_BENCH_FLAGS") or not early.ticks_path().is_file():

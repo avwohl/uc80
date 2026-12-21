@@ -183,13 +183,15 @@ CONTROLS.update({
                               "https://www.cs.ru.ac.za/compilerbook/CSharpAndJava/book2005/book2005text/chap13.pdf#page=21"),
     "outline-merge": Control("main", "args.no_outline_merge", "True", "general", ("size",),
                              "https://llvm.org/docs/doxygen/MachineOutliner_8cpp_source.html"),
+    "constant-reuse": Control("main", "args.no_constant_reuse", "True", "general", MODES,
+                              "https://codebrowser.dev/gcc/gcc/postreload.cc.html#458"),
 })
 SPEED_CONTROLS = ("outline-blocks", "compact-fmul", "fast-fadd", "fast-fdiv", "int-to-float", "fast-fmul",
                  "native-math", "small-printf", "call-eval", "known-args", "literal-output",
                  "byte-transfer", "scan-loops", "loop-ir", "row-reuse", "array-sum", "qsort-wr",
                  "string-length", "square-step", "invariant-load")
 LIVE_CONTROLS = (*SPEED_CONTROLS, "dead-slot-loads", "loop-ir-regs", "local-values", "libc-regs",
-                 "stack-exchange", "outline-merge")
+                 "stack-exchange", "outline-merge", "constant-reuse")
 
 
 def add_trial_switch(edit, name):

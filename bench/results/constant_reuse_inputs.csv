@@ -1,0 +1,49 @@
+program,input,preset,cycles_off,cycles_on,bytes_off,bytes_on
+jsondump,manifest,speed,708640,708633,5692,5688
+jsondump,nested array,speed,21433,21430,5692,5688
+jsondump,order,speed,311741,311732,5692,5688
+jsondump,manifest,size,743147,743059,5384,5382
+jsondump,nested array,size,23162,23105,5384,5382
+jsondump,order,size,333882,333765,5384,5382
+simple,,speed,153706,153697,4514,4509
+simple,,size,167071,167062,4186,4180
+jsmn tests,,speed,1803228,1802742,12048,11921
+jsmn tests,,size,2027894,2027273,11540,11458
+Partcl,product,speed,1360851,1360002,9770,9747
+Partcl,loop,speed,10684562,10677638,9770,9747
+Partcl,procedure,speed,1665824,1664788,9770,9747
+Partcl,product,size,1459432,1453561,9365,9353
+Partcl,loop,size,11428379,11382953,9365,9353
+Partcl,procedure,size,1796977,1789272,9365,9353
+tiny-regex-c,,speed,1242902,1242446,6921,6919
+tiny-regex-c,,size,1309277,1308803,6722,6720
+"inih, test.ini",,speed,581127,581125,2871,2870
+"inih, test.ini",,size,593493,593491,2848,2847
+"inih, strings",,speed,339767,339755,2236,2235
+"inih, strings",,size,345302,345290,2225,2224
+bcd,short,speed,529679,529676,948,947
+bcd,mixed,speed,555955,555952,948,947
+bcd,full,speed,597140,597137,948,947
+bcd,short,size,530759,530756,942,941
+bcd,mixed,size,562300,562297,942,941
+bcd,full,size,614015,614012,942,941
+factor,prime,speed,86029,86026,1203,1202
+factor,repeated,speed,154122,154119,1203,1202
+factor,mixed,speed,173692,173689,1203,1202
+factor,prime,size,86018,86015,1199,1198
+factor,repeated,size,154001,153998,1199,1198
+factor,mixed,size,173659,173656,1199,1198
+tsort,chain,speed,43048,42988,1591,1584
+tsort,shared,speed,56861,56761,1591,1584
+tsort,long,speed,667433,666933,1591,1584
+tsort,chain,size,44122,44062,1560,1553
+tsort,shared,size,59882,59782,1560,1553
+tsort,long,size,714968,714468,1560,1553
+inet_addr,decimal,speed,16513,16463,1347,1323
+inet_addr,mixed,speed,16909,16846,1347,1323
+inet_addr,short,speed,10765,10749,1347,1323
+inet_addr,invalid,speed,10916,10899,1347,1323
+inet_addr,decimal,size,16747,16670,1292,1274
+inet_addr,mixed,size,17305,17215,1292,1274
+inet_addr,short,size,10891,10875,1292,1274
+inet_addr,invalid,size,10970,10953,1292,1274
