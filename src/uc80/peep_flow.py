@@ -86,6 +86,8 @@ three steps.
     register bytes would keep their values and no flag use can change.
     A byte in a register can replace a repeated read. The presets use
     this step unless ``--no-local-values`` is set.
+20. Keep a saved word in the other register pair with EX DE,HL when
+    the intervening code can run without that pair. See ``--no-stack-exchange``.
 
 The pass turns off with ``--no-flow-opt``.
 """
@@ -104,6 +106,7 @@ except Exception:  # pragma: no cover - the pass is then off
 ENABLED = True
 DEAD_SLOT_LOADS = False
 LOCAL_VALUES = False
+STACK_EXCHANGE = False
 STACK_FUNCS: dict = {}   # label -> bytes that a call of the C function reads
 CHAR_L = True       # step 15, --no-char-noext
 CMP_MEM = True      # step 9, --no-cmp-mem
@@ -1316,15 +1319,90 @@ def _value_expr(r, args, regs):
     return None
 
 
-def _local_values(rs: list[_R]) -> bool:
-    """Number expressions along a fall-through path in generated C code."""
-    if not STACK_FUNCS:
-        return False
+def _fixed_offsets(rs: list[_R]) -> bool:
     # The compiler emits JR cc,$+3 to skip INC L. Both instructions
     # end the region. Do not change other fixed jump distances.
-    if any(r.kind == "ins" and "$" in r.line and not (
-            r.op == "jr" and r.ops[-1:] == ["$+3"] and i + 1 < len(rs)
-            and _lc(rs[i + 1]) == ("inc", ("l",))) for i, r in enumerate(rs)):
+    return any(r.kind == "ins" and "$" in r.line and not (
+        r.op == "jr" and r.ops[-1:] == ["$+3"] and i + 1 < len(rs)
+        and _lc(rs[i + 1]) == ("inc", ("l",))) for i, r in enumerate(rs))
+
+
+def _stack_exchange(rs: list[_R]) -> bool:
+    """Replace a PUSH and POP with one or two register exchanges."""
+    if not STACK_FUNCS or _fixed_offsets(rs):
+        return False
+    pairs = {"hl": _HL, "de": _DE}
+    swap = ("ex", ("de", "hl"))
+    allowed = ("ld", "inc", "dec", "bit", *_ALU)
+    changed = in_function = False
+    live = None
+    start = None
+    for i, r in enumerate(rs):
+        if r.kind == "nop":
+            continue
+        if r.kind != "ins":
+            if r.kind == "label" and not r.op.startswith(("@", "??VOL")):
+                in_function = r.op in STACK_FUNCS
+            start = None
+            continue
+        if not in_function:
+            continue
+        if r.op == "push":
+            saved = pairs.get(r.ops[0].lower())
+            start = i if saved else None
+            if saved:
+                spare = (_HL | _DE) ^ saved
+                unwritten = saved
+                trailing_swap = False
+            continue
+        if start is None:
+            continue
+        if r.op != "pop":
+            if r.op == "ex" and not trailing_swap and _lc(r) == swap:
+                trailing_swap = True
+            elif (trailing_swap or r.flow != "next" or r.op not in allowed
+                  or any(op.lower() == "sp" for op in r.ops)
+                  or (r.rd | r.wr) & spare or r.rd & unwritten):
+                start = None
+            else:
+                # After EX, each byte of the original pair must get a
+                # new value before the intervening code can read it.
+                unwritten &= ~r.wr
+            continue
+
+        push, start = start, None
+        dest = pairs.get(r.ops[0].lower())
+        if not dest or (trailing_swap and (dest != saved or unwritten)):
+            continue
+        # PUSH HL / ... / POP DE needs only the initial EX.
+        # POP HL needs a second EX. An existing EX just before POP HL
+        # already puts the computed result in DE and restores HL.
+        restore = dest == saved and not trailing_swap
+        if restore and unwritten == saved:
+            continue  # Leave an unused save for reglocals.prune.
+        clobbered = spare if restore else unwritten
+        if clobbered:
+            if live is None:
+                live, _ = _liveness(rs, track_swaps=True)
+            if live[i] & clobbered:
+                continue
+        if not _allow():
+            continue
+        if push and _lc(rs[push - 1]) == swap:
+            rs[push - 1].dead = rs[push].dead = True
+        else:
+            rs[push].line = "\tex\tDE,HL"
+        if restore:
+            r.line = "\tex\tDE,HL"
+        else:
+            r.dead = True
+        changed = True
+    return changed
+
+
+def _local_values(rs: list[_R]) -> bool:
+    """Number expressions along a fall-through path in generated C code."""
+    if not STACK_FUNCS or _fixed_offsets(rs):
         return False
 
     changed = in_function = False
@@ -1877,6 +1955,9 @@ def _optimize_lines(lines: list[str]) -> str:
                 rs = _drop(rs)
                 rs = _parse(_text(rs))
         if LOCAL_VALUES and _local_values(rs):
+            v = True
+            rs = _parse(_text(_drop(rs)))
+        if STACK_EXCHANGE and _stack_exchange(rs):
             v = True
             rs = _parse(_text(_drop(rs)))
         any_change = any_change or c or d or p or k or m or q or v

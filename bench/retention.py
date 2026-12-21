@@ -179,12 +179,15 @@ CONTROLS.update({
                             "https://www.cs.cornell.edu/courses/cs4120/2021sp/lectures/28cse/lec28-sp19.pdf"),
     "libc-regs": Control("main", "args.no_libc_regs", "True", "general", MODES,
                          "https://llvm.org/docs/LangRef.html#calling-conventions"),
+    "stack-exchange": Control("main", "args.no_stack_exchange", "True", "general", MODES,
+                              "https://www.cs.ru.ac.za/compilerbook/CSharpAndJava/book2005/book2005text/chap13.pdf#page=21"),
 })
 SPEED_CONTROLS = ("outline-blocks", "compact-fmul", "fast-fadd", "fast-fdiv", "int-to-float", "fast-fmul",
                  "native-math", "small-printf", "call-eval", "known-args", "literal-output",
                  "byte-transfer", "scan-loops", "loop-ir", "row-reuse", "array-sum", "qsort-wr",
                  "string-length", "square-step", "invariant-load")
-LIVE_CONTROLS = (*SPEED_CONTROLS, "dead-slot-loads", "loop-ir-regs", "local-values", "libc-regs")
+LIVE_CONTROLS = (*SPEED_CONTROLS, "dead-slot-loads", "loop-ir-regs", "local-values", "libc-regs",
+                 "stack-exchange")
 
 
 def add_trial_switch(edit, name):

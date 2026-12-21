@@ -3,6 +3,7 @@
 import argparse
 import os
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from pathlib import Path
 import subprocess
 import tarfile
@@ -38,6 +39,32 @@ def archive_input(root, project, path):
         return archive.extractfile(member).read().decode("ascii")
 
 
+def unix_inputs():
+    """Read the command argument at runtime. Keep the original command body."""
+    inputs = {
+        "bcd": {"bcd, short": "Z80\n", "bcd, mixed": "Hello, world! 2026\n",
+                "bcd, full": "0123456789ABCDEF" * 3 + "\n"},
+        "factor": {"factor, prime": "997\n", "factor, repeated": "28800\n",
+                   "factor, mixed": "32767\n"},
+    }
+    cases = {case.name: case for case in early.cases() if case.name in inputs}
+    files = early.sources(early.ROOT, {case.path for case in cases.values()})
+    for name, samples in inputs.items():
+        driver = 'static char arg0[]="' + name + '";\n' + r"""
+static char arg1[49];
+static char *arguments[] = {arg0, arg1, 0};
+int main(void) {
+    int c, n = 0;
+    while (n < 48 && (c = getchar()) > 0 && c != '\n')
+        arg1[n++] = c;
+    unix_main(2, arguments);
+    return 0;
+}
+"""
+        src = replace(cases[name], stream=None, driver=driver).render(files)
+        yield {"unix.c": src}, ["unix.c"], samples
+
+
 def programs():
     root = corpus.WORK / "archives"
     js = expansion.sources(root, "jsmn")
@@ -62,6 +89,7 @@ def programs():
         "inih, test.ini": archive_input(root, "inih", "examples/test.ini"),
     }
     yield ini, ["ini.c", "tests/unittest_string.c"], {"inih, strings": ""}
+    yield from unix_inputs()
 
 
 def prepare(work, files, sources, inputs):
@@ -136,7 +164,8 @@ def check(program, control):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-j", type=int, default=3)
-    parser.add_argument("--disable", choices=("local-values", "libc-regs"), default="local-values")
+    parser.add_argument("--disable", choices=("local-values", "libc-regs", "stack-exchange"),
+                        default="local-values")
     args = parser.parse_args()
     if args.j < 1 or os.environ.get("UC80_BENCH_FLAGS") or not early.ticks_path().is_file():
         parser.error("use a positive worker count, check ticks and unset UC80_BENCH_FLAGS")
