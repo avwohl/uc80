@@ -84,7 +84,7 @@ CONTROLS = {
     "tail-calls": general("codegen", "self._expose_tail_self_calls(func, name)", "pass"),
     "rotate-speed": general("main", "looprot.rotate(c, speed=gen.optimize_code_speed",
                             "looprot.rotate(c, speed=False"),
-    "outline-blocks": general("outline", "blocks = pick_blocks(lines[:end], frozen)",
+    "outline-blocks": general("outline", "blocks = pick_blocks(lines[:end], frozen, merge=merge)",
                               "blocks = []", "size"),
     "outline-tails": general("outline", "tails = pick_blocks(lines[:end], frozen, tails=True)",
                              "tails = []", "size"),
@@ -181,13 +181,15 @@ CONTROLS.update({
                          "https://llvm.org/docs/LangRef.html#calling-conventions"),
     "stack-exchange": Control("main", "args.no_stack_exchange", "True", "general", MODES,
                               "https://www.cs.ru.ac.za/compilerbook/CSharpAndJava/book2005/book2005text/chap13.pdf#page=21"),
+    "outline-merge": Control("main", "args.no_outline_merge", "True", "general", ("size",),
+                             "https://llvm.org/docs/doxygen/MachineOutliner_8cpp_source.html"),
 })
 SPEED_CONTROLS = ("outline-blocks", "compact-fmul", "fast-fadd", "fast-fdiv", "int-to-float", "fast-fmul",
                  "native-math", "small-printf", "call-eval", "known-args", "literal-output",
                  "byte-transfer", "scan-loops", "loop-ir", "row-reuse", "array-sum", "qsort-wr",
                  "string-length", "square-step", "invariant-load")
 LIVE_CONTROLS = (*SPEED_CONTROLS, "dead-slot-loads", "loop-ir-regs", "local-values", "libc-regs",
-                 "stack-exchange")
+                 "stack-exchange", "outline-merge")
 
 
 def add_trial_switch(edit, name):

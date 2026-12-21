@@ -860,7 +860,7 @@ def _add_optimizer_test_options(parser):
         "--no-byte-transfer", "--no-loop-ir", "--no-blockops", "--no-asm-dce",
         "--no-ast-optimize", "--no-row-reuse", "--no-array-sum", "--no-string-length",
         "--no-square-step", "--no-invariant-load", "--no-loop-ir-regs", "--no-dead-slot-loads",
-        "--no-local-values", "--no-libc-regs", "--no-stack-exchange",
+        "--no-local-values", "--no-libc-regs", "--no-stack-exchange", "--no-outline-merge",
     ):
         parser.add_argument(flag, action="store_true", help=argparse.SUPPRESS)
 
@@ -2567,7 +2567,7 @@ def main() -> int:
 
         if gen.optimize_code_size and not rom and not mac_files and not startup_is_opaque:
             from . import outline
-            code = outline.shrink(code, _tail_insert_index)
+            code = outline.shrink(code, _tail_insert_index, merge=not args.no_outline_merge)
 
         # The volatile markers and fence labels are for the passes above only.
         code = volatile_fence.strip(code)
