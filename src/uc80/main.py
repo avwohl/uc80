@@ -861,7 +861,7 @@ def _add_optimizer_test_options(parser):
         "--no-ast-optimize", "--no-row-reuse", "--no-array-sum", "--no-string-length",
         "--no-square-step", "--no-invariant-load", "--no-loop-ir-regs", "--no-dead-slot-loads",
         "--no-local-values", "--no-libc-regs", "--no-stack-exchange", "--no-outline-merge",
-        "--no-constant-reuse", "--no-branch-fold", "--no-pair-copy",
+        "--no-constant-reuse", "--no-branch-fold", "--no-pair-copy", "--no-byte-forward",
     ):
         parser.add_argument(flag, action="store_true", help=argparse.SUPPRESS)
 
@@ -2547,6 +2547,10 @@ def main() -> int:
             peep_flow.PAIR_COPY = (
                 (gen.optimize_code_speed or gen.optimize_code_size)
                 and not (args.no_pair_copy or uses_atomic or uses_bitint
+                         or roots.isrs or args.isr_safe or sdcc_found.absolute))
+            peep_flow.BYTE_FORWARD = (
+                (gen.optimize_code_speed or gen.optimize_code_size)
+                and not (args.no_byte_forward or uses_atomic or uses_bitint
                          or roots.isrs or args.isr_safe or sdcc_found.absolute))
             peep_flow.POP_CLEAN = not args.no_pop_cleanup
             peep_flow.GLOBAL_COPY = not args.no_cmp_mem

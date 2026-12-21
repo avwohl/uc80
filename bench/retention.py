@@ -189,13 +189,16 @@ CONTROLS.update({
                            "https://llvm.org/doxygen/BranchFolding_8cpp_source.html#l01559"),
     "pair-copy": Control("main", "args.no_pair_copy", "True", "general", MODES,
                          "https://llvm.org/doxygen/MachineCopyPropagation_8cpp_source.html#l00009"),
+    "byte-forward": Control("main", "args.no_byte_forward", "True", "general", MODES,
+                            "https://llvm.org/docs/doxygen/GVN_8cpp_source.html#l01685"),
 })
 SPEED_CONTROLS = ("outline-blocks", "compact-fmul", "fast-fadd", "fast-fdiv", "int-to-float", "fast-fmul",
                  "native-math", "small-printf", "call-eval", "known-args", "literal-output",
                  "byte-transfer", "scan-loops", "loop-ir", "row-reuse", "array-sum", "qsort-wr",
                  "string-length", "square-step", "invariant-load")
 LIVE_CONTROLS = (*SPEED_CONTROLS, "dead-slot-loads", "loop-ir-regs", "local-values", "libc-regs",
-                 "stack-exchange", "outline-merge", "constant-reuse", "branch-fold", "pair-copy")
+                 "stack-exchange", "outline-merge", "constant-reuse", "branch-fold", "pair-copy",
+                 "byte-forward")
 
 
 def add_trial_switch(edit, name):

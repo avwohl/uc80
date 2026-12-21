@@ -31,6 +31,27 @@ static size_t read_input(char *buf, size_t count) {
 }
 """
 
+# The hash table demo reads words with scanf("%100s") until EOF.
+# On CP/M, use the same null byte as the other console programs.
+WORD_READER = """
+static int read_word(char *word) {
+    static int done;
+    int c, n = 0;
+    if (done) return EOF;
+    do {
+        c = getchar();
+    } while (c > 0 && isspace(c));
+    while (c > 0 && !isspace(c)) {
+        word[n++] = c;
+        if (n == 100) break;
+        c = getchar();
+    }
+    if (c <= 0) done = 1;
+    word[n] = 0;
+    return n ? 1 : EOF;
+}
+"""
+
 
 def archive_input(root, project, path):
     # sources() has verified the complete archive, including its data files.
@@ -115,7 +136,7 @@ int main(void) {
 
 
 def document_inputs():
-    """Read complete V7 files at runtime with the original command options."""
+    """Run Unix commands and a word counter on complete V7 files."""
     names = ("checkeq", "awk-fields", "expand", "head", "sum", "uniq")
     cases = {case.name: case for case in early.cases() if case.name in names}
     eqn = "v7/usr/doc/eqn/"
@@ -147,6 +168,13 @@ int main(void) {
         driver = case.driver.replace(entry, reader)
         src = replace(case, stream="", driver=driver).render(files)
         yield {"unix.c": src}, ["unix.c"], {f"{name}, {k}": s for k, s in inputs.items()}
+
+    ht = expansion.sources(corpus.WORK / "archives", "ht")
+    yield ht, ["samples/demo.c", "ht.c"], {
+        "ht-wordcount, sample": "foo bar the bar bar bar the\n",
+        "ht-wordcount, makefile": files[makefile],
+        "ht-wordcount, awk": files[manual],
+    }
 
 
 def programs():
@@ -194,6 +222,17 @@ def prepare(work, files, sources, inputs):
         if not host.stdout or host.stderr or "?!" in host.stdout:
             raise ValueError(f"check native output for {name}")
         expected[name] = host.stdout
+    if sources == ["samples/demo.c", "ht.c"]:
+        demo = files[sources[0]]
+        scan = 'scanf("%100s", word)'
+        entry = "int main(void) {"
+        if demo.count(scan) != 1 or demo.count(entry) != 1:
+            raise ValueError("review the console port of the hash table demo")
+        text = demo.replace(entry, WORD_READER + "\n" + entry).replace(scan, "read_word(word)")
+        (work / sources[0]).write_text(text)
+        # Use 64-bit constants as in expansion.embedded.ht.
+        text = files["ht.c"].replace("6037UL", "6037ULL").replace("8211UL", "8211ULL")
+        (work / "ht.c").write_text(text)
     if sources[0] == "example/jsondump.c":
         text = files[sources[0]].replace("#include <unistd.h>", READER)
         text = text.replace("fread(buf, 1, sizeof(buf), stdin)", "read_input(buf, sizeof(buf))")
@@ -252,7 +291,7 @@ if __name__ == "__main__":
     parser.add_argument("-j", type=int, default=3)
     parser.add_argument("--disable", choices=("local-values", "libc-regs", "stack-exchange",
                                              "outline-merge", "constant-reuse", "branch-fold",
-                                             "pair-copy"),
+                                             "pair-copy", "byte-forward"),
                         default="local-values")
     args = parser.parse_args()
     if args.j < 1 or os.environ.get("UC80_BENCH_FLAGS") or not early.ticks_path().is_file():

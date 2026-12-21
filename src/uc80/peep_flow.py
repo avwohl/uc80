@@ -113,6 +113,7 @@ LOCAL_VALUES = False
 STACK_EXCHANGE = False
 CONSTANT_REUSE = False
 PAIR_COPY = False
+BYTE_FORWARD = False
 STACK_FUNCS: dict = {}   # label -> bytes that a call of the C function reads
 CHAR_L = True       # step 15, --no-char-noext
 CMP_MEM = True      # step 9, --no-cmp-mem
@@ -1429,10 +1430,104 @@ def _copied_pair(r: _R, copies):
     return _mask(_PAIRS[pair]), first, second, f"\t{r.op}\t{','.join(args)}"
 
 
+def _fixed_layout(rs: list[_R]) -> bool:
+    return _fixed_offsets(rs) or any(
+        "@" in r.line and re.search(r"@\w+\s*[+-]", r.line) for r in rs)
+
+
+def _byte_address(operand: str):
+    """Keep symbol case and put offsets on the 16-bit address space."""
+    low = operand.lower()
+    if _INDEX_BYTE.fullmatch(low):
+        return low[1:3], int(low[3:-1]) & 0xffff
+    if low in ("(hl)", "(de)", "(bc)"):
+        return low[1:-1], 0
+    if (address := _label_addr(operand)) is not None:
+        return address[0], address[1] & 0xffff
+    return None
+
+
+def _memory_bytes(address, reg):
+    """The low byte of a register pair comes first in memory."""
+    base, offset = address
+    for i, byte in enumerate(reversed(_PAIRS.get(reg, (reg,)))):
+        yield (base, (offset + i) & 0xffff), _BIT[byte]
+
+
+def _byte_forward(rs: list[_R]) -> bool:
+    """Reuse a byte from an earlier load or store in the same block."""
+    if not STACK_FUNCS or _fixed_layout(rs):
+        return False
+    # Each bit identifies a register that still holds this memory byte.
+    held: dict[tuple[str, int], int] = {}
+    bases = {pair: _mask(regs) for pair, regs in _PAIRS.items()}
+    changed = in_function = False
+    for r in rs:
+        if r.kind == "nop":
+            continue
+        if r.kind != "ins" or r.flow != "next":
+            if r.kind == "label" and not r.op.startswith(("@", "??VOL")):
+                in_function = r.op in STACK_FUNCS
+            held.clear()
+            continue
+        if not in_function:
+            continue
+        op, args = _lc(r)
+        if op == "ld" and args[0].startswith("("):
+            target = _byte_address(r.ops[0])
+            src = args[1]
+            if target is None or (src not in _BIT and src not in _PAIRS):
+                held.clear()
+                continue
+            # Different bases can alias. Only distinct offsets are safe.
+            held = {k: v for k, v in held.items() if k[0] == target[0]}
+            held.update(_memory_bytes(target, src))
+            continue
+        # The effect masks omit IX and IY. Reject changes to either base,
+        # memory updates, stack operations and implicit memory writes.
+        if (op not in ("ld", *_ALU, "bit", "inc", "dec", "rlca", "rrca",
+                       "rla", "rra", "cpl", "neg", "scf", "ccf")
+                or (args and args[0].startswith(("ix", "iy")))
+                or (op in ("inc", "dec") and args[0].startswith("("))):
+            held.clear()
+            continue
+        if not held and op != "ld":
+            continue
+        address = (_byte_address(r.ops[-1]) if (op == "ld" or op in _ALU)
+                   and args[-1].startswith("(") else None)
+        dst = args[0] if op == "ld" else None
+        if (address in held and (dst in _BIT or op in _ALU)
+                and ";" not in r.line and _allow()):
+            mask = held[address]
+            if mask & _BIT.get(dst, 0):
+                r.dead = True
+                changed = True
+                continue
+            src = next(reg for reg in _REG8 if mask & _BIT[reg])
+            r.line = f"\t{op}\t{','.join([*r.ops[:-1], src.upper()])}"
+            changed = True
+        if r.wr:
+            copy = _BIT.get(args[1], 0) if dst in _BIT else 0
+            for key, mask in list(held.items()):
+                if r.wr & bases.get(key[0], 0):
+                    del held[key]
+                elif mask & copy:
+                    held[key] |= r.wr
+                elif mask & r.wr:
+                    held[key] &= ~r.wr
+                    if not held[key]:
+                        del held[key]
+        # LD H,(HL) changes the address that supplied the byte.
+        if (address and (dst in _BIT or dst in _PAIRS)
+                and not r.wr & bases.get(address[0], 0)):
+            for key, mask in _memory_bytes(address, dst):
+                held[key] = held.get(key, 0) | mask
+    return changed
+
+
 def _pair_copies(rs: list[_R]) -> bool:
     """Forward two byte copies to a single use of the register pair."""
-    if not STACK_FUNCS or _fixed_offsets(rs) or any(
-            "@" in r.line and re.search(r"@\w+\s*[+-]", r.line) for r in rs):
+    if not STACK_FUNCS or _fixed_layout(rs):
         return False
     copies = {}
     changed = in_function = False
@@ -2094,6 +2189,9 @@ def _optimize_lines(lines: list[str]) -> str:
                 rs = _drop(rs)
                 rs = _parse(_text(rs))
         if LOCAL_VALUES and _local_values(rs):
+            v = True
+            rs = _parse(_text(_drop(rs)))
+        if BYTE_FORWARD and _byte_forward(rs):
             v = True
             rs = _parse(_text(_drop(rs)))
         if STACK_EXCHANGE and _stack_exchange(rs):
