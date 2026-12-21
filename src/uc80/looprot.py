@@ -56,6 +56,7 @@ from __future__ import annotations
 import os
 import re
 
+from .asm_dce import is_asm_begin, is_asm_end
 from .markers import is_marker
 
 try:  # the size of one instruction
@@ -94,6 +95,62 @@ CALLS_OK = os.environ.get("UC80_ROT_CALLS", "0") != "0"
 BUDGET_PERCENT = int(os.environ.get("UC80_ROT_PERCENT", 3))
 MIN_BUDGET = int(os.environ.get("UC80_ROT_MIN", 32))
 _CALL = re.compile(r"^\t(call|rst)\b", re.I)
+
+
+def fold_branches(code: str, functions: dict) -> str:
+    """Reverse a condition that skips a jump or return to the next label."""
+    from upeepz80.peephole import _Code
+
+    lines = code.split("\n")
+    changes = []
+    active = False
+    in_asm = False
+    for i, line in enumerate(lines):
+        if is_asm_begin(line):
+            in_asm = True
+        if in_asm:
+            if is_asm_end(line):
+                in_asm = False
+            continue
+        label = _LABEL.match(line)
+        if label and not label[1].startswith("@"):
+            active = label[1] in functions
+        if not active or not (branch := _JCC.match(line)) or not branch[3].startswith("@"):
+            continue
+        j = i + 1
+        while j < len(lines) and is_marker(lines[j]):
+            j += 1
+        if j >= len(lines):
+            continue
+        cond = _INV[branch[2].lower()]
+        jump = _JMP.match(lines[j])
+        if jump and re.fullmatch(r"@\w+", jump[2]):
+            # JR only supports the carry and zero conditions.
+            op = jump[1] if cond in ("c", "nc", "z", "nz") else "jp"
+            replacement = f"\t{op}\t{cond},{jump[2]}"
+        elif _RET.match(lines[j]):
+            replacement = f"\tret\t{cond}"
+        else:
+            continue
+        k = j + 1
+        while k < len(lines) and is_marker(lines[k]):
+            k += 1
+        if k < len(lines) and lines[k].startswith(branch[3] + ":"):
+            changes.append((i, j, k, branch[3], replacement))
+
+    if not changes:
+        return code
+    # A computed address can enter the second instruction without
+    # passing through the test, or depend on the length of the pair.
+    layout = _Code(lines)
+    protected = layout.frozen | layout.offset_entries | layout.noopt
+    removed = set()
+    for i, j, k, target, replacement in changes:
+        if i in protected or j in protected or layout.target(target) != k:
+            continue
+        lines[i] = replacement
+        removed.add(j)
+    return "\n".join(line for i, line in enumerate(lines) if i not in removed)
 
 
 def _bytes(line: str) -> int:

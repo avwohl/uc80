@@ -1,4 +1,4 @@
-"""Compare register optimizations on complete upstream programs."""
+"""Compare compiler optimizations on complete upstream programs."""
 
 import argparse
 import os
@@ -215,7 +215,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-j", type=int, default=3)
     parser.add_argument("--disable", choices=("local-values", "libc-regs", "stack-exchange",
-                                             "outline-merge", "constant-reuse"),
+                                             "outline-merge", "constant-reuse", "branch-fold"),
                         default="local-values")
     args = parser.parse_args()
     if args.j < 1 or os.environ.get("UC80_BENCH_FLAGS") or not early.ticks_path().is_file():

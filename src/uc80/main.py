@@ -861,7 +861,7 @@ def _add_optimizer_test_options(parser):
         "--no-ast-optimize", "--no-row-reuse", "--no-array-sum", "--no-string-length",
         "--no-square-step", "--no-invariant-load", "--no-loop-ir-regs", "--no-dead-slot-loads",
         "--no-local-values", "--no-libc-regs", "--no-stack-exchange", "--no-outline-merge",
-        "--no-constant-reuse",
+        "--no-constant-reuse", "--no-branch-fold",
     ):
         parser.add_argument(flag, action="store_true", help=argparse.SUPPRESS)
 
@@ -2581,6 +2581,10 @@ def main() -> int:
                              if ln.strip() not in (BARRIER_BEGIN, BARRIER_END))
         if not args.no_loop_rotate and not args.no_optimize:
             code = optnone_module.guard(looprot.rotate, code)
+        if ((gen.optimize_code_speed or gen.optimize_code_size)
+                and not (args.no_optimize or args.no_branch_fold or uses_atomic or uses_bitint
+                         or roots.isrs or args.isr_safe or sdcc_found.absolute)):
+            code = looprot.fold_branches(code, gen.stack_funcs)
 
         # Drop EXTRNs nothing uses: ul80 links the library module for each
         # one.  Done last, so appended .mac files count as uses and names

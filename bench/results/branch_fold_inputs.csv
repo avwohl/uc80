@@ -1,0 +1,87 @@
+program,input,preset,cycles_off,cycles_on,bytes_off,bytes_on
+jsondump,manifest,speed,708633,708546,5688,5680
+jsondump,nested array,speed,21430,21422,5688,5680
+jsondump,order,speed,311732,311663,5688,5680
+jsondump,manifest,size,743059,742972,5382,5374
+jsondump,nested array,size,23105,23097,5382,5374
+jsondump,order,size,333765,333696,5382,5374
+simple,,speed,153697,153665,4509,4499
+simple,,size,167062,167030,4180,4170
+jsmn tests,,speed,1802742,1801578,11921,11913
+jsmn tests,,size,2027273,2026109,11458,11450
+Partcl,product,speed,1360002,1359978,9747,9743
+Partcl,loop,speed,10677638,10677118,9747,9743
+Partcl,procedure,speed,1664788,1664767,9747,9743
+Partcl,product,size,1453561,1453537,9353,9349
+Partcl,loop,size,11382953,11382433,9353,9349
+Partcl,procedure,size,1789272,1789251,9353,9349
+tiny-regex-c,,speed,1242446,1242446,6919,6917
+tiny-regex-c,,size,1308803,1308803,6720,6718
+"inih, test.ini",,speed,581125,578975,2870,2858
+"inih, test.ini",,size,593491,591341,2847,2835
+"inih, strings",,speed,339755,338738,2235,2223
+"inih, strings",,size,345290,344273,2224,2212
+bcd,short,speed,529676,529676,947,947
+bcd,mixed,speed,555952,555952,947,947
+bcd,full,speed,597137,597137,947,947
+bcd,short,size,530756,530756,941,941
+bcd,mixed,size,562297,562297,941,941
+bcd,full,size,614012,614012,941,941
+factor,prime,speed,86026,86026,1202,1202
+factor,repeated,speed,154119,154119,1202,1202
+factor,mixed,speed,173689,173689,1202,1202
+factor,prime,size,86015,86015,1198,1198
+factor,repeated,size,153998,153998,1198,1198
+factor,mixed,size,173656,173656,1198,1198
+tsort,chain,speed,42988,42796,1584,1570
+tsort,shared,speed,56761,56588,1584,1570
+tsort,long,speed,666933,665345,1584,1570
+tsort,chain,size,44062,43870,1553,1539
+tsort,shared,size,59782,59609,1553,1539
+tsort,long,size,714468,712880,1553,1539
+inet_addr,decimal,speed,16463,16463,1323,1323
+inet_addr,mixed,speed,16846,16846,1323,1323
+inet_addr,short,speed,10749,10749,1323,1323
+inet_addr,invalid,speed,10899,10899,1323,1323
+inet_addr,decimal,size,16670,16670,1274,1274
+inet_addr,mixed,size,17215,17215,1274,1274
+inet_addr,short,size,10875,10875,1274,1274
+inet_addr,invalid,size,10953,10953,1274,1274
+grep,class,speed,93813,93659,5435,5395
+grep,anchor,speed,92491,92267,5435,5395
+grep,build,speed,1032242,1019097,5435,5395
+grep,all,speed,1744958,1738625,5435,5395
+grep,class,size,96918,96764,5080,5044
+grep,anchor,size,94705,94481,5080,5044
+grep,build,size,1090891,1079242,5080,5044
+grep,all,size,1784972,1778639,5080,5044
+fgrep,single,speed,143215,143179,4566,4550
+fgrep,prefix,speed,152325,152291,4566,4550
+fgrep,build,speed,1207009,1206793,4566,4550
+fgrep,rare,speed,1023221,1023026,4566,4550
+fgrep,single,size,145978,145942,4388,4372
+fgrep,prefix,size,156267,156233,4388,4372
+fgrep,build,size,1354084,1353868,4388,4372
+fgrep,rare,size,1178639,1178444,4388,4372
+strcspn,version,speed,15711,15689,414,412
+strcspn,prefix,speed,78124,78117,414,412
+strcspn,path,speed,16004,15952,414,412
+strcspn,word,speed,20826,20809,414,412
+strcspn,version,size,15711,15689,414,412
+strcspn,prefix,size,78124,78117,414,412
+strcspn,path,size,16004,15952,414,412
+strcspn,word,size,20826,20809,414,412
+strspn,version,speed,19969,19643,414,412
+strspn,prefix,speed,128894,127214,414,412
+strspn,path,speed,15114,15099,414,412
+strspn,word,speed,27940,27339,414,412
+strspn,version,size,19969,19643,414,412
+strspn,prefix,size,128894,127214,414,412
+strspn,path,size,15114,15099,414,412
+strspn,word,size,27940,27339,414,412
+colrm,tabs,speed,21904,21781,546,538
+colrm,short,speed,19409,19340,546,538
+colrm,table,speed,240420,237604,546,538
+colrm,tabs,size,22390,22267,533,525
+colrm,short,size,19733,19664,533,525
+colrm,table,size,249951,247135,533,525
