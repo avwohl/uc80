@@ -43,6 +43,10 @@ The [internal test switches](optimization_switches.md) remain available
 to compare compiler passes. The public help lists the speed and size
 presets along with ordinary build and debug settings.
 
+The [review of rejected optimizations](reconsider.md) compares two
+proposed 1% tests. It also measures the combined effect on applications.
+The current rules still apply to release decisions.
+
 ## Checking the audited presets
 
 Run `python3 bench/check_presets.py --check` to measure each

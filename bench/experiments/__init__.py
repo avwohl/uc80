@@ -23,7 +23,7 @@ def local_invariants(package):
     method = method.replace("from . import", "from uc_core import").replace("from .", "from uc_core.")
     line = "class _Fn(LoopMotion):"
     override = ("import copy, sys\nfrom uc_core import ast_legacy as lt\n"
-                "from uc_core.licm import _Cand, _Var, _op, _SKIP\n"
+                "from uc_core.licm import _Cand, _Var, _op, _SKIP, may_jump\n"
                 "from uc_core.ast_ops import _ident, _tok\n\n" + line + "\n" + method)
     file.write_text(Control("licm", line, override).edit(text))
 

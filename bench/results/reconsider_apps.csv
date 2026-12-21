@@ -1,0 +1,833 @@
+trial,mode,group,program,input,cycles,image,bss
+base,speed,console,1,"jsondump, manifest",707962,5656,196
+base,speed,console,1,"jsondump, nested array",21382,5656,196
+base,speed,console,1,"jsondump, order",311183,5656,196
+base,speed,console,2,simple,153665,4499,1088
+base,speed,console,3,jsmn tests,1800546,11871,1136
+base,speed,console,4,"Partcl, product",1353466,9721,263
+base,speed,console,4,"Partcl, loop",10624454,9721,263
+base,speed,console,4,"Partcl, procedure",1656649,9721,263
+base,speed,console,5,tiny-regex-c,1242446,6913,199
+base,speed,console,6,"inih, test.ini",578779,2853,1401
+base,speed,console,7,"inih, strings",338426,2216,421
+base,speed,console,8,"bcd, short",529676,947,198
+base,speed,console,8,"bcd, mixed",555952,947,198
+base,speed,console,8,"bcd, full",597137,947,198
+base,speed,console,9,"factor, prime",86026,1202,133
+base,speed,console,9,"factor, repeated",154119,1202,133
+base,speed,console,9,"factor, mixed",173689,1202,133
+base,speed,console,10,"tsort, chain",42796,1566,715
+base,speed,console,10,"tsort, shared",56588,1566,715
+base,speed,console,10,"tsort, long",665345,1566,715
+base,speed,console,11,"inet_addr, decimal",16463,1323,96
+base,speed,console,11,"inet_addr, mixed",16846,1323,96
+base,speed,console,11,"inet_addr, short",10749,1323,96
+base,speed,console,11,"inet_addr, invalid",10899,1323,96
+base,speed,console,12,"checkeq, eqn",1278603,1638,6847
+base,speed,console,12,"checkeq, eqn-intro",2634094,1638,6847
+base,speed,console,13,"awk-fields, makefile",1318966,5806,7233
+base,speed,console,13,"awk-fields, awk",7092724,5806,7233
+base,speed,console,14,"expand, makefile",876209,1153,6947
+base,speed,console,14,"expand, awk",4066720,1153,6947
+base,speed,console,15,"head, makefile",429195,857,7265
+base,speed,console,15,"head, awk",1723998,857,7265
+base,speed,console,16,"sum, makefile",771206,2502,6243
+base,speed,console,16,"sum, awk",3708522,2502,6243
+base,speed,console,17,"uniq, makefile",1154520,2460,8243
+base,speed,console,17,"uniq, awk",5392274,2460,8243
+base,speed,console,18,"ht-wordcount, sample",505660,4661,276
+base,speed,console,18,"ht-wordcount, makefile",30188022,4661,276
+base,speed,console,18,"ht-wordcount, awk",148892645,4661,276
+base,speed,scripted,game-guess,game-guess,324349,3807,361
+base,speed,scripted,curses-demo,curses-demo,60672080,5319,4140
+base,speed,scripted,robots,robots,446014524,15882,6153
+base,speed,scripted,worm,worm,364596472,7401,4393
+base,speed,scripted,snake,snake,390579972,16691,4458
+base,speed,scripted,mille,mille,654287961,19969,4765
+base,speed,scripted,canfield,canfield,459507006,23631,5079
+base,speed,scripted,invaders,invaders,553855269,11206,4293
+base,speed,scripted,v7-arithmetic,v7-arithmetic,1759754,5027,647
+base,speed,scripted,v7-fish,v7-fish,3491127,6739,316
+base,speed,scripted,v7-wump,v7-wump,4124771,9496,532
+base,speed,scripted,bsd-wump,bsd-wump,4020603,11197,13711
+base,speed,scripted,bsd-arithmetic,bsd-arithmetic,1806275,8611,704
+base,speed,scripted,bsd-fish,bsd-fish,2003062,4590,561
+base,speed,scripted,bsd-pig,bsd-pig,1271981,4170,1331
+base,speed,scripted,bsd-number,bsd-number,395182,4447,575
+base,speed,scripted,bsd-morse,bsd-morse,135058,1717,34
+base,speed,scripted,bsd-caesar,bsd-caesar,6534546,12125,3256
+base,speed,scripted,bsd-bcd,bsd-bcd,1077643,1584,159
+base,speed,scripted,bsd-ppt,bsd-ppt,86716,4669,447
+base,speed,scripted,empire-trefonas,empire-trefonas,348068864,47283,1259
+base,speed,scripted,umchess,umchess,1538635574,9351,207
+base,speed,scripted,hamurabi,hamurabi,2378984,7459,121
+base,speed,scripted,v7-backgammon,v7-backgammon,134078159,11253,8470
+base,speed,scripted,fuzix-startrek,fuzix-startrek,35031081,19225,433
+small,speed,console,1,"jsondump, manifest",707962,5656,196
+small,speed,console,1,"jsondump, nested array",21382,5656,196
+small,speed,console,1,"jsondump, order",311183,5656,196
+small,speed,console,2,simple,153665,4499,1088
+small,speed,console,3,jsmn tests,1800546,11871,1136
+small,speed,console,4,"Partcl, product",1353466,9721,263
+small,speed,console,4,"Partcl, loop",10624454,9721,263
+small,speed,console,4,"Partcl, procedure",1656649,9721,263
+small,speed,console,5,tiny-regex-c,1242446,6913,199
+small,speed,console,6,"inih, test.ini",578779,2853,1401
+small,speed,console,7,"inih, strings",338426,2216,421
+small,speed,console,8,"bcd, short",529676,947,198
+small,speed,console,8,"bcd, mixed",555952,947,198
+small,speed,console,8,"bcd, full",597137,947,198
+small,speed,console,9,"factor, prime",86026,1202,133
+small,speed,console,9,"factor, repeated",154119,1202,133
+small,speed,console,9,"factor, mixed",173689,1202,133
+small,speed,console,10,"tsort, chain",42796,1566,715
+small,speed,console,10,"tsort, shared",56588,1566,715
+small,speed,console,10,"tsort, long",665345,1566,715
+small,speed,console,11,"inet_addr, decimal",16463,1323,96
+small,speed,console,11,"inet_addr, mixed",16846,1323,96
+small,speed,console,11,"inet_addr, short",10749,1323,96
+small,speed,console,11,"inet_addr, invalid",10899,1323,96
+small,speed,console,12,"checkeq, eqn",1278603,1638,6847
+small,speed,console,12,"checkeq, eqn-intro",2634094,1638,6847
+small,speed,console,13,"awk-fields, makefile",1318966,5806,7233
+small,speed,console,13,"awk-fields, awk",7092724,5806,7233
+small,speed,console,14,"expand, makefile",876209,1153,6947
+small,speed,console,14,"expand, awk",4066720,1153,6947
+small,speed,console,15,"head, makefile",429195,857,7265
+small,speed,console,15,"head, awk",1723998,857,7265
+small,speed,console,16,"sum, makefile",771206,2502,6243
+small,speed,console,16,"sum, awk",3708522,2502,6243
+small,speed,console,17,"uniq, makefile",1154520,2460,8243
+small,speed,console,17,"uniq, awk",5392274,2460,8243
+small,speed,console,18,"ht-wordcount, sample",505660,4661,276
+small,speed,console,18,"ht-wordcount, makefile",30188022,4661,276
+small,speed,console,18,"ht-wordcount, awk",148892645,4661,276
+small,speed,scripted,game-guess,game-guess,324349,3807,361
+small,speed,scripted,curses-demo,curses-demo,60672080,5319,4140
+small,speed,scripted,robots,robots,446014524,15882,6153
+small,speed,scripted,worm,worm,364596472,7401,4393
+small,speed,scripted,snake,snake,390579972,16691,4458
+small,speed,scripted,mille,mille,654287961,19969,4765
+small,speed,scripted,canfield,canfield,459507006,23631,5079
+small,speed,scripted,invaders,invaders,553855269,11206,4293
+small,speed,scripted,v7-arithmetic,v7-arithmetic,1759754,5027,647
+small,speed,scripted,v7-fish,v7-fish,3491127,6739,316
+small,speed,scripted,v7-wump,v7-wump,4124771,9496,532
+small,speed,scripted,bsd-wump,bsd-wump,4020603,11197,13711
+small,speed,scripted,bsd-arithmetic,bsd-arithmetic,1806275,8611,704
+small,speed,scripted,bsd-fish,bsd-fish,2003062,4590,561
+small,speed,scripted,bsd-pig,bsd-pig,1271981,4170,1331
+small,speed,scripted,bsd-number,bsd-number,395182,4447,575
+small,speed,scripted,bsd-morse,bsd-morse,135058,1717,34
+small,speed,scripted,bsd-caesar,bsd-caesar,6534546,12125,3256
+small,speed,scripted,bsd-bcd,bsd-bcd,1077643,1584,159
+small,speed,scripted,bsd-ppt,bsd-ppt,86716,4669,447
+small,speed,scripted,empire-trefonas,empire-trefonas,348059064,47283,1259
+small,speed,scripted,umchess,umchess,1538635574,9351,207
+small,speed,scripted,hamurabi,hamurabi,2378984,7459,121
+small,speed,scripted,v7-backgammon,v7-backgammon,134078159,11253,8470
+small,speed,scripted,fuzix-startrek,fuzix-startrek,35031011,19221,433
+mean,speed,console,1,"jsondump, manifest",703178,5656,196
+mean,speed,console,1,"jsondump, nested array",21317,5656,196
+mean,speed,console,1,"jsondump, order",310065,5656,196
+mean,speed,console,2,simple,153593,4487,1088
+mean,speed,console,3,jsmn tests,1794773,11950,1136
+mean,speed,console,4,"Partcl, product",1347435,9759,263
+mean,speed,console,4,"Partcl, loop",10561082,9759,263
+mean,speed,console,4,"Partcl, procedure",1648044,9759,263
+mean,speed,console,5,tiny-regex-c,1238479,6924,199
+mean,speed,console,6,"inih, test.ini",572903,2883,1401
+mean,speed,console,7,"inih, strings",336110,2246,421
+mean,speed,console,8,"bcd, short",394282,905,200
+mean,speed,console,8,"bcd, mixed",420415,905,200
+mean,speed,console,8,"bcd, full",461282,905,200
+mean,speed,console,9,"factor, prime",83772,1188,133
+mean,speed,console,9,"factor, repeated",140808,1188,133
+mean,speed,console,9,"factor, mixed",169294,1188,133
+mean,speed,console,10,"tsort, chain",42304,1583,715
+mean,speed,console,10,"tsort, shared",56168,1583,715
+mean,speed,console,10,"tsort, long",658803,1583,715
+mean,speed,console,11,"inet_addr, decimal",16333,1323,96
+mean,speed,console,11,"inet_addr, mixed",16664,1323,96
+mean,speed,console,11,"inet_addr, short",10684,1323,96
+mean,speed,console,11,"inet_addr, invalid",10808,1323,96
+mean,speed,console,12,"checkeq, eqn",1088765,1717,6847
+mean,speed,console,12,"checkeq, eqn-intro",2319681,1717,6847
+mean,speed,console,13,"awk-fields, makefile",1148383,5860,7233
+mean,speed,console,13,"awk-fields, awk",6582627,5860,7233
+mean,speed,console,14,"expand, makefile",735919,1222,6949
+mean,speed,console,14,"expand, awk",3718400,1222,6949
+mean,speed,console,15,"head, makefile",329233,917,7265
+mean,speed,console,15,"head, awk",1561997,917,7265
+mean,speed,console,16,"sum, makefile",618009,2581,6243
+mean,speed,console,16,"sum, awk",3233766,2581,6243
+mean,speed,console,17,"uniq, makefile",997180,2543,8243
+mean,speed,console,17,"uniq, awk",5026001,2543,8243
+mean,speed,console,18,"ht-wordcount, sample",504267,4893,276
+mean,speed,console,18,"ht-wordcount, makefile",30108893,4893,276
+mean,speed,console,18,"ht-wordcount, awk",148511800,4893,276
+mean,speed,scripted,game-guess,game-guess,322690,3897,361
+mean,speed,scripted,curses-demo,curses-demo,60491520,5472,4140
+mean,speed,scripted,robots,robots,425728330,16138,6153
+mean,speed,scripted,worm,worm,361447529,7589,4393
+mean,speed,scripted,snake,snake,384595693,17203,4458
+mean,speed,scripted,mille,mille,648662905,20229,4767
+mean,speed,scripted,canfield,canfield,456745176,23887,5079
+mean,speed,scripted,invaders,invaders,536084994,11391,4293
+mean,speed,scripted,v7-arithmetic,v7-arithmetic,1719947,5134,651
+mean,speed,scripted,v7-fish,v7-fish,3479883,6719,316
+mean,speed,scripted,v7-wump,v7-wump,4073736,9476,532
+mean,speed,scripted,bsd-wump,bsd-wump,3795938,11306,13711
+mean,speed,scripted,bsd-arithmetic,bsd-arithmetic,1784927,8691,704
+mean,speed,scripted,bsd-fish,bsd-fish,2054848,4704,561
+mean,speed,scripted,bsd-pig,bsd-pig,1265000,4181,1331
+mean,speed,scripted,bsd-number,bsd-number,386783,4537,575
+mean,speed,scripted,bsd-morse,bsd-morse,135058,1532,32
+mean,speed,scripted,bsd-caesar,bsd-caesar,6845803,12362,3256
+mean,speed,scripted,bsd-bcd,bsd-bcd,1075481,1589,159
+mean,speed,scripted,bsd-ppt,bsd-ppt,86716,4669,447
+mean,speed,scripted,empire-trefonas,empire-trefonas,344731167,46791,1259
+mean,speed,scripted,umchess,umchess,1539202161,9351,207
+mean,speed,scripted,hamurabi,hamurabi,2367961,7415,121
+mean,speed,scripted,v7-backgammon,v7-backgammon,133672284,11355,8480
+mean,speed,scripted,fuzix-startrek,fuzix-startrek,34903688,19487,433
+trim,speed,console,1,"jsondump, manifest",703178,5656,196
+trim,speed,console,1,"jsondump, nested array",21317,5656,196
+trim,speed,console,1,"jsondump, order",310065,5656,196
+trim,speed,console,2,simple,153593,4487,1088
+trim,speed,console,3,jsmn tests,1794773,11950,1136
+trim,speed,console,4,"Partcl, product",1347435,9759,263
+trim,speed,console,4,"Partcl, loop",10561082,9759,263
+trim,speed,console,4,"Partcl, procedure",1648044,9759,263
+trim,speed,console,5,tiny-regex-c,1238479,6924,199
+trim,speed,console,6,"inih, test.ini",572903,2883,1401
+trim,speed,console,7,"inih, strings",336110,2246,421
+trim,speed,console,8,"bcd, short",394282,905,200
+trim,speed,console,8,"bcd, mixed",420415,905,200
+trim,speed,console,8,"bcd, full",461282,905,200
+trim,speed,console,9,"factor, prime",83772,1188,133
+trim,speed,console,9,"factor, repeated",140808,1188,133
+trim,speed,console,9,"factor, mixed",169294,1188,133
+trim,speed,console,10,"tsort, chain",42304,1583,715
+trim,speed,console,10,"tsort, shared",56168,1583,715
+trim,speed,console,10,"tsort, long",658803,1583,715
+trim,speed,console,11,"inet_addr, decimal",16333,1323,96
+trim,speed,console,11,"inet_addr, mixed",16664,1323,96
+trim,speed,console,11,"inet_addr, short",10684,1323,96
+trim,speed,console,11,"inet_addr, invalid",10808,1323,96
+trim,speed,console,12,"checkeq, eqn",1088765,1717,6847
+trim,speed,console,12,"checkeq, eqn-intro",2319681,1717,6847
+trim,speed,console,13,"awk-fields, makefile",1148383,5860,7233
+trim,speed,console,13,"awk-fields, awk",6582627,5860,7233
+trim,speed,console,14,"expand, makefile",737276,1199,6947
+trim,speed,console,14,"expand, awk",3719453,1199,6947
+trim,speed,console,15,"head, makefile",329233,917,7265
+trim,speed,console,15,"head, awk",1561997,917,7265
+trim,speed,console,16,"sum, makefile",618009,2581,6243
+trim,speed,console,16,"sum, awk",3233766,2581,6243
+trim,speed,console,17,"uniq, makefile",997180,2543,8243
+trim,speed,console,17,"uniq, awk",5026001,2543,8243
+trim,speed,console,18,"ht-wordcount, sample",504267,4893,276
+trim,speed,console,18,"ht-wordcount, makefile",30108893,4893,276
+trim,speed,console,18,"ht-wordcount, awk",148511800,4893,276
+trim,speed,scripted,game-guess,game-guess,322690,3897,361
+trim,speed,scripted,curses-demo,curses-demo,60491520,5472,4140
+trim,speed,scripted,robots,robots,425736930,16138,6153
+trim,speed,scripted,worm,worm,361447529,7589,4393
+trim,speed,scripted,snake,snake,383791637,16947,4458
+trim,speed,scripted,mille,mille,648617920,20212,4765
+trim,speed,scripted,canfield,canfield,456745176,23887,5079
+trim,speed,scripted,invaders,invaders,536084994,11391,4293
+trim,speed,scripted,v7-arithmetic,v7-arithmetic,1719675,5117,647
+trim,speed,scripted,v7-fish,v7-fish,3479883,6719,316
+trim,speed,scripted,v7-wump,v7-wump,4073736,9476,532
+trim,speed,scripted,bsd-wump,bsd-wump,3795938,11306,13711
+trim,speed,scripted,bsd-arithmetic,bsd-arithmetic,1784927,8691,704
+trim,speed,scripted,bsd-fish,bsd-fish,1992602,4612,561
+trim,speed,scripted,bsd-pig,bsd-pig,1265000,4181,1331
+trim,speed,scripted,bsd-number,bsd-number,386783,4537,575
+trim,speed,scripted,bsd-morse,bsd-morse,135058,1532,32
+trim,speed,scripted,bsd-caesar,bsd-caesar,6528466,12125,3256
+trim,speed,scripted,bsd-bcd,bsd-bcd,1075481,1589,159
+trim,speed,scripted,bsd-ppt,bsd-ppt,86716,4669,447
+trim,speed,scripted,empire-trefonas,empire-trefonas,344753577,46791,1259
+trim,speed,scripted,umchess,umchess,1539202161,9351,207
+trim,speed,scripted,hamurabi,hamurabi,2367961,7415,121
+trim,speed,scripted,v7-backgammon,v7-backgammon,131369933,11290,8470
+trim,speed,scripted,fuzix-startrek,fuzix-startrek,34820679,19344,433
+reach,speed,console,1,"jsondump, manifest",699576,5581,196
+reach,speed,console,1,"jsondump, nested array",21173,5581,196
+reach,speed,console,1,"jsondump, order",309062,5581,196
+reach,speed,console,2,simple,153692,4398,1088
+reach,speed,console,3,jsmn tests,1802420,11668,1136
+reach,speed,console,4,"Partcl, product",1333987,9568,263
+reach,speed,console,4,"Partcl, loop",10450100,9568,263
+reach,speed,console,4,"Partcl, procedure",1631483,9568,263
+reach,speed,console,5,tiny-regex-c,1216070,6830,199
+reach,speed,console,6,"inih, test.ini",538209,2844,1401
+reach,speed,console,7,"inih, strings",321611,2207,421
+reach,speed,console,8,"bcd, short",393164,863,200
+reach,speed,console,8,"bcd, mixed",417805,863,200
+reach,speed,console,8,"bcd, full",456200,863,200
+reach,speed,console,9,"factor, prime",82138,1163,133
+reach,speed,console,9,"factor, repeated",139814,1163,133
+reach,speed,console,9,"factor, mixed",166196,1163,133
+reach,speed,console,10,"tsort, chain",40615,1533,715
+reach,speed,console,10,"tsort, shared",54476,1533,715
+reach,speed,console,10,"tsort, long",634555,1533,715
+reach,speed,console,11,"inet_addr, decimal",16343,1238,96
+reach,speed,console,11,"inet_addr, mixed",16494,1238,96
+reach,speed,console,11,"inet_addr, short",10610,1238,96
+reach,speed,console,11,"inet_addr, invalid",11020,1238,96
+reach,speed,console,12,"checkeq, eqn",1072189,1677,6847
+reach,speed,console,12,"checkeq, eqn-intro",2283489,1677,6847
+reach,speed,console,13,"awk-fields, makefile",1102764,5802,7233
+reach,speed,console,13,"awk-fields, awk",6318087,5802,7233
+reach,speed,console,14,"expand, makefile",714908,1187,6949
+reach,speed,console,14,"expand, awk",3597643,1187,6949
+reach,speed,console,15,"head, makefile",323193,911,7265
+reach,speed,console,15,"head, awk",1528477,911,7265
+reach,speed,console,16,"sum, makefile",612223,2576,6243
+reach,speed,console,16,"sum, awk",3200806,2576,6243
+reach,speed,console,17,"uniq, makefile",952486,2522,8243
+reach,speed,console,17,"uniq, awk",4773537,2522,8243
+reach,speed,console,18,"ht-wordcount, sample",502554,4851,276
+reach,speed,console,18,"ht-wordcount, makefile",30022910,4851,276
+reach,speed,console,18,"ht-wordcount, awk",148098800,4851,276
+reach,speed,scripted,game-guess,game-guess,320882,3741,361
+reach,speed,scripted,curses-demo,curses-demo,60309924,5319,4140
+reach,speed,scripted,robots,robots,423870953,15882,6153
+reach,speed,scripted,worm,worm,361169974,7408,4393
+reach,speed,scripted,snake,snake,382764755,17459,4458
+reach,speed,scripted,mille,mille,646805318,20923,4767
+reach,speed,scripted,canfield,canfield,456229693,24655,5079
+reach,speed,scripted,invaders,invaders,533938153,11610,4293
+reach,speed,scripted,v7-arithmetic,v7-arithmetic,1717285,5084,651
+reach,speed,scripted,v7-fish,v7-fish,3441532,7141,316
+reach,speed,scripted,v7-wump,v7-wump,3992930,9539,530
+reach,speed,scripted,bsd-wump,bsd-wump,3789036,11117,13711
+reach,speed,scripted,bsd-arithmetic,bsd-arithmetic,1780912,8531,704
+reach,speed,scripted,bsd-fish,bsd-fish,1946678,6032,561
+reach,speed,scripted,bsd-pig,bsd-pig,1251316,4017,1331
+reach,speed,scripted,bsd-number,bsd-number,385425,4387,575
+reach,speed,scripted,bsd-morse,bsd-morse,134202,1510,32
+reach,speed,scripted,bsd-caesar,bsd-caesar,6840339,12106,3256
+reach,speed,scripted,bsd-bcd,bsd-bcd,1069895,1577,159
+reach,speed,scripted,bsd-ppt,bsd-ppt,42314,4623,447
+reach,speed,scripted,empire-trefonas,empire-trefonas,344719483,46791,1259
+reach,speed,scripted,umchess,umchess,1495893721,9095,207
+reach,speed,scripted,hamurabi,hamurabi,2366923,7392,121
+reach,speed,scripted,v7-backgammon,v7-backgammon,130364783,11587,8480
+reach,speed,scripted,fuzix-startrek,fuzix-startrek,34258850,21170,433
+trim-reach,speed,console,1,"jsondump, manifest",699576,5581,196
+trim-reach,speed,console,1,"jsondump, nested array",21173,5581,196
+trim-reach,speed,console,1,"jsondump, order",309062,5581,196
+trim-reach,speed,console,2,simple,153692,4398,1088
+trim-reach,speed,console,3,jsmn tests,1802420,11668,1136
+trim-reach,speed,console,4,"Partcl, product",1333987,9568,263
+trim-reach,speed,console,4,"Partcl, loop",10450100,9568,263
+trim-reach,speed,console,4,"Partcl, procedure",1631483,9568,263
+trim-reach,speed,console,5,tiny-regex-c,1216070,6830,199
+trim-reach,speed,console,6,"inih, test.ini",538209,2844,1401
+trim-reach,speed,console,7,"inih, strings",321611,2207,421
+trim-reach,speed,console,8,"bcd, short",393164,863,200
+trim-reach,speed,console,8,"bcd, mixed",417805,863,200
+trim-reach,speed,console,8,"bcd, full",456200,863,200
+trim-reach,speed,console,9,"factor, prime",82138,1163,133
+trim-reach,speed,console,9,"factor, repeated",139814,1163,133
+trim-reach,speed,console,9,"factor, mixed",166196,1163,133
+trim-reach,speed,console,10,"tsort, chain",40615,1533,715
+trim-reach,speed,console,10,"tsort, shared",54476,1533,715
+trim-reach,speed,console,10,"tsort, long",634555,1533,715
+trim-reach,speed,console,11,"inet_addr, decimal",16343,1238,96
+trim-reach,speed,console,11,"inet_addr, mixed",16494,1238,96
+trim-reach,speed,console,11,"inet_addr, short",10610,1238,96
+trim-reach,speed,console,11,"inet_addr, invalid",11020,1238,96
+trim-reach,speed,console,12,"checkeq, eqn",1072189,1677,6847
+trim-reach,speed,console,12,"checkeq, eqn-intro",2283489,1677,6847
+trim-reach,speed,console,13,"awk-fields, makefile",1102764,5802,7233
+trim-reach,speed,console,13,"awk-fields, awk",6318087,5802,7233
+trim-reach,speed,console,14,"expand, makefile",716109,1184,6947
+trim-reach,speed,console,14,"expand, awk",3598648,1184,6947
+trim-reach,speed,console,15,"head, makefile",323193,911,7265
+trim-reach,speed,console,15,"head, awk",1528477,911,7265
+trim-reach,speed,console,16,"sum, makefile",612223,2576,6243
+trim-reach,speed,console,16,"sum, awk",3200806,2576,6243
+trim-reach,speed,console,17,"uniq, makefile",952486,2522,8243
+trim-reach,speed,console,17,"uniq, awk",4773537,2522,8243
+trim-reach,speed,console,18,"ht-wordcount, sample",502554,4851,276
+trim-reach,speed,console,18,"ht-wordcount, makefile",30022910,4851,276
+trim-reach,speed,console,18,"ht-wordcount, awk",148098800,4851,276
+trim-reach,speed,scripted,game-guess,game-guess,320882,3741,361
+trim-reach,speed,scripted,curses-demo,curses-demo,60309924,5319,4140
+trim-reach,speed,scripted,robots,robots,423879681,15882,6153
+trim-reach,speed,scripted,worm,worm,361169974,7408,4393
+trim-reach,speed,scripted,snake,snake,382008571,17459,4458
+trim-reach,speed,scripted,mille,mille,646754273,20903,4765
+trim-reach,speed,scripted,canfield,canfield,456229693,24655,5079
+trim-reach,speed,scripted,invaders,invaders,533938153,11610,4293
+trim-reach,speed,scripted,v7-arithmetic,v7-arithmetic,1717161,5053,647
+trim-reach,speed,scripted,v7-fish,v7-fish,3441532,7141,316
+trim-reach,speed,scripted,v7-wump,v7-wump,3992930,9539,530
+trim-reach,speed,scripted,bsd-wump,bsd-wump,3789036,11117,13711
+trim-reach,speed,scripted,bsd-arithmetic,bsd-arithmetic,1780912,8531,704
+trim-reach,speed,scripted,bsd-fish,bsd-fish,1924705,6029,561
+trim-reach,speed,scripted,bsd-pig,bsd-pig,1251316,4017,1331
+trim-reach,speed,scripted,bsd-number,bsd-number,385425,4387,575
+trim-reach,speed,scripted,bsd-morse,bsd-morse,134202,1510,32
+trim-reach,speed,scripted,bsd-caesar,bsd-caesar,6523002,11869,3256
+trim-reach,speed,scripted,bsd-bcd,bsd-bcd,1069895,1577,159
+trim-reach,speed,scripted,bsd-ppt,bsd-ppt,42314,4623,447
+trim-reach,speed,scripted,empire-trefonas,empire-trefonas,344741893,46791,1259
+trim-reach,speed,scripted,umchess,umchess,1495893721,9095,207
+trim-reach,speed,scripted,hamurabi,hamurabi,2366923,7392,121
+trim-reach,speed,scripted,v7-backgammon,v7-backgammon,128025596,11518,8470
+trim-reach,speed,scripted,fuzix-startrek,fuzix-startrek,34257994,21166,433
+base,size,console,1,"jsondump, manifest",742388,5354,196
+base,size,console,1,"jsondump, nested array",23057,5354,196
+base,size,console,1,"jsondump, order",333216,5354,196
+base,size,console,2,simple,167030,4170,1088
+base,size,console,3,jsmn tests,2025077,11408,1136
+base,size,console,4,"Partcl, product",1447025,9325,263
+base,size,console,4,"Partcl, loop",11329769,9325,263
+base,size,console,4,"Partcl, procedure",1781117,9325,263
+base,size,console,5,tiny-regex-c,1308821,6714,199
+base,size,console,6,"inih, test.ini",591145,2830,1401
+base,size,console,7,"inih, strings",343961,2205,421
+base,size,console,8,"bcd, short",530756,941,198
+base,size,console,8,"bcd, mixed",562297,941,198
+base,size,console,8,"bcd, full",614012,941,198
+base,size,console,9,"factor, prime",86015,1198,133
+base,size,console,9,"factor, repeated",153998,1198,133
+base,size,console,9,"factor, mixed",173656,1198,133
+base,size,console,10,"tsort, chain",43870,1535,715
+base,size,console,10,"tsort, shared",59609,1535,715
+base,size,console,10,"tsort, long",712880,1535,715
+base,size,console,11,"inet_addr, decimal",16670,1274,96
+base,size,console,11,"inet_addr, mixed",17215,1274,96
+base,size,console,11,"inet_addr, short",10875,1274,96
+base,size,console,11,"inet_addr, invalid",10953,1274,96
+base,size,console,12,"checkeq, eqn",1278801,1621,6847
+base,size,console,12,"checkeq, eqn-intro",2634292,1621,6847
+base,size,console,13,"awk-fields, makefile",1352935,5771,7233
+base,size,console,13,"awk-fields, awk",7306067,5771,7233
+base,size,console,14,"expand, makefile",908933,1123,6947
+base,size,console,14,"expand, awk",4214842,1123,6947
+base,size,console,15,"head, makefile",429357,846,7265
+base,size,console,15,"head, awk",1724160,846,7265
+base,size,console,16,"sum, makefile",771206,2494,6243
+base,size,console,16,"sum, awk",3708522,2494,6243
+base,size,console,17,"uniq, makefile",1154520,2460,8243
+base,size,console,17,"uniq, awk",5392274,2460,8243
+base,size,console,18,"ht-wordcount, sample",514705,4601,276
+base,size,console,18,"ht-wordcount, makefile",30634332,4601,276
+base,size,console,18,"ht-wordcount, awk",151039928,4601,276
+base,size,scripted,game-guess,game-guess,327902,3642,361
+base,size,scripted,curses-demo,curses-demo,61700421,4946,4140
+base,size,scripted,robots,robots,451755968,12101,6156
+base,size,scripted,worm,worm,365150106,6994,4393
+base,size,scripted,snake,snake,521864784,12651,4458
+base,size,scripted,mille,mille,655229811,18279,4765
+base,size,scripted,canfield,canfield,471097932,19682,5079
+base,size,scripted,invaders,invaders,568091460,10526,4293
+base,size,scripted,v7-arithmetic,v7-arithmetic,1768772,4826,647
+base,size,scripted,v7-fish,v7-fish,3544742,6658,316
+base,size,scripted,v7-wump,v7-wump,4192910,9346,532
+base,size,scripted,bsd-wump,bsd-wump,4113567,10789,13718
+base,size,scripted,bsd-arithmetic,bsd-arithmetic,1820929,8489,704
+base,size,scripted,bsd-fish,bsd-fish,2070461,4414,561
+base,size,scripted,bsd-pig,bsd-pig,1277111,4008,1331
+base,size,scripted,bsd-number,bsd-number,398410,4235,575
+base,size,scripted,bsd-morse,bsd-morse,136381,1671,34
+base,size,scripted,bsd-caesar,bsd-caesar,26377711,8619,3455
+base,size,scripted,bsd-bcd,bsd-bcd,1190152,1567,159
+base,size,scripted,bsd-ppt,bsd-ppt,86770,4500,447
+base,size,scripted,empire-trefonas,empire-trefonas,561765724,46638,1259
+base,size,scripted,umchess,umchess,1852098890,5549,210
+base,size,scripted,hamurabi,hamurabi,2383608,7349,121
+base,size,scripted,v7-backgammon,v7-backgammon,143369403,10724,8470
+base,size,scripted,fuzix-startrek,fuzix-startrek,35411794,18052,433
+small,size,console,1,"jsondump, manifest",742388,5354,196
+small,size,console,1,"jsondump, nested array",23057,5354,196
+small,size,console,1,"jsondump, order",333216,5354,196
+small,size,console,2,simple,167030,4170,1088
+small,size,console,3,jsmn tests,2025077,11408,1136
+small,size,console,4,"Partcl, product",1447025,9283,263
+small,size,console,4,"Partcl, loop",11329769,9283,263
+small,size,console,4,"Partcl, procedure",1781117,9283,263
+small,size,console,5,tiny-regex-c,1308821,6714,199
+small,size,console,6,"inih, test.ini",591145,2830,1401
+small,size,console,7,"inih, strings",343961,2205,421
+small,size,console,8,"bcd, short",530756,941,198
+small,size,console,8,"bcd, mixed",562297,941,198
+small,size,console,8,"bcd, full",614012,941,198
+small,size,console,9,"factor, prime",86258,1128,133
+small,size,console,9,"factor, repeated",156785,1128,133
+small,size,console,9,"factor, mixed",174502,1128,133
+small,size,console,10,"tsort, chain",43870,1535,715
+small,size,console,10,"tsort, shared",59609,1535,715
+small,size,console,10,"tsort, long",712880,1535,715
+small,size,console,11,"inet_addr, decimal",16670,1274,96
+small,size,console,11,"inet_addr, mixed",17215,1274,96
+small,size,console,11,"inet_addr, short",10875,1274,96
+small,size,console,11,"inet_addr, invalid",10953,1274,96
+small,size,console,12,"checkeq, eqn",1278801,1621,6847
+small,size,console,12,"checkeq, eqn-intro",2634292,1621,6847
+small,size,console,13,"awk-fields, makefile",1352935,5771,7233
+small,size,console,13,"awk-fields, awk",7306067,5771,7233
+small,size,console,14,"expand, makefile",908933,1081,6947
+small,size,console,14,"expand, awk",4214842,1081,6947
+small,size,console,15,"head, makefile",429357,846,7265
+small,size,console,15,"head, awk",1724160,846,7265
+small,size,console,16,"sum, makefile",771206,2494,6243
+small,size,console,16,"sum, awk",3708522,2494,6243
+small,size,console,17,"uniq, makefile",1154520,2460,8243
+small,size,console,17,"uniq, awk",5392274,2460,8243
+small,size,console,18,"ht-wordcount, sample",514705,4601,276
+small,size,console,18,"ht-wordcount, makefile",30634332,4601,276
+small,size,console,18,"ht-wordcount, awk",151039928,4601,276
+small,size,scripted,game-guess,game-guess,327902,3642,361
+small,size,scripted,curses-demo,curses-demo,61700421,4946,4140
+small,size,scripted,robots,robots,453184724,12074,6156
+small,size,scripted,worm,worm,365403339,6967,4393
+small,size,scripted,snake,snake,522206586,12624,4458
+small,size,scripted,mille,mille,655655514,18252,4765
+small,size,scripted,canfield,canfield,471274656,19655,5079
+small,size,scripted,invaders,invaders,569436414,10499,4293
+small,size,scripted,v7-arithmetic,v7-arithmetic,1777673,4799,647
+small,size,scripted,v7-fish,v7-fish,3544742,6616,316
+small,size,scripted,v7-wump,v7-wump,4192910,9304,532
+small,size,scripted,bsd-wump,bsd-wump,4118715,10720,13718
+small,size,scripted,bsd-arithmetic,bsd-arithmetic,1820929,8489,704
+small,size,scripted,bsd-fish,bsd-fish,2070461,4414,561
+small,size,scripted,bsd-pig,bsd-pig,1277111,4008,1331
+small,size,scripted,bsd-number,bsd-number,399703,4208,575
+small,size,scripted,bsd-morse,bsd-morse,136381,1671,34
+small,size,scripted,bsd-caesar,bsd-caesar,26377711,8619,3455
+small,size,scripted,bsd-bcd,bsd-bcd,1190152,1567,159
+small,size,scripted,bsd-ppt,bsd-ppt,86770,4500,447
+small,size,scripted,empire-trefonas,empire-trefonas,561765724,46638,1259
+small,size,scripted,umchess,umchess,1852098890,5549,210
+small,size,scripted,hamurabi,hamurabi,2385907,7283,121
+small,size,scripted,v7-backgammon,v7-backgammon,143369403,10724,8470
+small,size,scripted,fuzix-startrek,fuzix-startrek,35437185,18027,433
+mean,size,console,1,"jsondump, manifest",742014,5343,196
+mean,size,console,1,"jsondump, nested array",23031,5343,196
+mean,size,console,1,"jsondump, order",332982,5343,196
+mean,size,console,2,simple,166878,4164,1088
+mean,size,console,3,jsmn tests,2021911,11260,1136
+mean,size,console,4,"Partcl, product",1442054,9208,263
+mean,size,console,4,"Partcl, loop",11304589,9208,263
+mean,size,console,4,"Partcl, procedure",1774747,9208,263
+mean,size,console,5,tiny-regex-c,1306034,6668,199
+mean,size,console,6,"inih, test.ini",590045,2819,1401
+mean,size,console,7,"inih, strings",342989,2187,421
+mean,size,console,8,"bcd, short",530762,926,198
+mean,size,console,8,"bcd, mixed",562333,926,198
+mean,size,console,8,"bcd, full",614108,926,198
+mean,size,console,9,"factor, prime",86890,1102,133
+mean,size,console,9,"factor, repeated",156952,1102,133
+mean,size,console,9,"factor, mixed",175974,1102,133
+mean,size,console,10,"tsort, chain",44053,1503,715
+mean,size,console,10,"tsort, shared",59621,1503,715
+mean,size,console,10,"tsort, long",735648,1503,715
+mean,size,console,11,"inet_addr, decimal",16602,1256,96
+mean,size,console,11,"inet_addr, mixed",17147,1256,96
+mean,size,console,11,"inet_addr, short",10843,1256,96
+mean,size,console,11,"inet_addr, invalid",10928,1256,96
+mean,size,console,12,"checkeq, eqn",1223184,1604,6847
+mean,size,console,12,"checkeq, eqn-intro",2512565,1604,6847
+mean,size,console,13,"awk-fields, makefile",1304942,5734,7233
+mean,size,console,13,"awk-fields, awk",7031764,5734,7233
+mean,size,console,14,"expand, makefile",877274,1063,6947
+mean,size,console,14,"expand, awk",4033726,1063,6947
+mean,size,console,15,"head, makefile",427432,826,7265
+mean,size,console,15,"head, awk",1719736,826,7265
+mean,size,console,16,"sum, makefile",724109,2484,6243
+mean,size,console,16,"sum, awk",3439504,2484,6243
+mean,size,console,17,"uniq, makefile",1131233,2435,8243
+mean,size,console,17,"uniq, awk",5259574,2435,8243
+mean,size,console,18,"ht-wordcount, sample",778498,4479,266
+mean,size,console,18,"ht-wordcount, makefile",47940365,4479,266
+mean,size,console,18,"ht-wordcount, awk",232107867,4479,266
+mean,size,scripted,game-guess,game-guess,327764,3613,361
+mean,size,scripted,curses-demo,curses-demo,61676150,4891,4140
+mean,size,scripted,robots,robots,453105547,11973,6156
+mean,size,scripted,worm,worm,365362703,6903,4393
+mean,size,scripted,snake,snake,522665592,12549,4458
+mean,size,scripted,mille,mille,655620068,18088,4765
+mean,size,scripted,canfield,canfield,471326135,19519,5079
+mean,size,scripted,invaders,invaders,568986726,10442,4293
+mean,size,scripted,v7-arithmetic,v7-arithmetic,1777705,4770,647
+mean,size,scripted,v7-fish,v7-fish,3545280,6592,316
+mean,size,scripted,v7-wump,v7-wump,4189685,9275,532
+mean,size,scripted,bsd-wump,bsd-wump,4118407,10626,13718
+mean,size,scripted,bsd-arithmetic,bsd-arithmetic,1820681,8445,704
+mean,size,scripted,bsd-fish,bsd-fish,2070393,4394,561
+mean,size,scripted,bsd-pig,bsd-pig,1276351,3976,1331
+mean,size,scripted,bsd-number,bsd-number,399623,4189,575
+mean,size,scripted,bsd-morse,bsd-morse,136913,1459,32
+mean,size,scripted,bsd-caesar,bsd-caesar,26310586,8583,3455
+mean,size,scripted,bsd-bcd,bsd-bcd,1189720,1560,159
+mean,size,scripted,bsd-ppt,bsd-ppt,86772,4480,447
+mean,size,scripted,empire-trefonas,empire-trefonas,561701036,46492,1259
+mean,size,scripted,umchess,umchess,1849491094,5509,210
+mean,size,scripted,hamurabi,hamurabi,2385737,7267,121
+mean,size,scripted,v7-backgammon,v7-backgammon,144239603,10667,8470
+mean,size,scripted,fuzix-startrek,fuzix-startrek,35464670,17962,433
+trim,size,console,1,"jsondump, manifest",742014,5343,196
+trim,size,console,1,"jsondump, nested array",23031,5343,196
+trim,size,console,1,"jsondump, order",332982,5343,196
+trim,size,console,2,simple,166878,4164,1088
+trim,size,console,3,jsmn tests,2021911,11260,1136
+trim,size,console,4,"Partcl, product",1442054,9208,263
+trim,size,console,4,"Partcl, loop",11304589,9208,263
+trim,size,console,4,"Partcl, procedure",1774747,9208,263
+trim,size,console,5,tiny-regex-c,1306034,6668,199
+trim,size,console,6,"inih, test.ini",590045,2819,1401
+trim,size,console,7,"inih, strings",342989,2187,421
+trim,size,console,8,"bcd, short",530762,926,198
+trim,size,console,8,"bcd, mixed",562333,926,198
+trim,size,console,8,"bcd, full",614108,926,198
+trim,size,console,9,"factor, prime",86890,1102,133
+trim,size,console,9,"factor, repeated",156952,1102,133
+trim,size,console,9,"factor, mixed",175974,1102,133
+trim,size,console,10,"tsort, chain",44053,1503,715
+trim,size,console,10,"tsort, shared",59621,1503,715
+trim,size,console,10,"tsort, long",735648,1503,715
+trim,size,console,11,"inet_addr, decimal",16602,1256,96
+trim,size,console,11,"inet_addr, mixed",17147,1256,96
+trim,size,console,11,"inet_addr, short",10843,1256,96
+trim,size,console,11,"inet_addr, invalid",10928,1256,96
+trim,size,console,12,"checkeq, eqn",1223184,1604,6847
+trim,size,console,12,"checkeq, eqn-intro",2512565,1604,6847
+trim,size,console,13,"awk-fields, makefile",1304942,5734,7233
+trim,size,console,13,"awk-fields, awk",7031764,5734,7233
+trim,size,console,14,"expand, makefile",877274,1063,6947
+trim,size,console,14,"expand, awk",4033726,1063,6947
+trim,size,console,15,"head, makefile",427432,826,7265
+trim,size,console,15,"head, awk",1719736,826,7265
+trim,size,console,16,"sum, makefile",724109,2484,6243
+trim,size,console,16,"sum, awk",3439504,2484,6243
+trim,size,console,17,"uniq, makefile",1131233,2435,8243
+trim,size,console,17,"uniq, awk",5259574,2435,8243
+trim,size,console,18,"ht-wordcount, sample",778498,4479,266
+trim,size,console,18,"ht-wordcount, makefile",47940365,4479,266
+trim,size,console,18,"ht-wordcount, awk",232107867,4479,266
+trim,size,scripted,game-guess,game-guess,327764,3613,361
+trim,size,scripted,curses-demo,curses-demo,61676150,4891,4140
+trim,size,scripted,robots,robots,453105547,11973,6156
+trim,size,scripted,worm,worm,365362703,6903,4393
+trim,size,scripted,snake,snake,522981996,12526,4458
+trim,size,scripted,mille,mille,655620068,18088,4765
+trim,size,scripted,canfield,canfield,471326135,19519,5079
+trim,size,scripted,invaders,invaders,568986726,10442,4293
+trim,size,scripted,v7-arithmetic,v7-arithmetic,1777705,4770,647
+trim,size,scripted,v7-fish,v7-fish,3545280,6592,316
+trim,size,scripted,v7-wump,v7-wump,4189685,9275,532
+trim,size,scripted,bsd-wump,bsd-wump,4118407,10626,13718
+trim,size,scripted,bsd-arithmetic,bsd-arithmetic,1820681,8445,704
+trim,size,scripted,bsd-fish,bsd-fish,2070393,4394,561
+trim,size,scripted,bsd-pig,bsd-pig,1276351,3976,1331
+trim,size,scripted,bsd-number,bsd-number,399623,4189,575
+trim,size,scripted,bsd-morse,bsd-morse,136913,1459,32
+trim,size,scripted,bsd-caesar,bsd-caesar,26415285,8540,3455
+trim,size,scripted,bsd-bcd,bsd-bcd,1189720,1560,159
+trim,size,scripted,bsd-ppt,bsd-ppt,86772,4480,447
+trim,size,scripted,empire-trefonas,empire-trefonas,562466068,46469,1259
+trim,size,scripted,umchess,umchess,1849491094,5509,210
+trim,size,scripted,hamurabi,hamurabi,2385737,7267,121
+trim,size,scripted,v7-backgammon,v7-backgammon,144239603,10667,8470
+trim,size,scripted,fuzix-startrek,fuzix-startrek,35464670,17962,433
+reach,size,console,1,"jsondump, manifest",743605,5350,196
+reach,size,console,1,"jsondump, nested array",23069,5350,196
+reach,size,console,1,"jsondump, order",334618,5350,196
+reach,size,console,2,simple,167991,4132,1088
+reach,size,console,3,jsmn tests,2050485,11267,1136
+reach,size,console,4,"Partcl, product",1439167,9126,263
+reach,size,console,4,"Partcl, loop",11261514,9126,263
+reach,size,console,4,"Partcl, procedure",1772135,9126,263
+reach,size,console,5,tiny-regex-c,1296698,6647,199
+reach,size,console,6,"inih, test.ini",583249,2796,1401
+reach,size,console,7,"inih, strings",339687,2164,421
+reach,size,console,8,"bcd, short",528786,909,198
+reach,size,console,8,"bcd, mixed",554260,909,198
+reach,size,console,8,"bcd, full",594353,909,198
+reach,size,console,9,"factor, prime",85656,1080,133
+reach,size,console,9,"factor, repeated",156073,1080,133
+reach,size,console,9,"factor, mixed",173830,1080,133
+reach,size,console,10,"tsort, chain",43635,1477,715
+reach,size,console,10,"tsort, shared",58039,1477,715
+reach,size,console,10,"tsort, long",704562,1477,715
+reach,size,console,11,"inet_addr, decimal",43278,1011,96
+reach,size,console,11,"inet_addr, mixed",34286,1011,96
+reach,size,console,11,"inet_addr, short",28560,1011,96
+reach,size,console,11,"inet_addr, invalid",20004,1011,96
+reach,size,console,12,"checkeq, eqn",1223152,1586,6847
+reach,size,console,12,"checkeq, eqn-intro",2512533,1586,6847
+reach,size,console,13,"awk-fields, makefile",1289273,5714,7233
+reach,size,console,13,"awk-fields, awk",6929394,5714,7233
+reach,size,console,14,"expand, makefile",861866,1054,6947
+reach,size,console,14,"expand, awk",3945854,1054,6947
+reach,size,console,15,"head, makefile",427405,826,7265
+reach,size,console,15,"head, awk",1719709,826,7265
+reach,size,console,16,"sum, makefile",724109,2484,6243
+reach,size,console,16,"sum, awk",3439504,2484,6243
+reach,size,console,17,"uniq, makefile",1126209,2429,8243
+reach,size,console,17,"uniq, awk",5236918,2429,8243
+reach,size,console,18,"ht-wordcount, sample",778465,4471,266
+reach,size,console,18,"ht-wordcount, makefile",47939398,4471,266
+reach,size,console,18,"ht-wordcount, awk",232103287,4471,266
+reach,size,scripted,game-guess,game-guess,347073,3334,361
+reach,size,scripted,curses-demo,curses-demo,61607406,4787,4140
+reach,size,scripted,robots,robots,454154629,11642,6156
+reach,size,scripted,worm,worm,365312541,6709,4393
+reach,size,scripted,snake,snake,524849780,12304,4458
+reach,size,scripted,mille,mille,656166380,17865,4765
+reach,size,scripted,canfield,canfield,479544937,19014,5079
+reach,size,scripted,invaders,invaders,578947014,10019,4293
+reach,size,scripted,v7-arithmetic,v7-arithmetic,2790488,4472,647
+reach,size,scripted,v7-fish,v7-fish,3798741,6356,316
+reach,size,scripted,v7-wump,v7-wump,5811483,9146,532
+reach,size,scripted,bsd-wump,bsd-wump,4560644,10391,13718
+reach,size,scripted,bsd-arithmetic,bsd-arithmetic,2519375,8058,704
+reach,size,scripted,bsd-fish,bsd-fish,2397164,4184,561
+reach,size,scripted,bsd-pig,bsd-pig,1265034,3882,1331
+reach,size,scripted,bsd-number,bsd-number,399005,4090,575
+reach,size,scripted,bsd-morse,bsd-morse,135930,1444,32
+reach,size,scripted,bsd-caesar,bsd-caesar,26310554,8494,3455
+reach,size,scripted,bsd-bcd,bsd-bcd,1187155,1561,159
+reach,size,scripted,bsd-ppt,bsd-ppt,86436,4389,447
+reach,size,scripted,empire-trefonas,empire-trefonas,589425585,46318,1259
+reach,size,scripted,umchess,umchess,1850397907,5321,210
+reach,size,scripted,hamurabi,hamurabi,2550482,7152,121
+reach,size,scripted,v7-backgammon,v7-backgammon,138424488,10483,8470
+reach,size,scripted,fuzix-startrek,fuzix-startrek,37104822,17500,433
+trim-reach,size,console,1,"jsondump, manifest",743605,5350,196
+trim-reach,size,console,1,"jsondump, nested array",23069,5350,196
+trim-reach,size,console,1,"jsondump, order",334618,5350,196
+trim-reach,size,console,2,simple,167991,4132,1088
+trim-reach,size,console,3,jsmn tests,2050485,11267,1136
+trim-reach,size,console,4,"Partcl, product",1439167,9126,263
+trim-reach,size,console,4,"Partcl, loop",11261514,9126,263
+trim-reach,size,console,4,"Partcl, procedure",1772135,9126,263
+trim-reach,size,console,5,tiny-regex-c,1296698,6647,199
+trim-reach,size,console,6,"inih, test.ini",583249,2796,1401
+trim-reach,size,console,7,"inih, strings",339687,2164,421
+trim-reach,size,console,8,"bcd, short",528786,909,198
+trim-reach,size,console,8,"bcd, mixed",554260,909,198
+trim-reach,size,console,8,"bcd, full",594353,909,198
+trim-reach,size,console,9,"factor, prime",85656,1080,133
+trim-reach,size,console,9,"factor, repeated",156073,1080,133
+trim-reach,size,console,9,"factor, mixed",173830,1080,133
+trim-reach,size,console,10,"tsort, chain",43635,1477,715
+trim-reach,size,console,10,"tsort, shared",58039,1477,715
+trim-reach,size,console,10,"tsort, long",704562,1477,715
+trim-reach,size,console,11,"inet_addr, decimal",43278,1011,96
+trim-reach,size,console,11,"inet_addr, mixed",34286,1011,96
+trim-reach,size,console,11,"inet_addr, short",28560,1011,96
+trim-reach,size,console,11,"inet_addr, invalid",20004,1011,96
+trim-reach,size,console,12,"checkeq, eqn",1223152,1586,6847
+trim-reach,size,console,12,"checkeq, eqn-intro",2512533,1586,6847
+trim-reach,size,console,13,"awk-fields, makefile",1289273,5714,7233
+trim-reach,size,console,13,"awk-fields, awk",6929394,5714,7233
+trim-reach,size,console,14,"expand, makefile",861866,1054,6947
+trim-reach,size,console,14,"expand, awk",3945854,1054,6947
+trim-reach,size,console,15,"head, makefile",427405,826,7265
+trim-reach,size,console,15,"head, awk",1719709,826,7265
+trim-reach,size,console,16,"sum, makefile",724109,2484,6243
+trim-reach,size,console,16,"sum, awk",3439504,2484,6243
+trim-reach,size,console,17,"uniq, makefile",1126209,2429,8243
+trim-reach,size,console,17,"uniq, awk",5236918,2429,8243
+trim-reach,size,console,18,"ht-wordcount, sample",778465,4471,266
+trim-reach,size,console,18,"ht-wordcount, makefile",47939398,4471,266
+trim-reach,size,console,18,"ht-wordcount, awk",232103287,4471,266
+trim-reach,size,scripted,game-guess,game-guess,347073,3334,361
+trim-reach,size,scripted,curses-demo,curses-demo,61607406,4787,4140
+trim-reach,size,scripted,robots,robots,454154629,11642,6156
+trim-reach,size,scripted,worm,worm,365312541,6709,4393
+trim-reach,size,scripted,snake,snake,525166184,12281,4458
+trim-reach,size,scripted,mille,mille,656166380,17865,4765
+trim-reach,size,scripted,canfield,canfield,479544937,19014,5079
+trim-reach,size,scripted,invaders,invaders,578947014,10019,4293
+trim-reach,size,scripted,v7-arithmetic,v7-arithmetic,2790488,4472,647
+trim-reach,size,scripted,v7-fish,v7-fish,3798741,6356,316
+trim-reach,size,scripted,v7-wump,v7-wump,5811483,9146,532
+trim-reach,size,scripted,bsd-wump,bsd-wump,4560644,10391,13718
+trim-reach,size,scripted,bsd-arithmetic,bsd-arithmetic,2519375,8058,704
+trim-reach,size,scripted,bsd-fish,bsd-fish,2397164,4184,561
+trim-reach,size,scripted,bsd-pig,bsd-pig,1265034,3882,1331
+trim-reach,size,scripted,bsd-number,bsd-number,399005,4090,575
+trim-reach,size,scripted,bsd-morse,bsd-morse,135930,1444,32
+trim-reach,size,scripted,bsd-caesar,bsd-caesar,26415253,8451,3455
+trim-reach,size,scripted,bsd-bcd,bsd-bcd,1187155,1561,159
+trim-reach,size,scripted,bsd-ppt,bsd-ppt,86436,4389,447
+trim-reach,size,scripted,empire-trefonas,empire-trefonas,590190617,46295,1259
+trim-reach,size,scripted,umchess,umchess,1850397907,5321,210
+trim-reach,size,scripted,hamurabi,hamurabi,2550482,7152,121
+trim-reach,size,scripted,v7-backgammon,v7-backgammon,138424488,10483,8470
+trim-reach,size,scripted,fuzix-startrek,fuzix-startrek,37104822,17500,433
+standard,size,console,1,"jsondump, manifest",743605,5350,196
+standard,size,console,1,"jsondump, nested array",23069,5350,196
+standard,size,console,1,"jsondump, order",334618,5350,196
+standard,size,console,2,simple,167991,4132,1088
+standard,size,console,3,jsmn tests,2050485,11267,1136
+standard,size,console,4,"Partcl, product",1439167,9126,263
+standard,size,console,4,"Partcl, loop",11261514,9126,263
+standard,size,console,4,"Partcl, procedure",1772135,9126,263
+standard,size,console,5,tiny-regex-c,1296698,6647,199
+standard,size,console,6,"inih, test.ini",583249,2796,1401
+standard,size,console,7,"inih, strings",339687,2164,421
+standard,size,console,8,"bcd, short",528786,909,198
+standard,size,console,8,"bcd, mixed",554260,909,198
+standard,size,console,8,"bcd, full",594353,909,198
+standard,size,console,9,"factor, prime",85656,1080,133
+standard,size,console,9,"factor, repeated",156073,1080,133
+standard,size,console,9,"factor, mixed",173830,1080,133
+standard,size,console,10,"tsort, chain",43635,1477,715
+standard,size,console,10,"tsort, shared",58039,1477,715
+standard,size,console,10,"tsort, long",704562,1477,715
+standard,size,console,11,"inet_addr, decimal",16608,1200,96
+standard,size,console,11,"inet_addr, mixed",16862,1200,96
+standard,size,console,11,"inet_addr, short",10780,1200,96
+standard,size,console,11,"inet_addr, invalid",11114,1200,96
+standard,size,console,12,"checkeq, eqn",1223152,1586,6847
+standard,size,console,12,"checkeq, eqn-intro",2512533,1586,6847
+standard,size,console,13,"awk-fields, makefile",1289273,5714,7233
+standard,size,console,13,"awk-fields, awk",6929394,5714,7233
+standard,size,console,14,"expand, makefile",861866,1054,6947
+standard,size,console,14,"expand, awk",3945854,1054,6947
+standard,size,console,15,"head, makefile",427405,826,7265
+standard,size,console,15,"head, awk",1719709,826,7265
+standard,size,console,16,"sum, makefile",724109,2484,6243
+standard,size,console,16,"sum, awk",3439504,2484,6243
+standard,size,console,17,"uniq, makefile",1126209,2429,8243
+standard,size,console,17,"uniq, awk",5236918,2429,8243
+standard,size,console,18,"ht-wordcount, sample",514945,4586,276
+standard,size,console,18,"ht-wordcount, makefile",30652486,4586,276
+standard,size,console,18,"ht-wordcount, awk",151123591,4586,276
+standard,size,scripted,game-guess,game-guess,326960,3513,361
+standard,size,scripted,curses-demo,curses-demo,61607406,4787,4140
+standard,size,scripted,robots,robots,451646356,11822,6156
+standard,size,scripted,worm,worm,365005188,6810,4393
+standard,size,scripted,snake,snake,521893383,12383,4458
+standard,size,scripted,mille,mille,654837536,17966,4765
+standard,size,scripted,canfield,canfield,470931079,19387,5079
+standard,size,scripted,invaders,invaders,565102576,10318,4293
+standard,size,scripted,v7-arithmetic,v7-arithmetic,1775398,4779,647
+standard,size,scripted,v7-fish,v7-fish,3531466,6545,316
+standard,size,scripted,v7-wump,v7-wump,4182421,9261,532
+standard,size,scripted,bsd-wump,bsd-wump,4095896,10564,13718
+standard,size,scripted,bsd-arithmetic,bsd-arithmetic,1817025,8346,704
+standard,size,scripted,bsd-fish,bsd-fish,2042599,4373,561
+standard,size,scripted,bsd-pig,bsd-pig,1265034,3882,1331
+standard,size,scripted,bsd-number,bsd-number,399005,4090,575
+standard,size,scripted,bsd-morse,bsd-morse,135930,1444,32
+standard,size,scripted,bsd-caesar,bsd-caesar,26415253,8451,3455
+standard,size,scripted,bsd-bcd,bsd-bcd,1187155,1561,159
+standard,size,scripted,bsd-ppt,bsd-ppt,86436,4389,447
+standard,size,scripted,empire-trefonas,empire-trefonas,562466068,46469,1259
+standard,size,scripted,umchess,umchess,1841887124,5501,210
+standard,size,scripted,hamurabi,hamurabi,2385737,7267,121
+standard,size,scripted,v7-backgammon,v7-backgammon,138009482,10598,8470
+standard,size,scripted,fuzix-startrek,fuzix-startrek,35402853,17777,433
