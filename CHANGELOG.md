@@ -4,6 +4,20 @@ All notable changes to uc80 are recorded here. Versions follow
 `major.minor.patch`: the minor number is raised when a release changes the
 observable behaviour of a program uc80 compiles.
 
+## 0.15.0 — 2026-12-21
+
+- Require uc_core 0.6.1 or later. The parser now preserves text such as
+  `"[[]]"` in C strings when it removes attributes and DOS qualifiers.
+  Rebuild programs that use such literals.
+- Reuse values in registers and remove redundant loads, copies and branches.
+  Pass arguments in registers for eligible direct calls to the CP/M library.
+- Restore 18 optimizations after a [review of 51 candidates](docs/adoption.md).
+  Both presets can extract individual bytes and replace short output calls.
+  The speed preset limits loop expansion to preserve useful table lookups.
+- Apply the [benchmark policy](docs/optimization_policy.md) to each pass
+  and preset. Report both the mean gain and the number of programs that
+  improve. Reject shortcuts that recognize a benchmark.
+
 ## 0.14.0 — 2026-12-19
 
 - Use uc_core 0.6.0 or later for [shared AST optimizations](docs/shared_ast.md).
