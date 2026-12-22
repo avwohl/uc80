@@ -67,6 +67,21 @@ def test_assertions_cannot_embed_control_or_checkout_paths(monkeypatch, tmp_path
         assert names == [Path("unix.c")]
 
 
+def test_optional_crc_controls_share_the_same_enabled_build(monkeypatch):
+    monkeypatch.delenv("UC80_BENCH_FLAGS", raising=False)
+    for mode in MODES:
+        preset = ["--opt-code-" + mode]
+        assert corpus.Compiler("on")._flags(mode) == preset
+        assert corpus.Compiler("on", crc_tables=True)._flags(mode) == [*preset, "--crc-tables"]
+        for name in ("crc-tables", "loop-ir", "loop-ir-regs"):
+            assert corpus.Compiler(name, crc_tables=True)._flags(mode) == [
+                *preset, "--crc-tables", "--no-" + name]
+            monkeypatch.setattr(sys, "argv", ["corpus.py", "--check", "--disable", name])
+            with pytest.raises(SystemExit) as exc:
+                corpus.main()
+            assert exc.value.code == 2
+
+
 def test_multiple_controls_are_independent(monkeypatch, capsys):
     controls = ["dead-slot-loads", "loop-ir-regs"]
     monkeypatch.delenv("UC80_BENCH_FLAGS", raising=False)

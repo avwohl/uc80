@@ -105,20 +105,20 @@ def decision(result, scored=None):
         return "Invalid"
     if result.publication:
         return "Published"
-    if len(result.independent) >= 3:
-        return "Applications"
-    if prod(a for a, _ in real) >= prod(b for _, b in real):
+    applications = len(result.independent) >= 3
+    gain = prod(a for a, _ in real) < prod(b for _, b in real)
+    if not gain and not applications:
         return "No gain"
-    measured = compare(real)
-    if measured.reach_pass:
+    if gain and compare(real).reach_pass:
         return "Meets"
     if scored is None:
         return "Need Z80"
     if len(scored) != len(CORE):
         raise ValueError("incomplete scored Z80 Bench comparison")
     if benchmark_advantage(scored, real):
-        return "Below reach"
-    return "Meets"
+        # Application results alone can justify an option outside the presets.
+        return "Opt-in" if applications else "Below reach"
+    return "Applications" if applications else "Meets"
 
 
 ACCEPTED = {"Meets", "Published", "Applications"}

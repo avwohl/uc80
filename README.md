@@ -57,11 +57,16 @@ and `crt0.rel`; see [docs/compiler_options.md](https://github.com/avwohl/uc80/bl
 ## Binary Size and Tests
 
 The [CP/M suite](docs/corpus.md) runs **1,001 inputs** in both presets.
-The [current review](docs/speed_review.md#full-preset-audit) tests each audited default
+The [0.12.0 review](docs/speed_review.md#full-preset-audit) tested each audited default
 across 1,000 scored pairs. It also shows the original 500 and the 500
 additions separately. V7 `exp` still differs from the reference.
 
-The [current comparison](docs/speed_review.md#best-peer-on-each-program)
+CRC tables are off in both presets. Use `--opt-code-speed --crc-tables`
+to request them. [The comparison](docs/crc_tables.md) shows the cost in
+bytes and the speed gain on separate CRC examples. Tables changed none
+of the 1,000 scored programs.
+
+The [peer comparison](docs/speed_review.md#best-peer-on-each-program)
 uses uc80 0.12.0. For each program, we compare uc80 with
 the best correct result from five other compilers. Times include
 startup and I/O. A program with no correct peer gives uc80 no win.

@@ -26,6 +26,13 @@ The public interface retains speed and size selection, debugging,
 separate compilation, data layout and calling conventions. The latter
 two can affect compatibility with separately assembled code.
 
+### CRC tables
+
+Use the [public option](compiler_options.md#optional-crc-tables)
+`--crc-tables` with `--opt-code-speed`. Both presets use
+`--no-crc-tables` by default. The internal switches below can disable
+all or part of the transformation after you request it.
+
 ### Debugging
 
 | Option | Reason to use it |
@@ -114,8 +121,8 @@ an individual rule when the compiler holds the other decisions fixed.
 | `--no-native-math` | Speed-mode translation of math bytecode into native Z80 code. |
 | `--no-scan-loops` | Speed-mode byte searches using register state or block scans. |
 | `--no-byte-transfer` | Speed-mode block copies and fills controlled by pre-decremented counters. |
-| `--no-loop-ir` | Speed-mode CRC recurrence analysis for counted inner loops. |
-| `--no-loop-ir-regs` | Register allocation after a table lookup replaces an integer loop. The lookup stays in place. |
+| `--no-loop-ir` | Disable optional CRC tables for counted inner loops, regardless of option order. |
+| `--no-loop-ir-regs` | Skip register allocation after a table lookup replaces an integer loop. The lookup stays in place. |
 | `--no-dead-slot-loads` | Removal of unused loads from stack slots and shared automatic storage in both presets. |
 | `--no-local-values` | Reuse of register values to avoid repeated reads and calculations in both presets. |
 | `--no-libc-regs` | Register arguments for direct calls to CP/M library routines in both presets. |

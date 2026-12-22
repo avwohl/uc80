@@ -83,8 +83,15 @@ def test_control_edits_are_unique_and_compile():
             c.edit(text + text)
 
 
+def test_crc_controls_only_appear_in_historical_preset_reviews():
+    for name in ("loop-ir", "loop-ir-regs"):
+        assert name in run.PREVIOUS_CONTROLS
+        assert name not in run.LIVE_CONTROLS
+        assert name not in run.LIVE_SPECS
+
+
 def test_variants_do_not_modify_the_compiler(tmp_path):
-    c = run.CONTROLS["loop-ir"]
+    c = run.LIVE_SPECS["byte-transfer"]
     source = run.SOURCE / "main.py"
     before = source.read_bytes()
     run.variant(tmp_path, c)
@@ -419,7 +426,16 @@ def test_exact_positive_mean_and_reviewed_application_exception():
     cases["two"] = (2, 1)
     for app in ("ir-sensor", "ir-flight", "modbus"):
         cases[app] = (95, 100)
-    assert policy.decision(result) == "Applications"
+    assert policy.decision(result) == "Need Z80"
+    assert policy.decision(result, [(100, 100)] * 13) == "Applications"
+    scored = [(95, 100)] + [(100, 100)] * 12
+    assert policy.decision(result, scored) == "Opt-in"
+    assert "Opt-in" not in policy.ACCEPTED
+    cases.update({str(i): (100, 100) for i in range(998)})
+    cases["two"] = (1999, 1000)
+    assert policy.decision(result, scored) == "Opt-in"
+    cases.update({str(i): (99, 100) for i in range(9)})
+    assert policy.decision(result, scored) == "Meets"
 
 
 def test_preset_archives_must_match(tmp_path, monkeypatch):

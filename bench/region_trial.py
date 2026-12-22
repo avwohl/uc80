@@ -24,7 +24,7 @@ def install(package):
     shutil.copyfile(Path(__file__).with_name("experiments") / "region_ir.py",
                     package / "region_ir.py")
     retention.add_trial_switch(edit, "region-ir")
-    line = "        gen.loop_ir = gen.optimize_code_speed and not args.no_loop_ir"
+    line = "        gen.loop_ir = gen.optimize_code_speed and args.crc_tables and not args.no_loop_ir"
     edit("main", line, line + """
         gen.region_ir = (
             (gen.optimize_code_speed or gen.optimize_code_size)

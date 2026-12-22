@@ -2,7 +2,11 @@
 
 16 December 2026 · [Optimization policy](optimization_policy.md) · [Paired builds](../bench/results/loop_ir.csv.gz) · [Source variations](../bench/results/loop_ir_variants.csv)
 
-The speed preset now uses a small intermediate representation (IR) to
+**Current builds require `--opt-code-speed --crc-tables`.** The
+[current measurements](crc_tables.md) separate the two standard presets
+from the optional lookup. The results below describe the original implementation.
+
+The speed preset in this study used a small intermediate representation (IR) to
 prove what a counted integer loop computes. Its first use is a **specialized
 optimization** for shift registers with constant feedback, including CRCs.
 Three independent application extracts used **45.70% to 94.29% fewer
@@ -136,14 +140,12 @@ and review the extracts and host outputs together.
 
 ```sh
 python3 bench/check_loop_ir.py
-python3 bench/retention.py on loop-ir
-python3 bench/retention_report.py --check loop-ir
 python3 bench/retention_report.py --saved --check loop-ir
 ```
 
 The last command verifies the 432 recorded builds offline. An enabled
 build covers 144 inputs in both presets. The disabled build covers those
-same inputs in speed mode. The separate source-variation check builds both
-presets both ways. Use `--no-loop-ir` with `--opt-code-speed` for a manual
-comparison, or run `bench/check_loop_ir.py --baseline` in an environment
-containing the original 0.10.4 wheel to reproduce the release comparison.
+same inputs in speed mode. The first command checks both presets today.
+It compares the standard build, the optional lookup and the lookup without
+register allocation. To reproduce the release comparison, run
+`python3 bench/check_loop_ir.py --baseline` with the original 0.10.4 wheel.

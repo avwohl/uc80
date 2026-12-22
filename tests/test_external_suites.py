@@ -89,16 +89,18 @@ def test_bench_version_probe_preserves_virtualenv(tmp_path, peer):
 
 
 def test_bench_control_only_changes_measured_uc80_presets(tmp_path, peer):
-    from check_z80_bench import disable_pass, run_flags
+    from check_z80_bench import add_options, run_flags
 
     path = tmp_path / "compilers.toml"
     block = 'z80.minsize = ["--opt-code-size"]\nz80.speed = ["--opt-code-speed"]\n'
     path.write_text("[peer]\n" + block + "[uc80]\n" + block + "[other]\n" + block)
     with pytest.raises(ValueError):
-        disable_pass(path, "one --no-two")
-    disable_pass(path, "loop-ir-regs")
-    assert run_flags(path) == (["--opt-code-size", "--no-loop-ir-regs"],
-                               ["--opt-code-speed", "--no-loop-ir-regs"])
+        add_options(path, disable="one --no-two")
+    with pytest.raises(ValueError, match="--crc-tables"):
+        add_options(path, disable="loop-ir-regs")
+    add_options(path, crc_tables=True, disable="loop-ir-regs")
+    assert run_flags(path) == (["--opt-code-size", "--crc-tables", "--no-loop-ir-regs"],
+                               ["--opt-code-speed", "--crc-tables", "--no-loop-ir-regs"])
     assert path.read_text().count(block) == 2
 
 

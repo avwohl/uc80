@@ -35,15 +35,20 @@ def run_flags(path):
     return config["minsize"], config["speed"]
 
 
-def disable_pass(path, name):
-    """Add one control to the two measured presets in the temporary copy."""
-    if not re.fullmatch("[a-z0-9-]+", name):
+def add_options(path, *, crc_tables=False, disable=None):
+    """Apply the requested options to both uc80 presets in the temporary copy."""
+    if disable is not None and not re.fullmatch("[a-z0-9-]+", disable):
         raise ValueError("expected an optimization name without the --no- prefix")
+    if not crc_tables and disable in ("crc-tables", "loop-ir", "loop-ir-regs"):
+        raise ValueError("use --crc-tables to measure a CRC table control")
     text = path.read_text()
     before = tomllib.loads(text)
     flags = before["uc80"]["z80"]
     for preset in ("minsize", "speed"):
-        flags[preset].append("--no-" + name)
+        if crc_tables:
+            flags[preset].append("--crc-tables")
+        if disable is not None:
+            flags[preset].append("--no-" + disable)
     # Check the complete result so a different compiler cannot change by accident.
     start = text.index("[uc80]")
     end = text.find("\n[", start)
@@ -69,6 +74,8 @@ def main():
     ap.add_argument("-j", "--jobs", type=int, default=4)
     ap.add_argument("-o", "--output", type=Path, help="save the upstream JSON results")
     ap.add_argument("--disable", metavar="NAME", help="add --no-NAME to both uc80 presets")
+    ap.add_argument("--crc-tables", action="store_true",
+                    help="request CRC tables before applying the control")
     source_option(ap)
     args = ap.parse_args()
     root = import_suite("z80-bench", args.source)
@@ -86,9 +93,9 @@ def main():
             flags = run_flags(work / "compilers.toml")
         if flags != (["--opt-code-size"], ["--opt-code-speed"]):
             ap.error(f"review upstream uc80 preset flags {flags}")
-        if args.disable is not None:
+        if args.crc_tables or args.disable is not None:
             try:
-                disable_pass(work / "compilers.toml", args.disable)
+                add_options(work / "compilers.toml", crc_tables=args.crc_tables, disable=args.disable)
             except ValueError as exc:
                 ap.error(str(exc))
         bindir = work / "bin"

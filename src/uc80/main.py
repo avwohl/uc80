@@ -954,6 +954,11 @@ def main() -> int:
         help="Prefer a smaller linked image, including shared instruction sequences"
     )
     parser.add_argument(
+        "--crc-tables", action=argparse.BooleanOptionalAction, default=False,
+        help="Use lookup tables for eligible CRC loops with --opt-code-speed. "
+             "This can increase program size. The default is off."
+    )
+    parser.add_argument(
         "-g", "--debug-info",
         action="store_true",
         help="Write ;# debug markers (file, line, function, inline) into "
@@ -1738,7 +1743,7 @@ def main() -> int:
         gen.array_sum = gen.optimize_code_speed and not (args.no_array_sum or uses_atomic or uses_bitint)
         gen.scan_loops = gen.optimize_code_speed and not (args.no_scan_loops or uses_atomic)
         gen.byte_transfer = gen.optimize_code_speed and not args.no_byte_transfer
-        gen.loop_ir = gen.optimize_code_speed and not args.no_loop_ir
+        gen.loop_ir = gen.optimize_code_speed and args.crc_tables and not args.no_loop_ir
         machine_passes = (
             (gen.optimize_code_speed or gen.optimize_code_size)
             and whole_program and type_config == Z80_CPM
@@ -1746,7 +1751,7 @@ def main() -> int:
                      or args.isr_safe or sdcc_found.stack_calls or sdcc_found.absolute
                      or rom or mac_files or args.asm_syntax == "sdas"))
         gen.partial_ir = machine_passes and not args.no_partial_ir
-        gen.loop_ir_regs = not (args.no_loop_ir_regs or uses_atomic or uses_bitint)
+        gen.loop_ir_regs = gen.loop_ir and not (args.no_loop_ir_regs or uses_atomic or uses_bitint)
         gen.enable_byte_extract = (
             (gen.optimize_code_speed or gen.optimize_code_size)
             and args.byte_extract and not uses_atomic)

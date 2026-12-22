@@ -115,7 +115,7 @@ int main(void) {
 }
 """
     default = build_and_run(tmp_path, source, name="reference")
-    assert build_and_run(tmp_path, source, ("--opt-code-speed",), name="speed") == default
+    assert build_and_run(tmp_path, source, ("--opt-code-speed", "--crc-tables"), name="speed") == default
     assert "CRCREF" not in (tmp_path / "speed.mac").read_text()
 
 
@@ -267,7 +267,7 @@ int main(void) {{
             else:
                 x = ((x << 1) ^ (poly if x & top else 0)) & mask
         want += f"{x:x} 8\n"
-    assert build_and_run(tmp_path, source, (*storage, "--opt-code-speed")) == want
+    assert build_and_run(tmp_path, source, (*storage, "--opt-code-speed", "--crc-tables")) == want
     assert ("CRCREF" if reflected else "CRCTAB") in (tmp_path / "t.mac").read_text()
 
 
@@ -296,7 +296,7 @@ int main(void) {
 }
 """.replace(*change)
     want = build_and_run(tmp_path, source, name="reference")
-    assert build_and_run(tmp_path, source, ("--opt-code-speed",)) == want
+    assert build_and_run(tmp_path, source, ("--opt-code-speed", "--crc-tables")) == want
     assert "CRCREF" not in (tmp_path / "t.mac").read_text()
 
 
@@ -316,5 +316,5 @@ int main(void) {
 }
 """
     want = build_and_run(tmp_path, source, name="reference")
-    assert build_and_run(tmp_path, source, ("--opt-code-speed",)) == want
+    assert build_and_run(tmp_path, source, ("--opt-code-speed", "--crc-tables")) == want
     assert "CRCREF" not in (tmp_path / "t.mac").read_text()

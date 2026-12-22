@@ -38,6 +38,8 @@ def test_help_and_user_guide_only_list_public_options(monkeypatch, capsys):
     for public in (
         "--opt-code-size",
         "--opt-code-speed",
+        "--crc-tables",
+        "--no-crc-tables",
         "-O0",
         "--optnone",
         "--no-whole-program",

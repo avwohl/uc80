@@ -1,7 +1,7 @@
 # Which optimizations may uc80 keep?
 
-Updated 21 December 2026 after the [review of rejected optimizations](reconsider.md).
-Use the [adoption review](adoption.md) for the new defaults. The earlier
+Updated 22 December 2026 after the [CRC table review](crc_tables.md).
+See the [adoption review](adoption.md) for the other defaults. The earlier
 [release audit](early_unix/retention.md) and [preset review](speed_review.md)
 use the rules in effect at the time.
 
@@ -14,6 +14,13 @@ and linked image bytes for size. Include all ties and losses.
 | Established, published general method | Cite the method. Verify the implementation and record both 1% tests separately. |
 | Three independent applications each save at least 5% | A documented source review can qualify a specialized pass separately. |
 | Other passes | Require a positive geometric mean reduction across the full program suite. If the benchmark advantage is large, also require improvements in at least 1% of the programs. |
+
+Decide separately whether to enable a specialized pass by default.
+When only the application examples qualify it and the benchmark advantage
+is large, offer it as a public option. Leave it off in the standard
+presets for every program. Report standard and optional measurements
+separately. The [CRC table comparison](crc_tables.md) applies this rule
+to the lookup and to register allocation after the lookup.
 
 A **large benchmark advantage** occurs when either of these reductions
 exceeds the reduction on the full program suite.
@@ -47,8 +54,8 @@ The checker verifies the archive checksum and the full inventory
 when you use `--saved bench/_work/presets.csv.gz`.
 
 Run `python3 bench/check_presets.py --saved` without a path to verify
-the historical preset audit under its original rules. Add new passes
-and their presets to `LIVE_SPECS` and `LIVE_CONTROLS`. Source review
+the historical preset audit under its original rules. Add new defaults
+and their presets to `LIVE_SPECS`. This also updates `LIVE_CONTROLS`. Source review
 must check for missing controls and benchmark shortcuts.
 
 ## What counts as benchmark-specific?
@@ -210,11 +217,11 @@ output hashes, and paired measurements. It rejects incomplete runs and
 local results older than the compiler sources or libraries. Rerun both
 sides after changing tools or control definitions. It exits unsuccessfully if any
 selected result falls short, needs independence review or is invalid.
-Run a single historical comparison with both commands below.
+To check one current default on the Unix inventory, run both commands below.
 
 ```sh
-python3 bench/retention.py on loop-ir
-python3 bench/retention_report.py --check loop-ir
+python3 bench/retention.py on byte-transfer
+python3 bench/retention_report.py --check byte-transfer
 ```
 
 The [older controls](../bench/retention.py) use a unique source edit
@@ -226,14 +233,12 @@ status is expected when the report shows unmet criteria. To check the
 subsequent loop optimization separately, run
 `python3 bench/retention_report.py --saved --check loop-ir`.
 
-After a fresh run, `python3 bench/retention_report.py --write loop-ir`
-records the paired loop measurements. Update the [loop report](loop_ir.md)
-and its separate source-variation CSV after reviewing the new results.
+For a new comparison, use the [CRC table commands](crc_tables.md#repeat-the-comparison).
 For a full audit, `python3 bench/retention_report.py --write` writes
 `docs/early_unix/retention_current.md` and
 `bench/results/retention_current.csv.gz`. This preserves the historical
 release comparison. Review the source revision and tool versions before
-publishing another snapshot.
+you publish another snapshot.
 
 For the [three decisions from the peer comparison](early_unix/peer_improvements.md),
 the following command checks the recorded pairs offline.

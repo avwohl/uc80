@@ -4,6 +4,12 @@ All notable changes to uc80 are recorded here. Versions follow
 `major.minor.patch`: the minor number is raised when a release changes the
 observable behaviour of a program uc80 compiles.
 
+## Unreleased
+
+- CRC lookup tables are now optional in the speed preset.
+  Use `--opt-code-speed --crc-tables` to restore the previous behavior.
+  See the [speed and size measurements](docs/crc_tables.md).
+
 ## 0.15.0 — 2026-12-21
 
 - Require uc_core 0.6.1 or later. The parser now preserves text such as

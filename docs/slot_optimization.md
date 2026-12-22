@@ -226,8 +226,11 @@ recorded comparisons against the policy.
 
 ## Reproduce the comparison
 
-Use the [test setup](early_unix.md#test-every-program) and the compiler
-from this checkout. The runs used Python 3.15.3, uc_core at `e16c5cd`,
+For current builds, use the [CRC table comparison](crc_tables.md#repeat-the-comparison).
+The register control now requires the optional lookup.
+
+For the original commands below, use the [test setup](early_unix.md#test-every-program)
+and the compiler from this study. The runs used Python 3.15.3, uc_core at `e16c5cd`,
 upeepz80 0.2.8, um80 0.4.4 and z88dk-ticks at `c16b712`.
 The upstream version probe read stale package metadata for two editable
 installs. It reported uc80 0.9.1 and uc_core 0.5.0. The imported source

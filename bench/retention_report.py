@@ -45,6 +45,7 @@ MODBUS_SOURCE = "5c70a43b71db582b5c98554dbb531ba9d4a8c2c626dd8d718244a5ae5f06281
 # variants of the same code as independent programs.
 INDEPENDENT = {
     ("loop-ir", "speed"): tuple("ir-" + n for n in check_loop_ir.INDEPENDENT),
+    ("crc-tables", "speed"): tuple("ir-" + n for n in check_loop_ir.INDEPENDENT),
     # Sensor CRC8, flight CRC16-CCITT and the reflected Modbus update.
     ("loop-ir-regs", "speed"): ("ir-sensor", "ir-flight", "modbus"),
     # Count just one of the three BSD libc routines with related drivers.

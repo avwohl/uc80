@@ -140,6 +140,7 @@ CONTROLS = {
 RELEASE_CONTROLS = tuple(CONTROLS)
 CONTROLS["loop-ir"] = Control("main", "gen.loop_ir = gen.optimize_code_speed and not args.no_loop_ir",
                               "gen.loop_ir = False")
+CONTROLS["crc-tables"] = Control("main", "args.crc_tables", "False")
 
 PEER_CONTROLS = {
     "loop-eval": general("main", "not args.no_loop_eval", "False"),
@@ -225,8 +226,10 @@ RESTORED = {
     "partial-ir": Control("main", "args.no_partial_ir", "True", "general", MODES),
     "index": Control("main", "args.no_index", "True", "general", MODES),
 }
-LIVE_CONTROLS = (*PREVIOUS_CONTROLS, *RESTORED)
-LIVE_SPECS = {name: CONTROLS[name] for name in PREVIOUS_CONTROLS} | RESTORED
+# The two CRC controls apply only when the user requests tables.
+CRC_CONTROLS = ("loop-ir", "loop-ir-regs")
+LIVE_SPECS = {name: CONTROLS[name] for name in PREVIOUS_CONTROLS if name not in CRC_CONTROLS} | RESTORED
+LIVE_CONTROLS = tuple(LIVE_SPECS)
 LIVE_SPECS["literal-output"] = Control("main", "args.no_literal_output", "True", "general", MODES)
 
 

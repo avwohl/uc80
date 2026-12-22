@@ -38,8 +38,7 @@ uc80 --opt-code-size main.c utils.c -o program-small.mac
 uc80 --opt-code-speed main.c utils.c -o program-fast.mac
 ```
 
-See the [preset retention results](retention_1000.md) for the cost and
-benefit of each audited default.
+See the [preset review](retention_1000.md) for measurements on uc80 0.11.0.
 
 Both presets can evaluate direct calls on known integer arguments and
 fully initialized local integer arrays. The interpreter allows local
@@ -66,19 +65,35 @@ This can increase image size. See the [measurements and limits](peer_passes.md).
 In speed mode uc80 can also keep a byte search in registers and select
 `CPIR` or `CPDR` for bounded scans. See the [eligibility and results](corpus_trials.md).
 
-The [integer loop analysis](loop_ir.md) can prove that a counted loop
-computes a CRC recurrence. In speed mode it can replace the recurrence
-with table lookups for unsigned 8-, 16- and 32-bit local state. It
-handles equivalent counter tests, countdowns, initialized `while` loops
-and updates of 8, 16, 24 or 32 steps. It preserves the final counter
-value. A table needs 256 bytes per output byte plus alignment padding.
-
-The tables require um80 and ul80 0.4.4 or later for `.ALIGN` and the
-corresponding REL extension. Installing uc80 supplies these tools.
 Whole-program CP/M builds with the default embedded runtime and MACRO-80
 output use faster binary32 addition, multiplication, division and integer
 conversion. Multiplication uses 2 KB of page-aligned quarter-square tables.
 The arithmetic keeps the runtime's round-to-nearest, ties-to-even behavior.
+
+### Optional CRC tables
+
+Both presets leave CRC tables off by default. To request lookup tables
+for eligible loops, use both options together.
+
+```bash
+uc80 --opt-code-speed --crc-tables main.c -o program-fast.mac
+```
+
+Use `--no-crc-tables` to cancel an earlier `--crc-tables` option.
+The last of these two options takes precedence. Without the speed preset
+or with `-O0`, neither option changes the output.
+
+The [integer loop analysis](loop_ir.md) must prove that a counted loop
+computes a CRC recurrence. It supports unsigned 8-, 16- and 32-bit local
+state and updates of 8, 16, 24 or 32 steps. It accepts several forms
+of the counter test, countdowns and initialized `while` loops.
+It preserves the final counter value.
+
+A table needs 256 bytes for each output byte. Alignment can add more bytes.
+Compare the [cycle counts and linked image sizes](crc_tables.md) before
+you select this option. The tables require um80 and ul80 0.4.4 or later
+for `.ALIGN` and the corresponding REL extension. The uc80 package
+includes these dependencies.
 
 ### Optimize for size
 

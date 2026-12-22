@@ -125,13 +125,18 @@ def variants():
         yield name, src.replace(before, after)
 
 
-class Disabled(early.LocalUc80):
-    @classmethod
-    def _flags(cls, mode):
-        return [*super()._flags(mode), "--no-loop-ir"]
+class WithTables(early.LocalUc80):
+    def __init__(self, *, registers=True):
+        self.registers = registers
+
+    def _flags(self, mode):
+        flags = [*super()._flags(mode), "--crc-tables"]
+        if not self.registers:
+            flags.append("--no-loop-ir-regs")
+        return flags
 
 
-def check(rows):
+def check(rows, *, registers=False):
     index = {(r["name"], r["compiler"], r["mode"]): r for r in rows}
     # These changes preserve even the local variables and their exit values.
     # The generated instruction stream should be identical.
@@ -143,10 +148,18 @@ def check(rows):
         on, off = (index["ir-" + name, "loop-" + side, "speed"] for side in ("on", "off"))
         if 100 * int(on["cycles"]) > 95 * int(off["cycles"]):
             raise ValueError(f"{name} missed the 5% threshold")
+    if registers:
+        for name in ("sensor", "flight", "original"):
+            on = index["ir-" + name, "loop-on", "speed"]
+            off = index["ir-" + name, "loop-no-regs", "speed"]
+            if 100 * int(on["cycles"]) > 95 * int(off["cycles"]):
+                raise ValueError(f"{name} missed the 5% register threshold")
+    builds = ("loop-on", "loop-no-regs") if registers else ("loop-on",)
     for name in {r["name"] for r in rows}:
-        on, off = (index[name, "loop-" + side, "size"] for side in ("on", "off"))
-        if on["binary"] != off["binary"]:
-            raise ValueError(f"size preset changed for {name}")
+        standard = index[name, "loop-off", "size"]["binary"]
+        for build in builds:
+            if index[name, build, "size"]["binary"] != standard:
+                raise ValueError(f"size preset changed for {name}/{build}")
 
 
 def main():
@@ -159,7 +172,8 @@ def main():
             or os.environ.get("UC80_BENCH_FLAGS")):
         p.error("check the uc80 tools and ticks path and unset UC80_BENCH_FLAGS")
     compilers = {"loop-baseline": early.LocalUc80()} if args.baseline else {
-        "loop-on": early.LocalUc80(), "loop-off": Disabled()}
+        "loop-on": WithTables(), "loop-off": early.LocalUc80(),
+        "loop-no-regs": WithTables(registers=False)}
     jobs = []
     for name, source in [*applications(), *variants()]:
         case = Case("ir-" + name, "extract", name, "")
@@ -187,7 +201,7 @@ def main():
         writer.writeheader()
         writer.writerows(rows)
     if not args.baseline:
-        check(rows)
+        check(rows, registers=True)
 
 
 if __name__ == "__main__":

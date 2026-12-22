@@ -97,11 +97,17 @@ class Compiler(early.LocalUc80):
     # Give ticks time on busy hosts. The cycle counter is unchanged.
     run_timeout = 60
 
-    def __init__(self, control):
+    def __init__(self, control, *, crc_tables=False):
         self.control = control
+        self.crc_tables = crc_tables
 
     def _flags(self, mode):
-        return super()._flags(mode) + ([] if self.control == "on" else ["--no-" + self.control])
+        flags = super()._flags(mode)
+        if self.crc_tables:
+            flags.append("--crc-tables")
+        if self.control != "on":
+            flags.append("--no-" + self.control)
+        return flags
 
     def build(self, sources, defines, includes, work, mode):
         # The assertion handler embeds __FILE__. Neither the length of a
@@ -110,9 +116,11 @@ class Compiler(early.LocalUc80):
         return super().build(names, defines, includes, work, mode)
 
 
-def measure(inputs, controls, workers, *, label="corpus"):
+def measure(inputs, controls, workers, *, label="corpus", crc_tables=False):
+    if crc_tables:
+        label += "-crc-tables"
     prefix = label + "-" + ("-".join(controls) + "-" if len(controls) > 1 else "")
-    jobs = [(case, src, Compiler(key), mode, prefix + key, output)
+    jobs = [(case, src, Compiler(key, crc_tables=crc_tables), mode, prefix + key, output)
             for key, modes in controls.items() for mode in modes
             for case, src, output in inputs]
     # Use the compiler and its matching libraries on PATH, as in early.py.
@@ -191,6 +199,8 @@ def main():
     action.add_argument("--prepare", action="store_true", help="reconstruct C without running it")
     ap.add_argument("--disable", action="append", default=[], metavar="NAME",
                     help="compare each --no-NAME separately with the same enabled build")
+    ap.add_argument("--crc-tables", action="store_true",
+                    help="request CRC tables before applying each control")
     ap.add_argument("-j", type=int, default=6)
     ap.add_argument("-o", type=Path, help="fresh compressed measurement archive")
     args = ap.parse_args()
@@ -198,6 +208,10 @@ def main():
         ap.error("worker count must be positive")
     if (args.disable and (args.host or args.prepare)) or (args.o and not args.check):
         ap.error("--disable requires --check or --saved, -o requires --check")
+    if args.crc_tables and not args.check:
+        ap.error("--crc-tables requires --check")
+    if args.check and not args.crc_tables and set(args.disable) & {"crc-tables", *retention.CRC_CONTROLS}:
+        ap.error("use --crc-tables to measure a CRC table control")
     controls = {"on": retention.MODES}
     for name in args.disable:
         if name == "on" or not re.fullmatch("[a-z0-9-]+", name):
@@ -225,8 +239,9 @@ def main():
             return
         if os.environ.get("UC80_BENCH_FLAGS") or not early.ticks_path().exists():
             ap.error("check ticks path and unset UC80_BENCH_FLAGS")
-        rows = read(measure(inputs, controls, args.j), controls)
-        dest = args.o or WORK / ("run-" + ("-".join(args.disable) or "on") + ".csv.gz")
+        rows = read(measure(inputs, controls, args.j, crc_tables=args.crc_tables), controls)
+        prefix = "run-crc-tables-" if args.crc_tables else "run-"
+        dest = args.o or WORK / (prefix + ("-".join(args.disable) or "on") + ".csv.gz")
         dest.parent.mkdir(parents=True, exist_ok=True)
         temp = dest.with_suffix(".tmp")
         report.save(rows, temp)

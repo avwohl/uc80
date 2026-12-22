@@ -1,4 +1,4 @@
-"""Equivalence and rejection checks for the speed preset's typed loop path."""
+"""Equivalence and rejection checks for optional CRC tables."""
 
 
 import pytest
@@ -8,8 +8,50 @@ from uc_core import loop_ir
 from .test_struct_return_abi import build_and_run, pytestmark as tools_required
 
 
+TABLES = ("--opt-code-speed", "--crc-tables")
+
+
 def test_shared_analysis():
     assert ir_loops.ir is loop_ir
+
+
+@tools_required
+@pytest.mark.parametrize("flags,enabled", [
+    (("--opt-code-speed",), False),
+    (("--opt-code-size", "--crc-tables"), False),
+    (("--crc-tables",), False),
+    ((*TABLES, "-O0"), False),
+    ((*TABLES, "--no-crc-tables"), False),
+    ((*TABLES, "--no-loop-ir"), False),
+    (("--no-crc-tables", *TABLES), True),
+    (TABLES, True),
+])
+def test_crc_tables_need_explicit_speed_and_table_options(tmp_path, flags, enabled):
+    source = r"""
+#include <stdio.h>
+volatile unsigned seed = 485;
+int main(void) {
+    unsigned a = seed, b = seed, i;
+    for (i = 0; i < 8; ++i) {
+        if (a & 0x8000u) a = (a << 1) ^ 0x5be1u;
+        else a <<= 1;
+    }
+    i = 0;
+    while (i < 8) {
+        if (b & 1) b = (b >> 1) ^ 0x8353u;
+        else b >>= 1;
+        ++i;
+    }
+    printf("%u %u\n", a, b);
+    return 0;
+}
+"""
+    a = expected(16, 0x5be1, False, 8, 485)
+    b = expected(16, 0x8353, True, 8, 485)
+    assert build_and_run(tmp_path, source, flags) == f"{a} {b}\n"
+    asm = (tmp_path / "t.mac").read_text()
+    assert ("CRCTAB" in asm) == enabled
+    assert ("CRCREF" in asm) == enabled
 
 
 @tools_required
@@ -42,7 +84,7 @@ int main(void) {{
         s = (expected(16, 0xb79d, True, 8, s ^ k) + 8) & 65535
     accesses = {}
     for name, flags in [("on", ()), ("off", ("--no-loop-ir-regs",))]:
-        opts = ("--opt-code-speed", "--no-inlining", *flags)
+        opts = (*TABLES, "--no-inlining", *flags)
         assert build_and_run(tmp_path, source, opts, name=name) == f"{s}\n"
         asm = (tmp_path / f"{name}.mac").read_text()
         body = asm.split("\n_fold:")[1].split("@fold_ret:")[0]
@@ -102,7 +144,7 @@ int main(void) {{
 """
     want = "".join(f"{expected(bits, poly, right, 24, i * 0x34567891):x} 2\n"
                    for i in range(37))
-    assert build_and_run(tmp_path, code, ("--opt-code-speed", *flags)) == want
+    assert build_and_run(tmp_path, code, (*TABLES, *flags)) == want
     assert ("CRCREF" if right else "CRCTAB") in (tmp_path / "t.mac").read_text()
 
 
@@ -135,7 +177,7 @@ int main(void) {{
 }}
 """
     want = "".join(f"{expected(16, 0x9e27, True, 8, j*257):x} {final}\n" for j in range(256))
-    flags = ("--opt-code-speed",)
+    flags = TABLES
     assert build_and_run(tmp_path, code, flags) == want
     assert "CRCREF" in (tmp_path / "t.mac").read_text()
     assert build_and_run(tmp_path, code, (*flags, "--no-loop-ir"), name="off") == want
@@ -177,7 +219,7 @@ int main(void) {
     if "static unsigned bit" in change[1]:
         code = code.replace("x & 1", "1")
     code = code.replace(*change)
-    flags = ("--opt-code-speed",)
+    flags = TABLES
     want = build_and_run(tmp_path, code, (*flags, "--no-loop-ir"), name="control")
     assert build_and_run(tmp_path, code, flags) == want
     assert "CRCREF" not in (tmp_path / "t.mac").read_text()
@@ -216,7 +258,7 @@ int main(void) {{
     return 0;
 }}
 """
-    lines = build_and_run(tmp_path, code, ("--opt-code-speed",)).splitlines()
+    lines = build_and_run(tmp_path, code, TABLES).splitlines()
     asm = (tmp_path / "t.mac").read_text()
     assert "CRCREF" in asm and "CRCTAB" in asm
     assert len(lines) == limit
@@ -251,7 +293,7 @@ int main(void) {{
     return 0;
 }}
 """
-    opts = ("--opt-code-speed",)
+    opts = TABLES
     baseline = build_and_run(tmp_path, code, opts + ("--no-loop-ir",), name="control")
     result = build_and_run(tmp_path, code, opts)
     assert result == baseline
