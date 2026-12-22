@@ -6,6 +6,9 @@
 `--opt-code-speed --crc-tables` to request the behavior of uc80 0.15.0.
 This choice applies to every input.
 
+See [how GCC selects a CRC table](#how-gcc-selects-a-crc-table) for
+the GCC options, a test program and the compiler output.
+
 The [earlier review](retention_1000.md#three-specialized-decisions)
 counted extracts from three applications. Neither the lookup nor the
 [register optimization](slot_optimization.md) changed a binary in the
@@ -103,6 +106,52 @@ ModbusMaster add no independent programs.
 Each decision meets the 5% requirement on three independent extracts.
 Both qualify as **specialized options**. Neither qualifies as a
 standard preset optimization under the [current test](../bench/retention_policy.py).
+
+## How GCC selects a CRC table
+
+GCC 16.2 enables [`-foptimize-crc`](https://gcc.gnu.org/onlinedocs/gcc-16.2.0/gcc/Optimize-Options.html#index-foptimize-crc)
+at `-O2` and higher. It can recognize CRC loops with a constant
+polynomial. The option does not force a table. GCC can use a CRC
+instruction for that polynomial or a carry-less multiply instruction.
+Otherwise, GCC can [select a lookup](https://github.com/gcc-mirror/gcc/blob/78d4ac73dd391005b895a6148cd9831e28e1208b/gcc/internal-fn.cc#L4172-L4220)
+and [generate the table](https://github.com/gcc-mirror/gcc/blob/78d4ac73dd391005b895a6148cd9831e28e1208b/gcc/expr.cc#L14469-L14516).
+
+### Check the generated code
+
+This example uses the [CRC8 test from GCC 16.2](https://github.com/gcc-mirror/gcc/blob/78d4ac73dd391005b895a6148cd9831e28e1208b/gcc/testsuite/gcc.dg/torture/crc-crc8-data8-loop-xorOutsideFor.c#L9-L34).
+The test checks the result and CRC recognition. The compiler dumps
+show which implementation GCC chose.
+
+Use an empty directory and GCC 16.2 for AArch64. The commands use
+the compiler name `gcc-16`. The exact source revision and
+`-march=armv8-a` reproduce this example.
+
+```sh
+rev=78d4ac73dd391005b895a6148cd9831e28e1208b
+testfile=crc-crc8-data8-loop-xorOutsideFor.c
+curl -fsSL "https://raw.githubusercontent.com/gcc-mirror/gcc/$rev/gcc/testsuite/gcc.dg/torture/$testfile" -o crc8.c
+gcc-16 -O2 -march=armv8-a -foptimize-crc -S crc8.c -o tables.s \
+  -fdump-tree-crc-details=crc.log -fdump-rtl-expand-details=expand.log
+gcc-16 -O2 -march=armv8-a -fno-optimize-crc -S crc8.c -o loop.s
+grep -F 'calculates CRC!' crc.log
+grep -F 'emitting crc table crc_8_polynomial_0x31' expand.log
+```
+
+The first message confirms that GCC recognized the loop. The second
+confirms that it generated the table. In our run, `tables.s` contained
+a 256-byte table. The function `gencrc` used one lookup per input byte.
+With `-fno-optimize-crc`, `loop.s` retained the eight bit updates.
+Both versions passed the checksum test.
+
+On a native AArch64 system, run both versions with these commands.
+
+```sh
+cc tables.s -o tables && ./tables
+cc loop.s -o loop && ./loop
+```
+
+On other targets, omit `-march=armv8-a` and check the dumps for the
+selected implementation. We excluded this test from the uc80 scores.
 
 ## Repeat the comparison
 
