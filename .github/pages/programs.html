@@ -1,0 +1,25 @@
+<div class="programs">
+  <div class="top">
+    <h1>Test program index</h1>
+    <a class="button" href="test_programs.csv" id="export" download>Download CSV ↓</a>
+  </div>
+  <p>Both presets use the same 1,000 scored programs. Select a filename to see the original code at the tested revision.</p>
+  <details>
+    <summary>How the tests relate to the source files</summary>
+    $intro
+    <a href="https://github.com/avwohl/uc80/blob/main/docs/test_programs.md">Markdown on GitHub ↗</a>
+  </details>
+  <form id="sources" hidden>
+    <label>Search<input id="q" type="search" placeholder="Test ID, file, repository or description" autocomplete="off" spellcheck="false"></label>
+    <label>Source<select id="source"><option value="">All sources</option></select></label>
+    <label>Group<select id="group"><option value="">Both groups</option><option value="Original">Original 500</option><option value="Added">Added 500</option></select></label>
+    <button type="reset">Reset</button>
+  </form>
+  <p id="count" role="status"></p>
+  <table aria-label="Test programs">
+    <colgroup><col style="width:20%"><col style="width:20%"><col style="width:23%"><col style="width:37%"></colgroup>
+    <thead><tr><th>Test ID</th><th>Source</th><th>Source file</th><th>What the program does</th></tr></thead>
+    <tbody>$rows</tbody>
+  </table>
+</div>
+<script src="programs.js"></script>

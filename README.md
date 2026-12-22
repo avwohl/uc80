@@ -3,6 +3,8 @@
 A C compiler targeting the Z80 processor and CP/M operating system.
 Produces assembly compatible with the [um80](https://github.com/avwohl/um80_and_friends) assembler and linker toolchain.
 
+[Documentation](https://avwohl.github.io/uc80/) · [Search 1,000 test programs](https://avwohl.github.io/uc80/test_programs.html) · [Download the CSV](https://avwohl.github.io/uc80/test_programs.csv)
+
 ## Installation
 
 ```

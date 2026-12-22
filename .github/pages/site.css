@@ -1,0 +1,178 @@
+:root {
+  --ink: #122d40;
+  --teal: #006955;
+  --muted: #4b6372;
+  --line: #d4dfe3;
+  --tint: #e7f5ef;
+  --paper: #f5f8f9;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body {
+  margin: 0;
+  font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+}
+.container { max-width: 1320px; margin: auto; padding-inline: 40px }
+main { padding-block: 38px 70px }
+a { color: var(--teal); text-underline-offset: .2em }
+a:hover { text-decoration-thickness: 2px }
+:focus-visible { outline: 3px solid #1382ce; outline-offset: 3px }
+.skip { position: absolute; left: -100%; background: white; padding: 10px }
+.skip:focus { left: 0 }
+header { background: white; border-bottom: 1px solid var(--line) }
+header nav, .top, .shortcuts, .directory { display: flex; gap: 20px; align-items: center }
+header nav { height: 68px; font-size: 15px; font-weight: 600 }
+header a { color: var(--ink); text-decoration: none }
+header a:hover, .brand span { color: var(--teal) }
+header a:last-child { margin-left: auto }
+.brand { font: 800 28px var(--mono); letter-spacing: -.08em; margin-right: 15px }
+h1, h2, h3 { line-height: 1.18; letter-spacing: -.025em; text-wrap: balance }
+h1 { font-size: clamp(30px, 3.1vw, 44px); margin: 0 0 12px; letter-spacing: -.045em }
+h2 { font-size: 25px }
+h3 { font-size: 20px }
+code, pre { font-family: var(--mono); font-size: .91em }
+small { display: block; color: var(--muted); margin-top: 3px; font-size: 12px }
+button, input, select, .button {
+  line-height: 1.4;
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  background: white;
+  min-height: 44px;
+  min-width: 0;
+  padding: 9px 13px;
+  border: 1px solid #b8cbd3;
+  border-radius: 6px;
+}
+button, select, summary { cursor: pointer }
+button:hover { background: var(--tint) }
+.button { color: white; background: var(--teal); text-decoration: none; font-weight: 600 }
+.button:hover { background: #055244 }
+/* Documentation index */
+.overview { display: grid; grid-template-columns: 1.2fr 1fr; gap: 36px; align-items: center }
+.eyebrow { font: 600 13px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--teal) }
+.shortcuts { flex-wrap: wrap; gap: 8px 18px; font-size: 14px; font-weight: 550 }
+.feature { border-radius: 10px; background: var(--ink); color: white; padding: 24px 28px }
+.feature > a { font-size: clamp(20px, 1.8vw, 25px); color: white; text-decoration: none; font-weight: 650; letter-spacing: -.02em }
+.feature > a:hover { text-decoration: underline }
+.feature span { color: #7ce5c1; float: right }
+.feature p { margin: 5px 0 16px; font-size: 15px; color: #d9e7ed }
+.feature .shortcuts a { color: #9decd2 }
+.directory { margin: 34px 0; color: var(--muted); font-size: 14px }
+.directory input { flex: 1 }
+#topics { display: grid; gap: 35px }
+#topics h2 { margin: 0 0 13px; font-size: 21px }
+#topics ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+#topics a {
+  display: block;
+  height: 100%;
+  box-shadow: 0 0 0 1px var(--line);
+  padding: 13px 18px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 550;
+  text-decoration: none;
+  background: white;
+  overflow-wrap: anywhere;
+}
+#topics a:hover { background: var(--tint); color: var(--teal) }
+#topics small { font: 12px/1.45 var(--mono) }
+/* Articles */
+.reading { display: grid; grid-template-columns: 235px minmax(0, 1fr); gap: 38px }
+aside { font-size: 14px; align-self: start; position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow: auto }
+aside a { display: block; padding: 6px 0; overflow-wrap: anywhere }
+aside nav { border-block: 1px solid var(--line); margin: 14px 0; padding: 10px 0 }
+aside nav:empty { display: none }
+aside nav a { text-decoration: none; color: var(--muted) }
+aside nav a:hover { color: var(--teal); text-decoration: underline }
+article { background: white; border: 1px solid var(--line); border-radius: 9px; padding: 36px 44px; overflow-wrap: anywhere }
+article h1 { font-size: clamp(27px, 2.8vw, 38px) }
+article h2 { margin: 1.7em 0 .55em; padding-bottom: 10px; border-bottom: 1px solid var(--line) }
+article :is(h1,h2,h3,h4) { scroll-margin-top: 20px }
+article :is(p,ol,ul) { max-width: 82ch }
+article :not(pre) > code, details code { padding: .13em .26em; background: #eef3f6; border-radius: 3px }
+article pre { overflow: auto; background: var(--ink); color: white; padding: 20px; border-radius: 6px; line-height: 1.52 }
+pre code { font-size: inherit }
+blockquote { margin-left: 0; padding-left: 16px; border-left: 4px solid var(--teal) }
+.scroll { overflow: auto; margin-block: 22px; border: 1px solid var(--line); border-radius: 6px }
+table { width: 100%; background: white; border-spacing: 0; text-align: left; font-size: 15px }
+th { background: var(--ink); color: white; font-size: 14px }
+th, td { padding: 10px 14px; vertical-align: top }
+td { border-bottom: 1px solid var(--line) }
+tr:last-child td { border: none }
+tr:hover td { background: var(--tint) }
+article table { overflow-wrap: normal }
+/* Program index */
+.top { justify-content: space-between; flex-wrap: wrap; gap: 10px }
+.top h1 { margin: 0 }
+.programs p { max-width: 80ch; color: var(--muted); margin: 10px 0 }
+details { font-size: 14px; margin-bottom: 22px }
+summary { color: var(--teal); width: fit-content }
+form { display: grid; gap: 12px; grid-template-columns: 1fr .6fr .35fr auto; align-items: end }
+label { display: grid; gap: 5px; font-size: 14px; font-weight: 600; min-width: 0 }
+#count { margin: 16px 0 9px; color: var(--ink); font-size: 14px; font-weight: 600 }
+.programs table { table-layout: fixed; overflow-wrap: anywhere; border: 1px solid var(--line); border-radius: 7px }
+.programs th { position: sticky; top: 0; z-index: 1 }
+.programs th:has(button) { padding: 0 }
+.programs th:first-child { border-radius: 6px 0 0 0 }
+.programs th:last-child { border-radius: 0 6px 0 0 }
+th button { width: 100%; color: white; font-size: inherit; font-weight: 600; background: transparent; border: 0; text-align: left }
+th button:hover { background: #ffffff18 }
+th button:focus-visible { outline-offset: -3px }
+th button::after { content: ' ↕'; opacity: .55 }
+th[aria-sort=ascending] button::after { content: ' ↑'; opacity: 1 }
+th[aria-sort=descending] button::after { content: ' ↓'; opacity: 1 }
+.programs td { padding: 14px }
+.programs td code { font-weight: 600 }
+.programs td a { font: .91em var(--mono) }
+.programs tbody tr { scroll-margin-top: 60px }
+@media (max-width: 950px) {
+  .container { padding-inline: 22px }
+  .overview { grid-template-columns: 1fr 1fr; gap: 22px }
+  #topics ul { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .reading { grid-template-columns: minmax(0, 1fr); gap: 16px }
+  aside { position: static; display: flex; gap: 24px; justify-content: space-between }
+  aside nav { display: none }
+  article { padding: 24px }
+  form { grid-template-columns: 1fr 1fr auto }
+  form label:first-child { grid-column: 1/-1 }
+}
+@media (max-width: 690px) {
+  .container { padding-inline: 16px }
+  main { padding-block: 24px }
+  header nav { font-size: 13px; height: auto; min-height: 58px; gap: 8px 14px; flex-wrap: wrap; padding-block: 10px }
+  .brand { font-size: 22px; margin: 0 }
+  .overview, #topics ul { grid-template-columns: minmax(0, 1fr) }
+  .feature { padding: 18px }
+  .directory { flex-wrap: wrap; gap: 8px; margin: 24px 0 }
+  .directory input { flex-basis: 100% }
+  article { padding: 17px; font-size: 15px }
+  article ul, article ol { padding-left: 20px }
+  form { grid-template-columns: minmax(0,1fr) auto }
+  form label:nth-child(2) { grid-column: 1/-1 }
+  .programs thead { display: none }
+  .programs table, .programs tbody { display: block }
+  .programs tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 14px; border-bottom: 1px solid var(--line) }
+  .programs tr:last-child { border: 0 }
+  .programs td { font-size: 14px; padding: 0; border: 0; min-width: 0 }
+  .programs td:first-child, .programs td:last-child { grid-column: 1/-1 }
+  .programs tr:hover td { background: transparent }
+  .programs td code { font-size: 15px }
+}
+@media print {
+  header, aside, .directory, form, .button { display: none }
+  .reading { display: block }
+  article, main.container { border: none; padding: 0 }
+  article pre, th, th button { background: white; color: black }
+  tr { break-inside: avoid }
+}

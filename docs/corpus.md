@@ -1,5 +1,9 @@
 # 1,000 measured CP/M programs
 
+The [program index](test_programs.md) lists all 1,000 scored programs.
+Each entry gives the test ID, the original source file, a link to the
+tested revision and a short description.
+
 [Current review](speed_review.md) · [Full results](../bench/results/speed_corpus.csv.gz) · [Strength reduction](strength_reduction.md) · [0.11.0 review](retention_1000.md) · [Original peer comparison](corpus_peers.md) · [Retention policy](optimization_policy.md) · [Required checks](../AGENTS.md)
 
 uc80 builds and runs **1,001 inputs per preset**. There are 139 historical

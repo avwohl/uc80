@@ -1,7 +1,8 @@
 # Early Unix report index
 
-For the current scores, see the [Unix subset](../early_unix.md#unix-subset-of-the-501-program-suite)
-and [all 501 programs](../corpus_peers.md). For each change, run the
+See the [Unix subset](../early_unix.md#unix-subset-of-the-1001-program-suite)
+and the [index of 1,000 programs](../test_programs.md).
+The [earlier comparison](../corpus_peers.md) covers 501 inputs. For each change, run the
 [full checks](../../AGENTS.md), including both presets on all 139 Unix
 inputs. See [source retrieval](../early_unix.md#retrieve-the-programs)
 for the original files and porting steps.
